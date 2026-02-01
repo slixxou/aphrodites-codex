@@ -8,6 +8,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -67,6 +68,9 @@ export default function ProfileCard({
       </CardHeader>
       <CardContent className="p-4">
         <CardTitle className="font-headline text-2xl">{profile.name}</CardTitle>
+        {profile.bio && (
+          <p className="pt-2 text-foreground/90">{profile.bio}</p>
+        )}
       </CardContent>
       {profile.attributes.length > 0 && (
         <CardFooter className="p-4 pt-0 flex flex-wrap gap-2">

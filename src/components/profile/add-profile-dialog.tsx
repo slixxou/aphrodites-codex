@@ -40,6 +40,8 @@ import {
   formatAttribute,
 } from "@/lib/types";
 import { suggestAttributes } from "@/ai/ai-attribute-suggestion";
+import { Textarea } from "@/components/ui/textarea";
+import { generateBio } from "@/ai/generate-bio-flow";
 
 type AddProfileDialogProps = {
   open: boolean;
@@ -54,6 +56,7 @@ export default function AddProfileDialog({
 }: AddProfileDialogProps) {
   const [pastedImage, setPastedImage] = React.useState<string | null>(null);
   const [isSuggesting, setIsSuggesting] = React.useState(false);
+  const [isGeneratingBio, setIsGeneratingBio] = React.useState(false);
   const imageInputRef = React.useRef<HTMLInputElement>(null);
 
   const form = useForm<ProfileFormValues>({
@@ -62,6 +65,7 @@ export default function AddProfileDialog({
       name: "",
       imageUrl: "",
       attributes: [],
+      bio: "",
     },
   });
 
@@ -123,7 +127,7 @@ export default function AddProfileDialog({
     }
   };
 
-    const handleKeydown = (event: KeyboardEvent) => {
+  const handleKeydown = (event: KeyboardEvent) => {
     if (open && event.key.toLowerCase() === "p" && event.target === document.body) {
       event.preventDefault();
       navigator.clipboard.read().then(clipboardItems => {
@@ -143,6 +147,31 @@ export default function AddProfileDialog({
     }
   };
 
+  const handleGenerateBio = async () => {
+    const name = form.getValues("name");
+    if (name && name.length > 1) {
+      setIsGeneratingBio(true);
+      try {
+        const result = await generateBio({ name });
+        if (result.bio) {
+          form.setValue("bio", result.bio);
+          toast({
+            title: "AI Bio Generated",
+            description: "A bio has been generated for you.",
+          });
+        }
+      } catch (error) {
+        console.error("AI bio generation error:", error);
+        toast({
+          variant: "destructive",
+          title: "AI Bio Error",
+          description: "Could not get AI bio suggestion.",
+        });
+      } finally {
+        setIsGeneratingBio(false);
+      }
+    }
+  };
 
   React.useEffect(() => {
     document.addEventListener("paste", handlePaste);
@@ -157,6 +186,7 @@ export default function AddProfileDialog({
     form.reset();
     setPastedImage(null);
     setIsSuggesting(false);
+    setIsGeneratingBio(false);
   };
 
   const onSubmit = (data: ProfileFormValues) => {
@@ -199,7 +229,33 @@ export default function AddProfileDialog({
                     <FormItem>
                       <FormLabel>Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., Seraphina" {...field} />
+                        <Input placeholder="e.g., Seraphina" {...field} onBlur={handleGenerateBio} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="bio"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        Bio
+                        {isGeneratingBio && (
+                           <span className="flex items-center text-sm text-primary animate-pulse">
+                              <Sparkles className="h-4 w-4 mr-1" />
+                              AI is writing...
+                           </span>
+                        )}
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Enter a name and click outside to generate a bio."
+                          className="min-h-[80px] text-base"
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -304,8 +360,8 @@ export default function AddProfileDialog({
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={form.formState.isSubmitting || isSuggesting}>
-                {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio}>
+                {(form.formState.isSubmitting || isGeneratingBio) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Add to Codex
               </Button>
             </DialogFooter>

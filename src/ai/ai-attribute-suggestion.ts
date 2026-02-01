@@ -41,8 +41,10 @@ Based on the provided profile picture, suggest a list of relevant attributes tha
 Consider attributes from the following categories:
 - Hair color (blonde, brunette, redhead, ginger, black_hair)
 - Eye color (blue_eyes, green_eyes, brown_eyes, hazel_eyes)
-- Physique (athletic, curvy, slim)
-- Boobs (perfect_boobs, nice_boobs, small_boobs)
+- Physique (athletic, curvy, slim, petite, tall)
+- Bust (large_bust, medium_bust, small_bust)
+- Ethnicity (caucasian, asian, latina, black, middle_eastern, indian)
+- Body Art (tattoos, piercings)
 Return the attributes as a simple array of strings, using the exact attribute names provided.
 
 Photo: {{media url=photoDataUri}}

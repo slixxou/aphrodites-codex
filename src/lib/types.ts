@@ -3,8 +3,10 @@ import { z } from "zod";
 export const ATTRIBUTE_CATEGORIES = {
   hair: ["blonde", "brunette", "redhead", "ginger", "black_hair"],
   eyes: ["blue_eyes", "green_eyes", "brown_eyes", "hazel_eyes"],
-  boobs: ["perfect_boobs", "nice_boobs", "small_boobs"],
-  physique: ["athletic", "curvy", "slim"],
+  bust: ["large_bust", "medium_bust", "small_bust"],
+  physique: ["athletic", "curvy", "slim", "petite", "tall"],
+  ethnicity: ["caucasian", "asian", "latina", "black", "middle_eastern", "indian"],
+  body_art: ["tattoos", "piercings"],
 } as const;
 
 export type AttributeCategory = keyof typeof ATTRIBUTE_CATEGORIES;
@@ -16,6 +18,7 @@ export const ProfileSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   imageUrl: z.string().url({ message: "A valid image is required." }),
   attributes: z.array(z.enum(ALL_ATTRIBUTES)).optional(),
+  bio: z.string().optional(),
 });
 
 export type ProfileFormValues = z.infer<typeof ProfileSchema>;
@@ -27,6 +30,7 @@ export type Profile = {
   attributes: Attribute[];
   imageHint?: string;
   potential: boolean;
+  bio?: string;
 };
 
 export function formatAttribute(attribute: string) {

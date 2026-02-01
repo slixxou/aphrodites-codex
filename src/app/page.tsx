@@ -35,6 +35,7 @@ export default function Home() {
       imageUrl: newProfileData.imageUrl,
       attributes: newProfileData.attributes || [],
       potential: false,
+      bio: newProfileData.bio,
     };
     setProfiles((prevProfiles) => [newProfile, ...prevProfiles]);
   };
