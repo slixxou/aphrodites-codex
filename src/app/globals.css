@@ -46,7 +46,7 @@
     --muted-foreground: 34 30% 70%;
     --accent: 0 100% 35%;
     --accent-foreground: 0 0% 98%;
-    --destructive: 0 63% 31%;
+    --destructive: 0 70% 50%;
     --destructive-foreground: 0 0% 98%;
     --border: 20 14% 12%;
     --input: 20 14% 10%;
@@ -66,4 +66,356 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Custom Input from Uiverse */
+.input-group {
+  position: relative;
+}
+
+.input-style {
+  border: solid 1.5px hsl(var(--muted));
+  border-radius: 1rem;
+  background: none;
+  padding: 1rem;
+  font-size: 1rem;
+  color: hsl(var(--foreground));
+  transition: border 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  width: 100%;
+}
+
+.user-label {
+  position: absolute;
+  left: 15px;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  transform: translateY(1rem);
+  transition: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.input-style:focus,
+.input-style:valid {
+  outline: none;
+  border: 1.5px solid hsl(var(--primary));
+}
+
+.input-style:focus ~ .user-label,
+.input-style:valid ~ .user-label {
+  transform: translateY(-50%) scale(0.8);
+  background-color: hsl(var(--background));
+  padding: 0 0.2em;
+  color: hsl(var(--primary));
+}
+
+/* Animated Button from Uiverse */
+.animated-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 32px;
+  border: 2px solid;
+  border-color: transparent;
+  font-size: 16px;
+  background-color: inherit;
+  border-radius: 100px;
+  font-weight: 600;
+  font-family: inherit;
+  color: hsl(var(--primary));
+  box-shadow: 0 0 0 2px hsl(var(--primary));
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.animated-button svg {
+  position: absolute;
+  width: 24px;
+  fill: hsl(var(--primary));
+  z-index: 9;
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.animated-button .arr-1 {
+  right: 16px;
+}
+
+.animated-button .arr-2 {
+  left: -25%;
+}
+
+.animated-button .circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+  background-color: hsl(var(--primary));
+  border-radius: 50%;
+  opacity: 0;
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.animated-button .text {
+  position: relative;
+  z-index: 1;
+  transform: translateX(-12px);
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.animated-button:hover {
+  box-shadow: 0 0 0 12px transparent;
+  color: hsl(var(--primary-foreground));
+  border-radius: 12px;
+}
+
+.animated-button:hover .arr-1 {
+  right: -25%;
+}
+
+.animated-button:hover .arr-2 {
+  left: 16px;
+}
+
+.animated-button:hover .text {
+  transform: translateX(12px);
+}
+
+.animated-button:hover svg {
+  fill: hsl(var(--primary-foreground));
+}
+
+.animated-button:active {
+  scale: 0.95;
+  box-shadow: 0 0 0 4px hsl(var(--primary));
+}
+
+.animated-button:hover .circle {
+  width: 220px;
+  height: 220px;
+  opacity: 1;
+}
+
+.animated-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: 0 0 0 2px hsl(var(--muted-foreground));
+  color: hsl(var(--muted-foreground));
+}
+.animated-button:disabled svg {
+    fill: hsl(var(--muted-foreground));
+}
+
+.animated-button:disabled:hover {
+  box-shadow: 0 0 0 2px hsl(var(--muted-foreground));
+  color: hsl(var(--muted-foreground));
+  border-radius: 100px;
+}
+.animated-button:disabled:hover .text {
+  transform: translateX(-12px);
+}
+.animated-button:disabled:hover svg {
+  fill: hsl(var(--muted-foreground));
+}
+.animated-button:disabled:hover .arr-1 {
+  right: 16px;
+}
+
+.animated-button:disabled:hover .arr-2 {
+  left: -25%;
+}
+.animated-button:disabled:hover .circle {
+    opacity: 0;
+}
+
+
+/* Delete Button */
+.delete-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: hsla(var(--foreground), 0.1);
+  border: none;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.164);
+  cursor: pointer;
+  transition-duration: .3s;
+  overflow: hidden;
+  position: relative;
+}
+
+.delete-button .svgIcon {
+  width: 12px;
+  transition-duration: .3s;
+}
+
+.delete-button .svgIcon path {
+  fill: hsl(var(--foreground));
+}
+
+.delete-button:hover {
+  width: 120px;
+  border-radius: 50px;
+  transition-duration: .3s;
+  background-color: hsl(var(--destructive));
+  align-items: center;
+}
+
+.delete-button:hover .svgIcon {
+  transform: translateX(-200%);
+  transition-duration: .3s;
+}
+
+.delete-button::before {
+  position: absolute;
+  content: "Delete";
+  color: hsl(var(--destructive-foreground));
+  transition-duration: .3s;
+  font-size: 0px;
+  opacity: 0;
+  transform: translateX(200%);
+}
+
+.delete-button:hover::before {
+  font-size: 13px;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+
+/* Edit Button */
+.edit-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: hsla(var(--foreground), 0.1);
+  border: none;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.164);
+  cursor: pointer;
+  transition-duration: 0.3s;
+  overflow: hidden;
+  position: relative;
+}
+
+.edit-button .edit-svgIcon {
+  width: 17px;
+  transition-duration: 0.3s;
+}
+
+.edit-button .edit-svgIcon path {
+  fill: hsl(var(--foreground));
+}
+
+.edit-button:hover {
+  width: 120px;
+  border-radius: 50px;
+  transition-duration: 0.3s;
+  background-color: hsl(var(--accent));
+  align-items: center;
+}
+
+.edit-button:hover .edit-svgIcon {
+  transform: translateX(-200%);
+}
+
+.edit-button::before {
+  position: absolute;
+  content: "Edit";
+  color: hsl(var(--accent-foreground));
+  transition-duration: 0.3s;
+  font-size: 0px;
+  opacity: 0;
+  transform: translateX(200%);
+}
+
+.edit-button:hover::before {
+  font-size: 13px;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Delete confirmation card */
+.delete-card {
+  width: 320px;
+  height: fit-content;
+  background: hsl(var(--card));
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 30px;
+  position: relative;
+  box-shadow: 20px 20px 30px rgba(0, 0, 0, 0.2);
+}
+.delete-card-content {
+  width: 100%;
+  height: fit-content;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.delete-card-heading {
+  font-size: 20px;
+  font-weight: 700;
+  color: hsl(var(--card-foreground));
+}
+.delete-card-description {
+  font-weight: 100;
+  color: hsl(var(--muted-foreground));
+}
+.delete-card-button-wrapper {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.delete-card-button {
+  width: 50%;
+  height: 35px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+.delete-card-button.primary {
+  background-color: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
+}
+.delete-card-button.primary:hover {
+  background-color: hsl(var(--destructive) / 0.8);
+}
+.delete-card-button.secondary {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--muted-foreground))
+}
+.delete-card-button.secondary:hover {
+  background-color: hsl(var(--muted) / 0.8);
+}
+.delete-exit-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background-color: transparent;
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  cursor: pointer;
+}
+.delete-exit-button:hover svg {
+  fill: hsl(var(--foreground));
+}
+.delete-exit-button svg {
+  fill: hsl(var(--muted-foreground));
 }

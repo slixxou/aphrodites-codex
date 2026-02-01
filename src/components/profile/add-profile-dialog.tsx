@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { Camera, Loader2, Sparkles } from "lucide-react";
 import Image from "next/image";
 
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +22,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Accordion,
@@ -252,7 +250,7 @@ export default function ProfileFormDialog({
              {isEditMode ? 'Update the details of this profile.' : "Enter the details of the new profile. Press 'P' to paste a copied image."}
           </DialogDescription>
         </DialogHeader>
-        <div className="overflow-y-auto -mr-6 pr-6">
+        <div className="overflow-y-auto -mr-6 pr-6 flex-1">
           <Form {...form}>
             <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -262,10 +260,10 @@ export default function ProfileFormDialog({
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Seraphina" {...field} onBlur={handleGenerateBio} />
-                        </FormControl>
+                         <div className="input-group pt-2">
+                            <input {...field} onBlur={handleGenerateBio} type="text" className="input-style" required />
+                            <label className="user-label">Name</label>
+                         </div>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -397,11 +395,22 @@ export default function ProfileFormDialog({
             </form>
           </Form>
         </div>
-        <DialogFooter className="pt-4">
-          <Button type="submit" form={formId} disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio}>
-            {(form.formState.isSubmitting || isGeneratingBio) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Terminer
-          </Button>
+        <DialogFooter className="pt-4 border-t -mx-6 px-6 pb-6 mt-auto">
+            <button type="submit" form={formId} disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio} className="animated-button">
+                {(form.formState.isSubmitting || isGeneratingBio) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                <svg viewBox="0 0 24 24" className="arr-2" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                    d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"
+                    ></path>
+                </svg>
+                <span className="text">Terminer</span>
+                <span className="circle"></span>
+                <svg viewBox="0 0 24 24" className="arr-1" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                    d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"
+                    ></path>
+                </svg>
+            </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
