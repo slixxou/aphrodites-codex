@@ -64,6 +64,7 @@ export default function ProfileFormDialog({
   const imageInputRef = React.useRef<HTMLInputElement>(null);
 
   const isEditMode = !!profileToEdit;
+  const formId = "profile-form";
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(ProfileSchema),
@@ -154,7 +155,7 @@ export default function ProfileFormDialog({
   };
   
   const handleKeydown = (event: KeyboardEvent) => {
-    if (open && event.key.toLowerCase() === "p" && event.target === document.body) {
+    if (open && event.key && event.key.toLowerCase() === "p" && event.target === document.body) {
       event.preventDefault();
       navigator.clipboard.read().then(clipboardItems => {
         for (const item of clipboardItems) {
@@ -217,7 +218,7 @@ export default function ProfileFormDialog({
 
   const onSubmit = (data: ProfileFormValues) => {
     if (isEditMode) {
-        onUpdateProfile({ ...profileToEdit, ...data });
+        onUpdateProfile({ ...profileToEdit!, ...data });
          toast({
             title: "Profile Updated",
             description: `${data.name}'s profile has been updated.`,
@@ -242,7 +243,7 @@ export default function ProfileFormDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-[650px]">
+      <DialogContent className="sm:max-w-[650px] max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">
             {isEditMode ? 'Edit Muse' : 'Add a New Muse'}
@@ -251,155 +252,157 @@ export default function ProfileFormDialog({
              {isEditMode ? 'Update the details of this profile.' : "Enter the details of the new profile. Press 'P' to paste a copied image."}
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., Seraphina" {...field} onBlur={handleGenerateBio} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+        <div className="overflow-y-auto -mr-6 pr-6">
+          <Form {...form}>
+            <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Seraphina" {...field} onBlur={handleGenerateBio} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  control={form.control}
-                  name="bio"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="flex items-center gap-2">
-                        Bio
-                        {isGeneratingBio && (
-                           <span className="flex items-center text-sm text-primary animate-pulse">
-                              <Sparkles className="h-4 w-4 mr-1" />
-                              AI is writing...
-                           </span>
+                  <FormField
+                    control={form.control}
+                    name="bio"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          Bio
+                          {isGeneratingBio && (
+                            <span className="flex items-center text-sm text-primary animate-pulse">
+                                <Sparkles className="h-4 w-4 mr-1" />
+                                AI is writing...
+                            </span>
+                          )}
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter a name and click outside to generate a bio."
+                            className="min-h-[120px] text-base"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormItem>
+                    <FormLabel>Profile Picture</FormLabel>
+                    <FormControl>
+                      <div
+                        className="relative aspect-[2/3] w-full rounded-md border-2 border-dashed border-muted-foreground/50 flex items-center justify-center text-center p-4 cursor-pointer hover:border-primary transition-colors"
+                        onClick={() => imageInputRef.current?.click()}
+                      >
+                        {pastedImage ? (
+                          <Image
+                            src={pastedImage}
+                            alt="Pasted"
+                            fill
+                            className="object-cover rounded-md"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                            <Camera className="h-8 w-8" />
+                            <span>Click to upload</span>
+                            <span className="text-xs">
+                              or paste an image (Ctrl+V)
+                            </span>
+                            <span className="text-xs font-bold">or press 'P'</span>
+                          </div>
                         )}
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Enter a name and click outside to generate a bio."
-                          className="min-h-[120px] text-base"
-                          {...field}
+                        <input
+                          ref={imageInputRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleImageChange(e.target.files?.[0] || null)
+                          }
                         />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                      </div>
+                    </FormControl>
+                    <FormMessage {...form.getFieldState("imageUrl")} />
+                  </FormItem>
+                </div>
+                <div className="space-y-2">
+                  <FormLabel className="text-base">Attributes</FormLabel>
+                  {isSuggesting && (
+                      <div className="flex items-center text-sm text-primary animate-pulse py-2">
+                          <Sparkles className="mr-2 h-4 w-4" />
+                          AI is analyzing...
+                      </div>
                   )}
-                />
-
-                <FormItem>
-                  <FormLabel>Profile Picture</FormLabel>
-                  <FormControl>
-                    <div
-                      className="relative aspect-[2/3] w-full rounded-md border-2 border-dashed border-muted-foreground/50 flex items-center justify-center text-center p-4 cursor-pointer hover:border-primary transition-colors"
-                      onClick={() => imageInputRef.current?.click()}
-                    >
-                      {pastedImage ? (
-                        <Image
-                          src={pastedImage}
-                          alt="Pasted"
-                          fill
-                          className="object-cover rounded-md"
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                          <Camera className="h-8 w-8" />
-                          <span>Click to upload</span>
-                          <span className="text-xs">
-                            or paste an image (Ctrl+V)
-                          </span>
-                           <span className="text-xs font-bold">or press 'P'</span>
-                        </div>
-                      )}
-                      <input
-                        ref={imageInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) =>
-                          handleImageChange(e.target.files?.[0] || null)
-                        }
-                      />
-                    </div>
-                  </FormControl>
-                  <FormMessage {...form.getFieldState("imageUrl")} />
-                </FormItem>
+                  <Accordion type="multiple" className="w-full">
+                    {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
+                      <AccordionItem value={category} key={category}>
+                        <AccordionTrigger className="py-3 text-base">
+                          {formatAttribute(category)}
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          <div className="space-y-2 pt-2 pl-2">
+                            {(attributes as readonly Attribute[]).map((attribute) => (
+                              <FormField
+                                key={attribute}
+                                control={form.control}
+                                name="attributes"
+                                render={({ field }) => {
+                                  return (
+                                    <FormItem
+                                      key={attribute}
+                                      className="flex flex-row items-start space-x-3 space-y-0"
+                                    >
+                                      <FormControl>
+                                        <Checkbox
+                                          checked={field.value?.includes(attribute)}
+                                          onCheckedChange={(checked) => {
+                                            return checked
+                                              ? field.onChange([
+                                                  ...(field.value || []),
+                                                  attribute,
+                                                ])
+                                              : field.onChange(
+                                                  field.value?.filter(
+                                                    (value) => value !== attribute
+                                                  )
+                                                );
+                                          }}
+                                        />
+                                      </FormControl>
+                                      <FormLabel className="font-normal">
+                                        {formatAttribute(attribute)}
+                                      </FormLabel>
+                                    </FormItem>
+                                  );
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                </div>
               </div>
-              <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-2">
-                 <FormLabel className="text-base">Attributes</FormLabel>
-                 {isSuggesting && (
-                    <div className="flex items-center text-sm text-primary animate-pulse py-2">
-                        <Sparkles className="mr-2 h-4 w-4" />
-                        AI is analyzing...
-                    </div>
-                )}
-                <Accordion type="multiple" className="w-full">
-                  {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
-                    <AccordionItem value={category} key={category}>
-                      <AccordionTrigger className="py-3 text-base">
-                        {formatAttribute(category)}
-                      </AccordionTrigger>
-                      <AccordionContent>
-                        <div className="space-y-2 pt-2 pl-2">
-                          {(attributes as readonly Attribute[]).map((attribute) => (
-                             <FormField
-                              key={attribute}
-                              control={form.control}
-                              name="attributes"
-                              render={({ field }) => {
-                                return (
-                                  <FormItem
-                                    key={attribute}
-                                    className="flex flex-row items-start space-x-3 space-y-0"
-                                  >
-                                    <FormControl>
-                                      <Checkbox
-                                        checked={field.value?.includes(attribute)}
-                                        onCheckedChange={(checked) => {
-                                          return checked
-                                            ? field.onChange([
-                                                ...(field.value || []),
-                                                attribute,
-                                              ])
-                                            : field.onChange(
-                                                field.value?.filter(
-                                                  (value) => value !== attribute
-                                                )
-                                              );
-                                        }}
-                                      />
-                                    </FormControl>
-                                    <FormLabel className="font-normal">
-                                      {formatAttribute(attribute)}
-                                    </FormLabel>
-                                  </FormItem>
-                                );
-                              }}
-                            />
-                          ))}
-                        </div>
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                </Accordion>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit" disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio}>
-                {(form.formState.isSubmitting || isGeneratingBio) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Terminer
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+            </form>
+          </Form>
+        </div>
+        <DialogFooter className="pt-4">
+          <Button type="submit" form={formId} disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio}>
+            {(form.formState.isSubmitting || isGeneratingBio) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Terminer
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
