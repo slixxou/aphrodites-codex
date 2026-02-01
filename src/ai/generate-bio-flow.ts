@@ -29,11 +29,11 @@ const prompt = ai.definePrompt({
   name: 'generateBioPrompt',
   input: {schema: GenerateBioInputSchema},
   output: {schema: GenerateBioOutputSchema},
-  prompt: `Generate a short, descriptive, and engaging biography for a person named {{{name}}}. 
-The person is a model or public figure. The bio should be 2-3 sentences long.
-If you recognize the name as a real celebrity, use their actual information.
-If you don't know the person, generate a plausible but fictional bio for a model with that name.
-Do not state that the bio is fictional. Just write the bio.
+  prompt: `Generate a clear and concise biography for {{{name}}}.
+The biography should be well-structured, engaging, and read like a professional profile. It should be at least two paragraphs long.
+If the person is a known public figure, use factual information regarding their career, achievements, and public persona.
+If the name is not recognized, create a plausible and compelling fictional biography for a model or public figure with that name.
+The tone should be elegant and admiring. Do not state that the bio is fictional.
 `,
 });
 

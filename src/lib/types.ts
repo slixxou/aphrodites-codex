@@ -31,6 +31,8 @@ export type Profile = {
   imageHint?: string;
   potential: boolean;
   bio?: string;
+  position: number;
+  userId: string;
 };
 
 export function formatAttribute(attribute: string) {

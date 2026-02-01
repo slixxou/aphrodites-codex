@@ -6,15 +6,11 @@
       "type": "object",
       "description": "Represents a woman's profile with associated attributes and image.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Profile entity."
-        },
         "name": {
           "type": "string",
           "description": "The name of the woman."
         },
-        "profilePicture": {
+        "imageUrl": {
           "type": "string",
           "description": "URL or path to the profile picture.",
           "format": "uri"
@@ -34,19 +30,23 @@
           "type": "string",
           "description": "A clear and concise biography of the woman."
         },
-        "pussy": {
+        "potential": {
+          "type": "boolean",
+          "description": "Indicates if the profile is marked as having high potential."
+        },
+        "userId": {
           "type": "string",
-          "description": "Description of the Pussy characteristic"
+          "description": "The ID of the user who owns this profile."
         }
       },
       "required": [
-        "id",
         "name",
-        "profilePicture",
+        "imageUrl",
         "attributes",
         "position",
         "bio",
-        "pussy"
+        "potential",
+        "userId"
       ]
     }
   },

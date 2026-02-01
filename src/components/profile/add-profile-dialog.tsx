@@ -32,7 +32,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { toast } from "@/hooks/use-toast";
-import type { Attribute, ProfileFormValues } from "@/lib/types";
+import type { Attribute, Profile, ProfileFormValues } from "@/lib/types";
 import {
   ALL_ATTRIBUTES,
   ATTRIBUTE_CATEGORIES,
@@ -43,31 +43,57 @@ import { suggestAttributes } from "@/ai/ai-attribute-suggestion";
 import { Textarea } from "@/components/ui/textarea";
 import { generateBio } from "@/ai/generate-bio-flow";
 
-type AddProfileDialogProps = {
+type ProfileFormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAddProfile: (profile: ProfileFormValues) => void;
+  onUpdateProfile: (profile: Profile) => void;
+  profileToEdit: Profile | null;
 };
 
-export default function AddProfileDialog({
+export default function ProfileFormDialog({
   open,
   onOpenChange,
   onAddProfile,
-}: AddProfileDialogProps) {
+  onUpdateProfile,
+  profileToEdit,
+}: ProfileFormDialogProps) {
   const [pastedImage, setPastedImage] = React.useState<string | null>(null);
   const [isSuggesting, setIsSuggesting] = React.useState(false);
   const [isGeneratingBio, setIsGeneratingBio] = React.useState(false);
   const imageInputRef = React.useRef<HTMLInputElement>(null);
 
+  const isEditMode = !!profileToEdit;
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(ProfileSchema),
-    defaultValues: {
+    defaultValues: isEditMode ? {
+      name: profileToEdit.name,
+      imageUrl: profileToEdit.imageUrl,
+      attributes: profileToEdit.attributes,
+      bio: profileToEdit.bio,
+    } : {
       name: "",
       imageUrl: "",
       attributes: [],
       bio: "",
     },
   });
+
+  React.useEffect(() => {
+    if (profileToEdit) {
+      form.reset({
+        name: profileToEdit.name,
+        imageUrl: profileToEdit.imageUrl,
+        attributes: profileToEdit.attributes,
+        bio: profileToEdit.bio || "",
+      });
+      setPastedImage(profileToEdit.imageUrl);
+    } else {
+      form.reset({ name: "", imageUrl: "", attributes: [], bio: "" });
+      setPastedImage(null);
+    }
+  }, [profileToEdit, form, open]);
 
   const handleImageChange = (file: File | null) => {
     if (!file || !file.type.startsWith("image/")) {
@@ -126,7 +152,7 @@ export default function AddProfileDialog({
       handleImageChange(file);
     }
   };
-
+  
   const handleKeydown = (event: KeyboardEvent) => {
     if (open && event.key.toLowerCase() === "p" && event.target === document.body) {
       event.preventDefault();
@@ -149,7 +175,7 @@ export default function AddProfileDialog({
 
   const handleGenerateBio = async () => {
     const name = form.getValues("name");
-    if (name && name.length > 1) {
+    if (name && name.length > 1 && !form.getValues("bio")) {
       setIsGeneratingBio(true);
       try {
         const result = await generateBio({ name });
@@ -190,12 +216,20 @@ export default function AddProfileDialog({
   };
 
   const onSubmit = (data: ProfileFormValues) => {
-    onAddProfile(data);
+    if (isEditMode) {
+        onUpdateProfile({ ...profileToEdit, ...data });
+         toast({
+            title: "Profile Updated",
+            description: `${data.name}'s profile has been updated.`,
+        });
+    } else {
+        onAddProfile(data);
+        toast({
+            title: "Profile Added",
+            description: `${data.name} has been added to the codex.`,
+        });
+    }
     onOpenChange(false);
-    toast({
-      title: "Profile Added",
-      description: `${data.name} has been added to the codex.`,
-    });
   };
 
   return (
@@ -211,11 +245,10 @@ export default function AddProfileDialog({
       <DialogContent className="sm:max-w-[650px]">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">
-            Add a New Muse
+            {isEditMode ? 'Edit Muse' : 'Add a New Muse'}
           </DialogTitle>
           <DialogDescription>
-            Enter the details of the new profile. Press 'P' to paste a copied
-            image.
+             {isEditMode ? 'Update the details of this profile.' : "Enter the details of the new profile. Press 'P' to paste a copied image."}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -253,7 +286,7 @@ export default function AddProfileDialog({
                       <FormControl>
                         <Textarea
                           placeholder="Enter a name and click outside to generate a bio."
-                          className="min-h-[80px] text-base"
+                          className="min-h-[120px] text-base"
                           {...field}
                         />
                       </FormControl>
@@ -362,7 +395,7 @@ export default function AddProfileDialog({
             <DialogFooter>
               <Button type="submit" disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio}>
                 {(form.formState.isSubmitting || isGeneratingBio) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Add to Codex
+                Terminer
               </Button>
             </DialogFooter>
           </form>

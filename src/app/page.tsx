@@ -3,10 +3,9 @@
 import * as React from "react";
 import { PlusCircle, Filter } from "lucide-react";
 import type { Profile, Attribute, ProfileFormValues } from "@/lib/types";
-import { initialProfiles } from "@/lib/data";
 import Header from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
-import AddProfileDialog from "@/components/profile/add-profile-dialog";
+import ProfileFormDialog from "@/components/profile/add-profile-dialog";
 import ProfileGallery from "@/components/profile/profile-gallery";
 import FilterControls from "@/components/profile/filter-controls";
 import { useSound } from "@/hooks/use-sound";
@@ -17,10 +16,39 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  useUser,
+  useAuth,
+  useFirestore,
+  useCollection,
+  useMemoFirebase,
+  initiateAnonymousSignIn,
+  addDocumentNonBlocking,
+  updateDocumentNonBlocking,
+  deleteDocumentNonBlocking
+} from "@/firebase";
+import { collection, query, orderBy, doc } from "firebase/firestore";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 
 export default function Home() {
-  const [profiles, setProfiles] = React.useState<Profile[]>(initialProfiles);
-  const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
+
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [profileToEdit, setProfileToEdit] = React.useState<Profile | null>(null);
+  const [profileToDelete, setProfileToDelete] = React.useState<Profile | null>(null);
+
   const [isFilterSheetOpen, setIsFilterSheetOpen] = React.useState(false);
   const [activeFilters, setActiveFilters] = React.useState<Set<Attribute>>(
     new Set()
@@ -28,24 +56,59 @@ export default function Home() {
 
   const playClickSound = useSound();
 
+  React.useEffect(() => {
+    if (!user && !isUserLoading) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
+
+  const profilesCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, "users", user.uid, "profiles");
+  }, [firestore, user]);
+
+  const profilesQuery = useMemoFirebase(
+    () => (profilesCollection ? query(profilesCollection, orderBy("position", "desc")) : null),
+    [profilesCollection]
+  );
+
+  const { data: profiles, isLoading: isLoadingProfiles } = useCollection<Profile>(profilesQuery);
+
   const handleAddProfile = (newProfileData: ProfileFormValues) => {
-    const newProfile: Profile = {
-      id: `profile_${Date.now()}`,
-      name: newProfileData.name,
-      imageUrl: newProfileData.imageUrl,
-      attributes: newProfileData.attributes || [],
+    if (!user || !profilesCollection) return;
+    const newProfile = {
+      ...newProfileData,
+      userId: user.uid,
       potential: false,
-      bio: newProfileData.bio,
+      position: Date.now(),
+      attributes: newProfileData.attributes || [],
     };
-    setProfiles((prevProfiles) => [newProfile, ...prevProfiles]);
+    addDocumentNonBlocking(profilesCollection, newProfile);
+  };
+  
+  const handleUpdateProfile = (updatedProfile: Profile) => {
+    if (!user || !profilesCollection) return;
+    const docRef = doc(profilesCollection, updatedProfile.id);
+    const { id, ...dataToUpdate } = updatedProfile;
+    updateDocumentNonBlocking(docRef, dataToUpdate);
   };
 
-  const handleTogglePotential = (profileId: string) => {
-    setProfiles((profiles) =>
-      profiles.map((p) =>
-        p.id === profileId ? { ...p, potential: !p.potential } : p
-      )
-    );
+  const handleDeleteProfile = (profileId: string) => {
+    if (!user || !profilesCollection) return;
+    const docRef = doc(profilesCollection, profileId);
+    deleteDocumentNonBlocking(docRef);
+    setProfileToDelete(null);
+  };
+
+  const handleTogglePotential = (profileId: string, currentPotential: boolean) => {
+    if (!user) return;
+    const docRef = doc(firestore, "users", user.uid, "profiles", profileId);
+    updateDocumentNonBlocking(docRef, { potential: !currentPotential });
+  };
+  
+  const openEditDialog = (profile: Profile) => {
+    setProfileToEdit(profile);
+    setIsFormOpen(true);
   };
 
   const handleFilterChange = (attribute: Attribute, checked: boolean) => {
@@ -61,10 +124,11 @@ export default function Home() {
   };
 
   const filteredProfiles = React.useMemo(() => {
+    const activeList = profiles || [];
     if (activeFilters.size === 0) {
-      return profiles;
+      return activeList;
     }
-    return profiles.filter((profile) => {
+    return activeList.filter((profile) => {
       return Array.from(activeFilters).every((filter) =>
         profile.attributes.includes(filter)
       );
@@ -102,7 +166,8 @@ export default function Home() {
           <Button
             onClick={() => {
               playClickSound();
-              setIsDialogOpen(true);
+              setProfileToEdit(null);
+              setIsFormOpen(true);
             }}
             variant="ghost"
             size="lg"
@@ -116,14 +181,36 @@ export default function Home() {
       <main className="flex-1 container mx-auto px-4 py-8">
         <ProfileGallery
           profiles={filteredProfiles}
+          isLoading={isUserLoading || isLoadingProfiles}
           onTogglePotential={handleTogglePotential}
+          onEdit={openEditDialog}
+          onDelete={(profile) => setProfileToDelete(profile)}
         />
       </main>
-      <AddProfileDialog
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
+      <ProfileFormDialog
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
         onAddProfile={handleAddProfile}
+        onUpdateProfile={handleUpdateProfile}
+        profileToEdit={profileToEdit}
       />
+       <AlertDialog open={!!profileToDelete} onOpenChange={() => setProfileToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the
+              profile for {profileToDelete?.name}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => handleDeleteProfile(profileToDelete!.id)}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
