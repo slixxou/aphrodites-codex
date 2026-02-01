@@ -1,8 +1,5 @@
 'use server';
 
-import { config } from 'dotenv';
-config();
-
 /**
  * @fileOverview A bio generation AI agent.
  * 

@@ -1,8 +1,5 @@
 'use server';
 
-import { config } from 'dotenv';
-config();
-
 /**
  * @fileOverview AI-powered attribute suggestion flow.
  * 
