@@ -300,7 +300,7 @@ export default function AddProfileDialog({
                   <FormMessage {...form.getFieldState("imageUrl")} />
                 </FormItem>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-2">
                  <FormLabel className="text-base">Attributes</FormLabel>
                  {isSuggesting && (
                     <div className="flex items-center text-sm text-primary animate-pulse py-2">
@@ -308,7 +308,7 @@ export default function AddProfileDialog({
                         AI is analyzing...
                     </div>
                 )}
-                <Accordion type="multiple" className="w-full" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
+                <Accordion type="multiple" className="w-full">
                   {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
                     <AccordionItem value={category} key={category}>
                       <AccordionTrigger className="py-3 text-base">

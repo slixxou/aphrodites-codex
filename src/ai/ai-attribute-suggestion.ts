@@ -35,17 +35,20 @@ const prompt = ai.definePrompt({
   name: 'suggestAttributesPrompt',
   input: {schema: SuggestAttributesInputSchema},
   output: {schema: SuggestAttributesOutputSchema},
-  prompt: `You are an expert in image recognition and human attributes.
+  prompt: `You are an AI assistant specialized in analyzing images to identify specific visual characteristics.
+Your task is to analyze the provided photo and return a list of applicable attributes from the predefined list below.
+You must only return attributes from this list, using the exact lowercase, snake_case format.
+If you cannot confidently identify an attribute, do not include it. Return an empty array if no attributes can be identified.
 
-Based on the provided profile picture, suggest a list of relevant attributes that describe the woman in the image.
-Consider attributes from the following categories:
-- Hair color (blonde, brunette, redhead, ginger, black_hair)
-- Eye color (blue_eyes, green_eyes, brown_eyes, hazel_eyes)
-- Physique (athletic, curvy, slim, petite, tall)
-- Bust (large_bust, medium_bust, small_bust)
-- Ethnicity (caucasian, asian, latina, black, middle_eastern, indian)
-- Body Art (tattoos, piercings)
-Return the attributes as a simple array of strings, using the exact attribute names provided.
+Predefined Attributes List:
+- Hair: blonde, brunette, redhead, ginger, black_hair
+- Eyes: blue_eyes, green_eyes, brown_eyes, hazel_eyes
+- Physique: athletic, curvy, slim, petite, tall
+- Bust: large_bust, medium_bust, small_bust
+- Ethnicity: caucasian, asian, latina, black, middle_eastern, indian
+- Body Art: tattoos, piercings
+
+Analyze the following photo and return the list of attributes.
 
 Photo: {{media url=photoDataUri}}
   `, config: {
