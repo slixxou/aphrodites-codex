@@ -37,11 +37,15 @@ const prompt = ai.definePrompt({
   output: {schema: SuggestAttributesOutputSchema},
   prompt: `You are an expert in image recognition and human attributes.
 
-  Based on the provided profile picture, suggest a list of relevant attributes that describe the woman in the image.
-  Consider attributes like hair color (blond, ginger, redhead, brunette, black), eye color (blue, green, brown, hazel), and other relevant features.
-  Return the attributes as a simple array of strings.
+Based on the provided profile picture, suggest a list of relevant attributes that describe the woman in the image.
+Consider attributes from the following categories:
+- Hair color (blonde, brunette, redhead, ginger, black_hair)
+- Eye color (blue_eyes, green_eyes, brown_eyes, hazel_eyes)
+- Physique (athletic, curvy, slim)
+- Boobs (perfect_boobs, nice_boobs, small_boobs)
+Return the attributes as a simple array of strings, using the exact attribute names provided.
 
-  Photo: {{media url=photoDataUri}}
+Photo: {{media url=photoDataUri}}
   `, config: {
     safetySettings: [
       {
@@ -75,4 +79,3 @@ const suggestAttributesFlow = ai.defineFlow(
     return output!;
   }
 );
-

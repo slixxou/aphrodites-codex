@@ -3,8 +3,8 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import type { z } from "zod";
-import { Camera, ClipboardPaste, Loader2, Sparkles } from "lucide-react";
+import { Camera, Loader2, Sparkles } from "lucide-react";
+import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -25,19 +25,27 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { toast } from "@/hooks/use-toast";
-import type { Attribute, Profile } from "@/lib/types";
-import { ATTRIBUTES, ProfileSchema, formatAttribute } from "@/lib/types";
-import { suggestAttributes } from "@/app/actions";
-import Image from "next/image";
+import type { Attribute, ProfileFormValues } from "@/lib/types";
+import {
+  ALL_ATTRIBUTES,
+  ATTRIBUTE_CATEGORIES,
+  ProfileSchema,
+  formatAttribute,
+} from "@/lib/types";
+import { suggestAttributes } from "@/ai/ai-attribute-suggestion";
 
 type AddProfileDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddProfile: (profile: Omit<Profile, "id">) => void;
+  onAddProfile: (profile: ProfileFormValues) => void;
 };
-
-type ProfileFormValues = z.infer<typeof ProfileSchema>;
 
 export default function AddProfileDialog({
   open,
@@ -57,7 +65,7 @@ export default function AddProfileDialog({
     },
   });
 
-  const handleImageChange = async (file: File | null) => {
+  const handleImageChange = (file: File | null) => {
     if (!file || !file.type.startsWith("image/")) {
       toast({
         variant: "destructive",
@@ -67,30 +75,43 @@ export default function AddProfileDialog({
       return;
     }
 
-    const imageUrl = URL.createObjectURL(file);
-    setPastedImage(imageUrl);
-    form.setValue("imageUrl", imageUrl, { shouldValidate: true });
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const dataUrl = e.target?.result as string;
+      if (!dataUrl) return;
 
-    setIsSuggesting(true);
-    try {
-      const suggested = await suggestAttributes(imageUrl);
-      // We are creating a new array to ensure React triggers a re-render
-      const currentAttributes = form.getValues("attributes") || [];
-      const newAttributes = [...new Set([...currentAttributes, ...suggested])];
-      form.setValue("attributes", newAttributes);
-      toast({
-        title: "AI Suggestions Added",
-        description: "The AI has suggested some attributes for you.",
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "AI Error",
-        description: "Could not get AI suggestions.",
-      });
-    } finally {
-      setIsSuggesting(false);
-    }
+      setPastedImage(dataUrl);
+      form.setValue("imageUrl", dataUrl, { shouldValidate: true });
+
+      setIsSuggesting(true);
+      try {
+        const result = await suggestAttributes({ photoDataUri: dataUrl });
+        const suggested = result.suggestedAttributes;
+
+        const validSuggested = suggested.filter((attr: string) =>
+          (ALL_ATTRIBUTES as readonly string[]).includes(attr)
+        ) as Attribute[];
+
+        const currentAttributes = form.getValues("attributes") || [];
+        const newAttributes = [...new Set([...currentAttributes, ...validSuggested])];
+        form.setValue("attributes", newAttributes);
+
+        toast({
+          title: "AI Suggestions Added",
+          description: "The AI has suggested some attributes for you.",
+        });
+      } catch (error) {
+        console.error("AI suggestion error:", error);
+        toast({
+          variant: "destructive",
+          title: "AI Error",
+          description: "Could not get AI suggestions.",
+        });
+      } finally {
+        setIsSuggesting(false);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handlePaste = (event: ClipboardEvent) => {
@@ -102,7 +123,7 @@ export default function AddProfileDialog({
     }
   };
 
-  const handleKeydown = (event: KeyboardEvent) => {
+    const handleKeydown = (event: KeyboardEvent) => {
     if (open && event.key.toLowerCase() === "p" && event.target === document.body) {
       event.preventDefault();
       navigator.clipboard.read().then(clipboardItems => {
@@ -134,15 +155,12 @@ export default function AddProfileDialog({
 
   const resetDialog = () => {
     form.reset();
-    if (pastedImage) {
-      URL.revokeObjectURL(pastedImage);
-    }
     setPastedImage(null);
     setIsSuggesting(false);
   };
 
   const onSubmit = (data: ProfileFormValues) => {
-    onAddProfile(data as Omit<Profile, "id">);
+    onAddProfile(data);
     onOpenChange(false);
     toast({
       title: "Profile Added",
@@ -166,7 +184,8 @@ export default function AddProfileDialog({
             Add a New Muse
           </DialogTitle>
           <DialogDescription>
-            Enter the details of the new profile. Press 'P' to paste a copied image.
+            Enter the details of the new profile. Press 'P' to paste a copied
+            image.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -205,7 +224,9 @@ export default function AddProfileDialog({
                         <div className="flex flex-col items-center gap-2 text-muted-foreground">
                           <Camera className="h-8 w-8" />
                           <span>Click to upload</span>
-                          <span className="text-xs">or paste an image (Ctrl+V)</span>
+                          <span className="text-xs">
+                            or paste an image (Ctrl+V)
+                          </span>
                            <span className="text-xs font-bold">or press 'P'</span>
                         </div>
                       )}
@@ -214,68 +235,73 @@ export default function AddProfileDialog({
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => handleImageChange(e.target.files?.[0] || null)}
+                        onChange={(e) =>
+                          handleImageChange(e.target.files?.[0] || null)
+                        }
                       />
                     </div>
                   </FormControl>
                   <FormMessage {...form.getFieldState("imageUrl")} />
                 </FormItem>
               </div>
-              <FormField
-                control={form.control}
-                name="attributes"
-                render={() => (
-                  <FormItem>
-                    <div className="mb-4">
-                      <FormLabel className="text-base">Attributes</FormLabel>
+              <div className="space-y-2">
+                 <FormLabel className="text-base">Attributes</FormLabel>
+                 {isSuggesting && (
+                    <div className="flex items-center text-sm text-primary animate-pulse py-2">
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        AI is analyzing...
                     </div>
-                     {isSuggesting && (
-                        <div className="flex items-center text-sm text-primary animate-pulse py-2">
-                            <Sparkles className="mr-2 h-4 w-4" />
-                            AI is analyzing...
-                        </div>
-                    )}
-                    <div className="space-y-2 max-h-80 overflow-y-auto pr-2">
-                      {ATTRIBUTES.map((attribute) => (
-                        <FormField
-                          key={attribute}
-                          control={form.control}
-                          name="attributes"
-                          render={({ field }) => {
-                            return (
-                              <FormItem
-                                key={attribute}
-                                className="flex flex-row items-start space-x-3 space-y-0"
-                              >
-                                <FormControl>
-                                  <Checkbox
-                                    checked={field.value?.includes(attribute)}
-                                    onCheckedChange={(checked) => {
-                                      return checked
-                                        ? field.onChange([
-                                            ...(field.value || []),
-                                            attribute,
-                                          ])
-                                        : field.onChange(
-                                            field.value?.filter(
-                                              (value) => value !== attribute
-                                            )
-                                          );
-                                    }}
-                                  />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                  {formatAttribute(attribute)}
-                                </FormLabel>
-                              </FormItem>
-                            );
-                          }}
-                        />
-                      ))}
-                    </div>
-                  </FormItem>
                 )}
-              />
+                <Accordion type="multiple" className="w-full" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
+                  {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
+                    <AccordionItem value={category} key={category}>
+                      <AccordionTrigger className="py-3 text-base">
+                        {formatAttribute(category)}
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="space-y-2 pt-2 pl-2">
+                          {(attributes as readonly Attribute[]).map((attribute) => (
+                             <FormField
+                              key={attribute}
+                              control={form.control}
+                              name="attributes"
+                              render={({ field }) => {
+                                return (
+                                  <FormItem
+                                    key={attribute}
+                                    className="flex flex-row items-start space-x-3 space-y-0"
+                                  >
+                                    <FormControl>
+                                      <Checkbox
+                                        checked={field.value?.includes(attribute)}
+                                        onCheckedChange={(checked) => {
+                                          return checked
+                                            ? field.onChange([
+                                                ...(field.value || []),
+                                                attribute,
+                                              ])
+                                            : field.onChange(
+                                                field.value?.filter(
+                                                  (value) => value !== attribute
+                                                )
+                                              );
+                                        }}
+                                      />
+                                    </FormControl>
+                                    <FormLabel className="font-normal">
+                                      {formatAttribute(attribute)}
+                                    </FormLabel>
+                                  </FormItem>
+                                );
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </div>
             </div>
             <DialogFooter>
               <Button type="submit" disabled={form.formState.isSubmitting || isSuggesting}>

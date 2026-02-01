@@ -1,22 +1,24 @@
 import { z } from "zod";
 
-export const ATTRIBUTES = [
-  "blonde",
-  "brunette",
-  "redhead",
-  "ginger",
-  "black_hair",
-  "blue_eyes",
-  "green_eyes",
-  "brown_eyes",
-] as const;
-export type Attribute = (typeof ATTRIBUTES)[number];
+export const ATTRIBUTE_CATEGORIES = {
+  hair: ["blonde", "brunette", "redhead", "ginger", "black_hair"],
+  eyes: ["blue_eyes", "green_eyes", "brown_eyes", "hazel_eyes"],
+  boobs: ["perfect_boobs", "nice_boobs", "small_boobs"],
+  physique: ["athletic", "curvy", "slim"],
+} as const;
+
+export type AttributeCategory = keyof typeof ATTRIBUTE_CATEGORIES;
+export type Attribute = (typeof ATTRIBUTE_CATEGORIES)[AttributeCategory][number];
+
+export const ALL_ATTRIBUTES = Object.values(ATTRIBUTE_CATEGORIES).flat() as Attribute[];
 
 export const ProfileSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   imageUrl: z.string().url({ message: "A valid image is required." }),
-  attributes: z.array(z.enum(ATTRIBUTES)).optional(),
+  attributes: z.array(z.enum(ALL_ATTRIBUTES)).optional(),
 });
+
+export type ProfileFormValues = z.infer<typeof ProfileSchema>;
 
 export type Profile = {
   id: string;
@@ -24,8 +26,9 @@ export type Profile = {
   imageUrl: string;
   attributes: Attribute[];
   imageHint?: string;
+  potential: boolean;
 };
 
 export function formatAttribute(attribute: string) {
-  return attribute.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+  return attribute.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
 }
