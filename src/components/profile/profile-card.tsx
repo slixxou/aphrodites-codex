@@ -5,11 +5,11 @@ import { Star } from "lucide-react";
 import {
   Card,
   CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { Profile } from "@/lib/types";
 import { formatAttribute } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -50,10 +50,8 @@ export default function ProfileCard({
           data-ai-hint={profile.imageHint || "woman portrait"}
         />
         <div className="absolute top-2 right-2 flex gap-2">
-          <Button
-              variant="ghost"
-              size="icon"
-              className="bg-black/30 hover:bg-black/50 text-white rounded-full h-10 w-10"
+          <button
+              className="group h-10 w-10 flex items-center justify-center bg-black/30 hover:bg-black/50 rounded-full transition-colors"
               onClick={() => {
                   playClickSound();
                   onTogglePotential(profile.id, profile.potential);
@@ -64,10 +62,10 @@ export default function ProfileCard({
                   "h-5 w-5 transition-colors",
                   profile.potential
                       ? "text-yellow-400 fill-yellow-400"
-                      : "text-white/80"
+                      : "text-white/80 group-hover:text-white"
                   )}
               />
-          </Button>
+          </button>
 
           <button className="edit-button" onClick={() => onEdit(profile)}>
             <svg className="edit-svgIcon" viewBox="0 0 512 512">
