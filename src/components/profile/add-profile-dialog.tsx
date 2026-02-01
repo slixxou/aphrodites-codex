@@ -1,0 +1,291 @@
+"use client";
+
+import * as React from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
+import { Camera, ClipboardPaste, Loader2, Sparkles } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "@/hooks/use-toast";
+import type { Attribute, Profile } from "@/lib/types";
+import { ATTRIBUTES, ProfileSchema, formatAttribute } from "@/lib/types";
+import { suggestAttributes } from "@/app/actions";
+import Image from "next/image";
+
+type AddProfileDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onAddProfile: (profile: Omit<Profile, "id">) => void;
+};
+
+type ProfileFormValues = z.infer<typeof ProfileSchema>;
+
+export default function AddProfileDialog({
+  open,
+  onOpenChange,
+  onAddProfile,
+}: AddProfileDialogProps) {
+  const [pastedImage, setPastedImage] = React.useState<string | null>(null);
+  const [isSuggesting, setIsSuggesting] = React.useState(false);
+  const imageInputRef = React.useRef<HTMLInputElement>(null);
+
+  const form = useForm<ProfileFormValues>({
+    resolver: zodResolver(ProfileSchema),
+    defaultValues: {
+      name: "",
+      imageUrl: "",
+      attributes: [],
+    },
+  });
+
+  const handleImageChange = async (file: File | null) => {
+    if (!file || !file.type.startsWith("image/")) {
+      toast({
+        variant: "destructive",
+        title: "Invalid File",
+        description: "Please paste or select an image file.",
+      });
+      return;
+    }
+
+    const imageUrl = URL.createObjectURL(file);
+    setPastedImage(imageUrl);
+    form.setValue("imageUrl", imageUrl, { shouldValidate: true });
+
+    setIsSuggesting(true);
+    try {
+      const suggested = await suggestAttributes(imageUrl);
+      // We are creating a new array to ensure React triggers a re-render
+      const currentAttributes = form.getValues("attributes") || [];
+      const newAttributes = [...new Set([...currentAttributes, ...suggested])];
+      form.setValue("attributes", newAttributes);
+      toast({
+        title: "AI Suggestions Added",
+        description: "The AI has suggested some attributes for you.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "AI Error",
+        description: "Could not get AI suggestions.",
+      });
+    } finally {
+      setIsSuggesting(false);
+    }
+  };
+
+  const handlePaste = (event: ClipboardEvent) => {
+    if (!open) return;
+    const file = event.clipboardData?.files[0];
+    if (file) {
+      event.preventDefault();
+      handleImageChange(file);
+    }
+  };
+
+  const handleKeydown = (event: KeyboardEvent) => {
+    if (open && event.key.toLowerCase() === "p" && event.target === document.body) {
+      event.preventDefault();
+      navigator.clipboard.read().then(clipboardItems => {
+        for (const item of clipboardItems) {
+          if (item.types.some(type => type.startsWith('image/'))) {
+            item.getType('image/png').then(blob => {
+              if (blob) handleImageChange(new File([blob], 'pasted_image.png', { type: 'image/png' }));
+            });
+            return;
+          }
+        }
+        toast({ title: "No image in clipboard", description: "Copy an image and press 'P' to paste."});
+      }).catch(err => {
+        console.error("Clipboard read failed: ", err);
+        toast({ variant: 'destructive', title: "Clipboard Error", description: "Could not read from clipboard. Please use the button."});
+      });
+    }
+  };
+
+
+  React.useEffect(() => {
+    document.addEventListener("paste", handlePaste);
+    document.addEventListener("keydown", handleKeydown);
+    return () => {
+      document.removeEventListener("paste", handlePaste);
+      document.removeEventListener("keydown", handleKeydown);
+    };
+  }, [open]);
+
+  const resetDialog = () => {
+    form.reset();
+    if (pastedImage) {
+      URL.revokeObjectURL(pastedImage);
+    }
+    setPastedImage(null);
+    setIsSuggesting(false);
+  };
+
+  const onSubmit = (data: ProfileFormValues) => {
+    onAddProfile(data as Omit<Profile, "id">);
+    onOpenChange(false);
+    toast({
+      title: "Profile Added",
+      description: `${data.name} has been added to the codex.`,
+    });
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        onOpenChange(isOpen);
+        if (!isOpen) {
+          resetDialog();
+        }
+      }}
+    >
+      <DialogContent className="sm:max-w-[650px]">
+        <DialogHeader>
+          <DialogTitle className="font-headline text-2xl">
+            Add a New Muse
+          </DialogTitle>
+          <DialogDescription>
+            Enter the details of the new profile. Press 'P' to paste a copied image.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Seraphina" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormItem>
+                  <FormLabel>Profile Picture</FormLabel>
+                  <FormControl>
+                    <div
+                      className="relative aspect-[2/3] w-full rounded-md border-2 border-dashed border-muted-foreground/50 flex items-center justify-center text-center p-4 cursor-pointer hover:border-primary transition-colors"
+                      onClick={() => imageInputRef.current?.click()}
+                    >
+                      {pastedImage ? (
+                        <Image
+                          src={pastedImage}
+                          alt="Pasted"
+                          fill
+                          className="object-cover rounded-md"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                          <Camera className="h-8 w-8" />
+                          <span>Click to upload</span>
+                          <span className="text-xs">or paste an image (Ctrl+V)</span>
+                           <span className="text-xs font-bold">or press 'P'</span>
+                        </div>
+                      )}
+                      <input
+                        ref={imageInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleImageChange(e.target.files?.[0] || null)}
+                      />
+                    </div>
+                  </FormControl>
+                  <FormMessage {...form.getFieldState("imageUrl")} />
+                </FormItem>
+              </div>
+              <FormField
+                control={form.control}
+                name="attributes"
+                render={() => (
+                  <FormItem>
+                    <div className="mb-4">
+                      <FormLabel className="text-base">Attributes</FormLabel>
+                    </div>
+                     {isSuggesting && (
+                        <div className="flex items-center text-sm text-primary animate-pulse py-2">
+                            <Sparkles className="mr-2 h-4 w-4" />
+                            AI is analyzing...
+                        </div>
+                    )}
+                    <div className="space-y-2 max-h-80 overflow-y-auto pr-2">
+                      {ATTRIBUTES.map((attribute) => (
+                        <FormField
+                          key={attribute}
+                          control={form.control}
+                          name="attributes"
+                          render={({ field }) => {
+                            return (
+                              <FormItem
+                                key={attribute}
+                                className="flex flex-row items-start space-x-3 space-y-0"
+                              >
+                                <FormControl>
+                                  <Checkbox
+                                    checked={field.value?.includes(attribute)}
+                                    onCheckedChange={(checked) => {
+                                      return checked
+                                        ? field.onChange([
+                                            ...(field.value || []),
+                                            attribute,
+                                          ])
+                                        : field.onChange(
+                                            field.value?.filter(
+                                              (value) => value !== attribute
+                                            )
+                                          );
+                                    }}
+                                  />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                  {formatAttribute(attribute)}
+                                </FormLabel>
+                              </FormItem>
+                            );
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </FormItem>
+                )}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={form.formState.isSubmitting || isSuggesting}>
+                {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add to Codex
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

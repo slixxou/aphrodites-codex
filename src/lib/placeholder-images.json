@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "1",
+      "description": "A beautiful woman with blonde hair and blue eyes.",
+      "imageUrl": "https://images.unsplash.com/photo-1465145177017-c5b156cd4d14?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxibG9uZGUlMjB3b21hbnxlbnwwfHx8fDE3Njk5NjY0MjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "blonde woman"
+    },
+    {
+      "id": "2",
+      "description": "A stunning redhead with green eyes.",
+      "imageUrl": "https://images.unsplash.com/photo-1558424884-1abf2380ec42?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxyZWRoZWFkJTIwd29tYW58ZW58MHx8fHwxNzY5OTY2NDI2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "redhead woman"
+    },
+    {
+      "id": "3",
+      "description": "A woman with striking ginger hair.",
+      "imageUrl": "https://images.unsplash.com/photo-1689193503035-3312d1d92b88?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxnaW5nZXIlMjB3b21hbnxlbnwwfHx8fDE3Njk5NjY0Mjd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "ginger woman"
+    },
+    {
+      "id": "4",
+      "description": "An elegant brunette woman.",
+      "imageUrl": "https://images.unsplash.com/photo-1563178406-4cdc2923acbc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxicnVuZXR0ZSUyMHdvbWFufGVufDB8fHx8MTc2OTk2NjQyNnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "brunette woman"
+    },
+    {
+      "id": "5",
+      "description": "A woman with beautiful black hair.",
+      "imageUrl": "https://images.unsplash.com/photo-1581403341630-a6e0b9d2d257?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHx3b21hbiUyMHBvcnRyYWl0fGVufDB8fHx8MTc2OTkyNjkzMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "woman portrait"
+    },
+    {
+      "id": "6",
+      "description": "A woman with captivating green eyes.",
+      "imageUrl": "https://images.unsplash.com/photo-1460904577954-8fadb262612c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxncmVlbiUyMGV5ZXN8ZW58MHx8fHwxNzY5OTU3OTgyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "green eyes"
+    },
+    {
+      "id": "7",
+      "description": "A professional-looking woman with blonde hair.",
+      "imageUrl": "https://images.unsplash.com/photo-1573165850883-9b0e18c44bd2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwcm9mZXNzaW9uYWwlMjB3b21hbnxlbnwwfHx8fDE3Njk4OTA3ODd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "professional woman"
+    },
+    {
+      "id": "8",
+      "description": "A sensual portrait of a woman with black hair.",
+      "imageUrl": "https://images.unsplash.com/photo-1622322192499-bd176aec7175?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxzZW5zdWFsJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzY5OTY2NDI2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "sensual portrait"
+    }
+  ]
 }
