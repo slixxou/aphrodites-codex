@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "Profile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Profile",
+      "type": "object",
+      "description": "Represents a woman's profile with associated attributes and image.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Profile entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the woman."
+        },
+        "profilePicture": {
+          "type": "string",
+          "description": "URL or path to the profile picture.",
+          "format": "uri"
+        },
+        "attributes": {
+          "type": "array",
+          "description": "List of attributes associated with the profile.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "position": {
+          "type": "number",
+          "description": "The profile's position in the gallery, used for drag-and-drop reordering."
+        },
+        "bio": {
+          "type": "string",
+          "description": "A clear and concise biography of the woman."
+        },
+        "pussy": {
+          "type": "string",
+          "description": "Description of the Pussy characteristic"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "profilePicture",
+        "attributes",
+        "position",
+        "bio",
+        "pussy"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}/profiles/{profileId}",
+        "definition": {
+          "entityName": "Profile",
+          "schema": {
+            "$ref": "#/backend/entities/Profile"
+          },
+          "description": "Stores profile data for each user. User can Create, Read, Update and Delete profiles they own. Profile Picture and attributes are stored here, User ID will be used in Rules for restricting Profile access. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "profileId",
+              "description": "The unique identifier of the profile."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure prioritizes speed and ease of profile management, aligning with the user's request for rapid addition and modification of women's profiles. To achieve authorization independence and enable efficient querying, we leverage path-based ownership for user-specific data. Each user owns their profiles, enabling simple and robust security rules based on `request.auth.uid`. \n\nThe structure is segregated to simplify security. Profile data is stored under `/users/{userId}/profiles/{profileId}`, ensuring only the authenticated user can manage their own profiles.\n\nThis structure supports the required QAPs by:\n\n1.  **Secure List Operations:** Path-based ownership ensures that listing profiles under a specific user only returns profiles owned by that user. Rules are based on `request.auth.uid == userId`.\n2.  **Authorization Independence:** No `get()` calls are required for authorization, as ownership is implicit in the path. This enables atomic operations and simplifies security rules.\n3.  **Data Integrity:** The structure facilitates enforcing invariants such as ownership and timestamp management through security rules."
+  }
+}

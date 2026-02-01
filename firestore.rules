@@ -1,0 +1,84 @@
+/**
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model. All data is scoped
+ * to a specific user, and an authenticated user can only access the data
+ * associated with their own user ID. This ensures complete data privacy
+ * and prevents any user from accessing another user's information.
+ *
+ * Data Structure:
+ * All application data is nested hierarchically under the `/users/{userId}`
+ * path. This structure provides a clear and secure way to segregate data
+ * for each user, making security rules simple and performant.
+ *   - /users/{userId}/profiles/{profileId}: Stores profiles created by the user.
+ *
+ * Key Security Decisions:
+ * - Strict Ownership: All operations (read, write, delete) on a user's
+ *   data tree are restricted to the authenticated owner of that tree.
+ * - No Public Data: There are no globally readable collections.
+ * - No User Listing: It is not possible to list documents in the top-level
+ *   `/users` collection, preventing enumeration of all users in the app.
+ * - Default Deny: Any access pattern not explicitly allowed is denied.
+ *
+ * Denormalization for Authorization:
+ * This ruleset relies on path-based security. The user's UID is part of the
+ * document path (`/users/{userId}/...`), which is the most performant way to
+ * handle ownership-based security. It avoids the need for extra document
+ * reads (`get()`) to verify permissions.
+ *
+ * Structural Segregation:
+ * User data is strictly segregated into separate subcollections under a
+ * path containing their unique user ID. This is a highly secure and scalable
+ * pattern that prevents data leakage between users and simplifies list queries.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ----------------------------------------------------------------------
+    // Helper Functions
+    // ----------------------------------------------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Validates if the requesting user is the owner of the document based on the
+     * `userId` in the path.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    /**
+     * Validates if the requesting user is the owner of an existing document.
+     * Crucial for state-changing operations like update and delete to prevent
+     * acting on non-existent data.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // ----------------------------------------------------------------------
+    // User Data Collections
+    // ----------------------------------------------------------------------
+
+    /**
+     * @description Manages user-specific profile documents.
+     * @path /users/{userId}/profiles/{profileId}
+     * @allow (create) An authenticated user creating a profile under their own user path. `(auth.uid: 'user123', path: '/users/user123/profiles/abc')`
+     * @deny (get) An authenticated user attempting to read another user's profile. `(auth.uid: 'user123', path: '/users/user456/profiles/xyz')`
+     * @principle Restricts access to a user's own data tree. All documents under a user's path are private to that user.
+     */
+    match /users/{userId}/profiles/{profileId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
