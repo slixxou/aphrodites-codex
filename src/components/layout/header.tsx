@@ -23,7 +23,7 @@ export default function Header({
             </span>
           </a>
             <div
-                className="p-5 overflow-hidden w-[60px] h-[60px] hover:w-[270px] bg-primary shadow-[2px_2px_20px_rgba(0,0,0,0.08)] rounded-full flex group items-center hover:duration-300 duration-300"
+                className="p-3 overflow-hidden w-[45px] h-[45px] hover:w-[270px] bg-primary shadow-[2px_2px_20px_rgba(0,0,0,0.08)] rounded-full flex group items-center hover:duration-300 duration-300"
                 >
                 <div className="flex items-center justify-center fill-primary-foreground">
                     <svg
@@ -31,8 +31,8 @@ export default function Header({
                     id="Isolation_Mode"
                     data-name="Isolation Mode"
                     viewBox="0 0 24 24"
-                    width="22"
-                    height="22"
+                    width="20"
+                    height="20"
                     >
                     <path
                         d="M18.9,16.776A10.539,10.539,0,1,0,16.776,18.9l5.1,5.1L24,21.88ZM10.5,18A7.5,7.5,0,1,1,18,10.5,7.507,7.507,0,0,1,10.5,18Z"
@@ -42,7 +42,7 @@ export default function Header({
                 <input
                     type="text"
                     placeholder="Search..."
-                    className="outline-none text-[20px] bg-transparent w-full text-primary-foreground font-normal px-4 placeholder:text-primary-foreground/50"
+                    className="outline-none text-lg bg-transparent w-full text-primary-foreground font-normal px-4 placeholder:text-primary-foreground/50"
                 />
             </div>
         </div>
