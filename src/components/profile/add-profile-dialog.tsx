@@ -379,7 +379,7 @@ export default function ProfileFormDialog({
                             </FormControl>
                           </PopoverTrigger>
                           <PopoverContent
-                            className="w-[--radix-popover-trigger-width] p-0"
+                            className="w-[--radix-popover-trigger-width] p-0 z-[100]"
                             align="start"
                           >
                             <div className="p-2">
@@ -590,5 +590,3 @@ export default function ProfileFormDialog({
     </Dialog>
   );
 }
-
-    
