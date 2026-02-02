@@ -279,7 +279,7 @@ export default function ProfileFormDialog({
                 image={imageToCrop}
                 crop={crop}
                 zoom={zoom}
-                aspect={2 / 3}
+                aspect={undefined} // Recadrage libre
                 onCropChange={setCrop}
                 onCropComplete={onCropComplete}
                 onZoomChange={setZoom}
@@ -525,7 +525,8 @@ export default function ProfileFormDialog({
 // Utility to crop image
 async function getCroppedImg(imageSrc: string, pixelCrop: any): Promise<string | null> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
+    // Utilisation de l'objet natif Image pour éviter la collision avec le composant Next.js Image
+    const img = new (window as any).Image();
     img.src = imageSrc;
     img.onload = () => resolve(img);
     img.onerror = reject;
