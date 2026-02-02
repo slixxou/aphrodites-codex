@@ -362,6 +362,7 @@ export default function ProfileFormDialog({
                         <Popover
                           open={countryPopoverOpen}
                           onOpenChange={setCountryPopoverOpen}
+                          modal={false}
                         >
                           <PopoverTrigger asChild>
                             <FormControl>
@@ -379,7 +380,7 @@ export default function ProfileFormDialog({
                             </FormControl>
                           </PopoverTrigger>
                           <PopoverContent
-                            className="w-[--radix-popover-trigger-width] p-0 z-[100]"
+                            className="w-[--radix-popover-trigger-width] p-0"
                             align="start"
                           >
                             <div className="p-2">
@@ -590,3 +591,5 @@ export default function ProfileFormDialog({
     </Dialog>
   );
 }
+
+    
