@@ -264,7 +264,7 @@ export default function ProfileFormDialog({
   };
 
   const filteredCountries = React.useMemo(() => {
-    if (!countrySearch) return COUNTRIES;
+    if (!countrySearch) return [];
     return COUNTRIES.filter((country) =>
       country.toLowerCase().includes(countrySearch.toLowerCase())
     );
@@ -383,7 +383,7 @@ export default function ProfileFormDialog({
                     )}
                   />
 
-                  {isEditMode && (<FormField
+                  <FormField
                     control={form.control}
                     name="bio"
                     render={({ field }) => (
@@ -407,7 +407,7 @@ export default function ProfileFormDialog({
                         <FormMessage />
                       </FormItem>
                     )}
-                  />)}
+                  />
 
                   <FormItem>
                     <FormLabel>Profile Picture</FormLabel>
