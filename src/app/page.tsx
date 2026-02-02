@@ -42,6 +42,7 @@ export default function Home() {
   const [activeFilters, setActiveFilters] = React.useState<Set<Attribute>>(
     new Set()
   );
+  const [searchTerm, setSearchTerm] = React.useState("");
 
   const playClickSound = useSound();
 
@@ -113,20 +114,31 @@ export default function Home() {
   };
 
   const filteredProfiles = React.useMemo(() => {
-    const activeList = profiles || [];
-    if (activeFilters.size === 0) {
-      return activeList;
+    let result = profiles || [];
+    
+    // Apply search term
+    if (searchTerm) {
+        result = result.filter(profile => 
+            profile.name.toLowerCase().includes(searchTerm.toLowerCase())
+        );
     }
-    return activeList.filter((profile) => {
-      return Array.from(activeFilters).every((filter) =>
-        profile.attributes.includes(filter)
-      );
-    });
-  }, [profiles, activeFilters]);
+    
+    // Apply attribute filters
+    if (activeFilters.size > 0) {
+      result = result.filter((profile) => {
+        return Array.from(activeFilters).every((filter) =>
+          profile.attributes.includes(filter)
+        );
+      });
+    }
+
+    return result;
+  }, [profiles, activeFilters, searchTerm]);
+
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Header>
+      <Header searchValue={searchTerm} onSearchChange={setSearchTerm}>
         <div className="flex items-center justify-end gap-2">
            <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
             <SheetTrigger asChild>

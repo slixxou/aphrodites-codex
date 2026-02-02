@@ -14,6 +14,7 @@ import type { Profile } from "@/lib/types";
 import { formatAttribute } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useSound } from "@/hooks/use-sound";
+import { getCountryByCode } from "@/lib/countries";
 
 type ProfileCardProps = {
   profile: Profile;
@@ -29,6 +30,7 @@ export default function ProfileCard({
   onDelete,
 }: ProfileCardProps) {
   const playClickSound = useSound();
+  const country = profile.countryCode ? getCountryByCode(profile.countryCode) : null;
 
   return (
     <Card
@@ -79,8 +81,11 @@ export default function ProfileCard({
       </CardHeader>
       <CardContent className="p-4 pb-2">
         <CardTitle className="font-headline text-2xl">{profile.name}</CardTitle>
-        {profile.country && (
-          <p className="text-sm text-muted-foreground pt-1">{profile.country}</p>
+        {country && (
+          <p className="text-sm text-muted-foreground pt-1 flex items-center gap-2">
+            <span>{country.flag}</span>
+            <span>{country.name}</span>
+          </p>
         )}
       </CardContent>
       {profile.attributes.length > 0 && (

@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogClose
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -49,7 +50,7 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { COUNTRIES } from "@/lib/countries";
+import { COUNTRIES, getCountryByCode, type Country } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
 type ProfileFormDialogProps = {
@@ -85,14 +86,14 @@ export default function ProfileFormDialog({
           imageUrl: profileToEdit.imageUrl,
           attributes: profileToEdit.attributes,
           bio: profileToEdit.bio,
-          country: profileToEdit.country,
+          countryCode: profileToEdit.countryCode,
         }
       : {
           name: "",
           imageUrl: "",
           attributes: [],
           bio: "",
-          country: "",
+          countryCode: "",
         },
   });
 
@@ -103,11 +104,11 @@ export default function ProfileFormDialog({
         imageUrl: profileToEdit.imageUrl,
         attributes: profileToEdit.attributes,
         bio: profileToEdit.bio || "",
-        country: profileToEdit.country || "",
+        countryCode: profileToEdit.countryCode || "",
       });
       setPastedImage(profileToEdit.imageUrl);
     } else {
-      form.reset({ name: "", imageUrl: "", attributes: [], bio: "", country: "" });
+      form.reset({ name: "", imageUrl: "", attributes: [], bio: "", countryCode: "" });
       setPastedImage(null);
     }
   }, [profileToEdit, form, open]);
@@ -299,7 +300,7 @@ export default function ProfileFormDialog({
   const filteredCountries = React.useMemo(() => {
     if (!countrySearch) return COUNTRIES;
     return COUNTRIES.filter((country) =>
-      country.toLowerCase().includes(countrySearch.toLowerCase())
+      country.name.toLowerCase().includes(countrySearch.toLowerCase())
     );
   }, [countrySearch]);
 
@@ -323,6 +324,10 @@ export default function ProfileFormDialog({
               ? "Update the details of this profile."
               : "Enter the details of the new profile. Press 'P' to paste a copied image."}
           </DialogDescription>
+          <DialogClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            <span className="sr-only">Close</span>
+          </DialogClose>
         </DialogHeader>
         <div className="overflow-y-auto flex-1 px-6">
           <Form {...form}>
@@ -355,67 +360,77 @@ export default function ProfileFormDialog({
 
                   <FormField
                     control={form.control}
-                    name="country"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel>Country</FormLabel>
-                        <Popover
-                          open={countryPopoverOpen}
-                          onOpenChange={setCountryPopoverOpen}
-                          modal={false}
-                        >
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button
-                                variant="outline"
-                                role="combobox"
-                                className={cn(
-                                  "w-full justify-between font-normal",
-                                  !field.value && "text-muted-foreground"
-                                )}
-                              >
-                                {field.value || "Select country"}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                              </Button>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent
-                            className="w-[--radix-popover-trigger-width] p-0"
-                            align="start"
+                    name="countryCode"
+                    render={({ field }) => {
+                      const selectedCountry = getCountryByCode(field.value || "");
+                      return (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Country</FormLabel>
+                          <Popover
+                            open={countryPopoverOpen}
+                            onOpenChange={setCountryPopoverOpen}
+                            modal={true}
                           >
-                            <div className="p-2">
-                              <Input
-                                placeholder="Search country..."
-                                value={countrySearch}
-                                onChange={(e) =>
-                                  setCountrySearch(e.target.value)
-                                }
-                                className="text-base"
-                              />
-                            </div>
-                            <ScrollArea className="h-72">
-                              {filteredCountries.map((country) => (
-                                <div
-                                  key={country}
-                                  onClick={() => {
-                                    form.setValue("country", country);
-                                    setCountrySearch("");
-                                    setCountryPopoverOpen(false);
-                                  }}
-                                  className="p-2 text-base hover:bg-accent cursor-pointer flex items-center justify-between"
-                                >
-                                  {country}
-                                  {field.value === country && (
-                                    <Check className="h-4 w-4" />
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant="outline"
+                                  role="combobox"
+                                  className={cn(
+                                    "w-full justify-between font-normal",
+                                    !field.value && "text-muted-foreground"
                                   )}
-                                </div>
-                              ))}
-                            </ScrollArea>
-                          </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                                >
+                                  {selectedCountry ? (
+                                    <span className="flex items-center gap-2">
+                                      {selectedCountry.flag} {selectedCountry.name}
+                                    </span>
+                                  ) : (
+                                    "Select country"
+                                  )}
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              className="w-[--radix-popover-trigger-width] p-0"
+                              align="start"
+                              onOpenAutoFocus={(e) => e.preventDefault()}
+                            >
+                              <div className="p-2">
+                                <Input
+                                  placeholder="Search country..."
+                                  value={countrySearch}
+                                  onChange={(e) =>
+                                    setCountrySearch(e.target.value)
+                                  }
+                                  className="text-base"
+                                />
+                              </div>
+                              <ScrollArea className="h-72">
+                                {filteredCountries.map((country: Country) => (
+                                  <div
+                                    key={country.code}
+                                    onClick={() => {
+                                      form.setValue("countryCode", country.code);
+                                      setCountrySearch("");
+                                      setCountryPopoverOpen(false);
+                                    }}
+                                    className="p-2 text-base hover:bg-accent cursor-pointer flex items-center justify-between"
+                                  >
+                                    <span className="flex items-center gap-2">{country.flag} {country.name}</span>
+                                    {field.value === country.code && (
+                                      <Check className="h-4 w-4" />
+                                    )}
+                                  </div>
+                                ))}
+                              </ScrollArea>
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
                   />
 
                   <FormField
@@ -591,5 +606,3 @@ export default function ProfileFormDialog({
     </Dialog>
   );
 }
-
-    

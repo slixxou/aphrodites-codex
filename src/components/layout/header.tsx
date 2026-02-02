@@ -4,9 +4,13 @@ import type { ReactNode } from "react";
 export default function Header({
   children,
   className,
+  searchValue,
+  onSearchChange,
 }: {
   children?: ReactNode;
   className?: string;
+  searchValue: string;
+  onSearchChange: (value: string) => void;
 }) {
   return (
     <header
@@ -43,6 +47,8 @@ export default function Header({
                     type="text"
                     placeholder="Search..."
                     className="outline-none text-lg bg-transparent w-full text-primary-foreground font-normal px-4 placeholder:text-primary-foreground/50"
+                    value={searchValue}
+                    onChange={(e) => onSearchChange(e.target.value)}
                 />
             </div>
         </div>

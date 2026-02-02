@@ -38,9 +38,9 @@
           "type": "string",
           "description": "The ID of the user who owns this profile."
         },
-        "country": {
+        "countryCode": {
           "type": "string",
-          "description": "The country associated with the profile."
+          "description": "The ISO 3166-1 alpha-2 country code for the profile's country."
         }
       },
       "required": [
