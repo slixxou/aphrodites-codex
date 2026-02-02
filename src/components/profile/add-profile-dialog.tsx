@@ -4,8 +4,9 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, ChevronsUpDown, Check } from "lucide-react";
+import { Camera, Loader2, Sparkles, ChevronsUpDown, Check, X } from "lucide-react";
 import Image from "next/image";
+import Cropper from "react-easy-crop";
 
 import {
   Dialog,
@@ -73,6 +74,13 @@ export default function ProfileFormDialog({
   const [isGeneratingBio, setIsGeneratingBio] = React.useState(false);
   const [countryPopoverOpen, setCountryPopoverOpen] = React.useState(false);
   const [countrySearch, setCountrySearch] = React.useState("");
+  
+  // Crop state
+  const [imageToCrop, setImageToCrop] = React.useState<string | null>(null);
+  const [crop, setCrop] = React.useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = React.useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = React.useState<any>(null);
+
   const imageInputRef = React.useRef<HTMLInputElement>(null);
 
   const isEditMode = !!profileToEdit;
@@ -83,6 +91,7 @@ export default function ProfileFormDialog({
     defaultValues: isEditMode
       ? {
           name: profileToEdit.name,
+          otherPseudos: profileToEdit.otherPseudos || "",
           imageUrl: profileToEdit.imageUrl,
           attributes: profileToEdit.attributes,
           bio: profileToEdit.bio,
@@ -90,6 +99,7 @@ export default function ProfileFormDialog({
         }
       : {
           name: "",
+          otherPseudos: "",
           imageUrl: "",
           attributes: [],
           bio: "",
@@ -101,6 +111,7 @@ export default function ProfileFormDialog({
     if (profileToEdit) {
       form.reset({
         name: profileToEdit.name,
+        otherPseudos: profileToEdit.otherPseudos || "",
         imageUrl: profileToEdit.imageUrl,
         attributes: profileToEdit.attributes,
         bio: profileToEdit.bio || "",
@@ -108,156 +119,101 @@ export default function ProfileFormDialog({
       });
       setPastedImage(profileToEdit.imageUrl);
     } else {
-      form.reset({ name: "", imageUrl: "", attributes: [], bio: "", countryCode: "" });
+      form.reset({ name: "", otherPseudos: "", imageUrl: "", attributes: [], bio: "", countryCode: "" });
       setPastedImage(null);
     }
   }, [profileToEdit, form, open]);
 
-  const handleImageChange = (file: File | null) => {
+  const handleImageSelect = (file: File | null) => {
     if (!file || !file.type.startsWith("image/")) {
       toast({
         variant: "destructive",
         title: "Invalid File",
-        description: "Please paste or select an image file.",
+        description: "Please select an image file.",
       });
       return;
     }
-  
+
     const reader = new FileReader();
     reader.onload = (e) => {
-      const originalDataUrl = e.target?.result as string;
-      if (!originalDataUrl) return;
-  
-      const img = document.createElement('img');
-      img.onload = () => {
-        const MAX_WIDTH = 800;
-        const MAX_HEIGHT = 1200;
-        let width = img.width;
-        let height = img.height;
-  
-        if (width > height) {
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
-          }
-        } else {
-          if (height > MAX_HEIGHT) {
-            width *= MAX_HEIGHT / height;
-            height = MAX_HEIGHT;
-          }
-        }
-  
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-  
-        ctx.drawImage(img, 0, 0, width, height);
-  
-        const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-  
-        setPastedImage(resizedDataUrl);
-        form.setValue("imageUrl", resizedDataUrl, { shouldValidate: true });
-  
+      setImageToCrop(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const onCropComplete = React.useCallback((_: any, pixels: any) => {
+    setCroppedAreaPixels(pixels);
+  }, []);
+
+  const handleApplyCrop = async () => {
+    if (!imageToCrop || !croppedAreaPixels) return;
+
+    try {
+      const croppedImage = await getCroppedImg(imageToCrop, croppedAreaPixels);
+      if (croppedImage) {
+        setPastedImage(croppedImage);
+        form.setValue("imageUrl", croppedImage, { shouldValidate: true });
+        setImageToCrop(null);
+        
+        // Auto-suggest attributes after crop
         setIsSuggesting(true);
-        suggestAttributes({ photoDataUri: resizedDataUrl })
+        suggestAttributes({ photoDataUri: croppedImage })
           .then(result => {
             const suggested = result.suggestedAttributes;
             const validSuggested = suggested.filter((attr: string) =>
               (ALL_ATTRIBUTES as readonly string[]).includes(attr)
             ) as Attribute[];
-  
+
             const currentAttributes = form.getValues("attributes") || [];
             const newAttributes = [
               ...new Set([...currentAttributes, ...validSuggested]),
             ];
             form.setValue("attributes", newAttributes);
-  
-            toast({
-              title: "AI Suggestions Added",
-              description: "The AI has suggested some attributes for you.",
-            });
           })
-          .catch(error => {
-            console.error("AI suggestion error:", error);
-            toast({
-              variant: "destructive",
-              title: "AI Error",
-              description: "Could not get AI suggestions.",
-            });
-          })
-          .finally(() => {
-            setIsSuggesting(false);
-          });
-      };
-      img.src = originalDataUrl;
-    };
-    reader.readAsDataURL(file);
+          .finally(() => setIsSuggesting(false));
+      }
+    } catch (e) {
+      console.error(e);
+      toast({ variant: "destructive", title: "Crop Error", description: "Failed to crop image." });
+    }
   };
 
   const handlePaste = (event: ClipboardEvent) => {
-    if (!open) return;
+    if (!open || imageToCrop) return;
     const file = event.clipboardData?.files[0];
     if (file) {
       event.preventDefault();
-      handleImageChange(file);
+      handleImageSelect(file);
     }
   };
 
-  const handleKeydown = (event: KeyboardEvent) => {
-    if (open && event.key && event.key.toLowerCase() === "p" && event.target === document.body) {
-      event.preventDefault();
-      navigator.clipboard
-        .read()
-        .then((clipboardItems) => {
-          for (const item of clipboardItems) {
-            if (item.types.some((type) => type.startsWith("image/"))) {
-              item.getType("image/png").then((blob) => {
-                if (blob)
-                  handleImageChange(
-                    new File([blob], "pasted_image.png", { type: "image/png" })
-                  );
-              });
-              return;
-            }
-          }
-          toast({
-            title: "No image in clipboard",
-            description: "Copy an image and press 'P' to paste.",
-          });
-        })
-        .catch((err) => {
-          console.error("Clipboard read failed: ", err);
-          toast({
-            variant: "destructive",
-            title: "Clipboard Error",
-            description: "Could not read from clipboard. Please use the button.",
-          });
-        });
+  const handleNameBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const parts = value.split(/[,/]/).map(p => p.trim()).filter(p => p !== "");
+    
+    if (parts.length > 1) {
+      form.setValue("name", parts[0]);
+      const others = parts.slice(1).join(", ");
+      const currentOthers = form.getValues("otherPseudos");
+      if (!currentOthers) {
+        form.setValue("otherPseudos", others);
+      }
+      handleGenerateBio(parts[0]);
+    } else if (value) {
+      handleGenerateBio(value);
     }
   };
 
-  const handleGenerateBio = async () => {
-    const name = form.getValues("name");
+  const handleGenerateBio = async (name: string) => {
     if (name && name.length > 1 && !form.getValues("bio")) {
       setIsGeneratingBio(true);
       try {
         const result = await generateBio({ name });
         if (result.bio) {
           form.setValue("bio", result.bio);
-          toast({
-            title: "AI Bio Generated",
-            description: "A bio has been generated for you.",
-          });
         }
       } catch (error) {
-        console.error("AI bio generation error:", error);
-        toast({
-          variant: "destructive",
-          title: "AI Bio Error",
-          description: "Could not get AI bio suggestion.",
-        });
+        console.error(error);
       } finally {
         setIsGeneratingBio(false);
       }
@@ -266,16 +222,13 @@ export default function ProfileFormDialog({
 
   React.useEffect(() => {
     document.addEventListener("paste", handlePaste);
-    document.addEventListener("keydown", handleKeydown);
-    return () => {
-      document.removeEventListener("paste", handlePaste);
-      document.removeEventListener("keydown", handleKeydown);
-    };
-  }, [open]);
+    return () => document.removeEventListener("paste", handlePaste);
+  }, [open, imageToCrop]);
 
   const resetDialog = () => {
     form.reset();
     setPastedImage(null);
+    setImageToCrop(null);
     setIsSuggesting(false);
     setIsGeneratingBio(false);
   };
@@ -283,22 +236,14 @@ export default function ProfileFormDialog({
   const onSubmit = (data: ProfileFormValues) => {
     if (isEditMode) {
       onUpdateProfile({ ...profileToEdit!, ...data });
-      toast({
-        title: "Profile Updated",
-        description: `${data.name}'s profile has been updated.`,
-      });
     } else {
       onAddProfile(data);
-      toast({
-        title: "Profile Added",
-        description: `${data.name} has been added to the codex.`,
-      });
     }
     onOpenChange(false);
   };
 
   const filteredCountries = React.useMemo(() => {
-    if (!countrySearch) return COUNTRIES;
+    if (!countrySearch) return [];
     return COUNTRIES.filter((country) =>
       country.name.toLowerCase().includes(countrySearch.toLowerCase())
     );
@@ -320,289 +265,290 @@ export default function ProfileFormDialog({
             {isEditMode ? "Edit Muse" : "Add a New Muse"}
           </DialogTitle>
           <DialogDescription>
-            {isEditMode
-              ? "Update the details of this profile."
-              : "Enter the details of the new profile. Press 'P' to paste a copied image."}
+            Enter details. Use commas in name for pseudonyms.
           </DialogDescription>
-          <DialogClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-            <span className="sr-only">Close</span>
+          <DialogClose className="absolute right-4 top-4">
+            <X className="h-6 w-6" />
           </DialogClose>
         </DialogHeader>
-        <div className="overflow-y-auto flex-1 px-6">
-          <Form {...form}>
-            <form
-              id={formId}
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="space-y-4"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <div className="input-group pt-2">
-                          <input
-                            {...field}
-                            onBlur={handleGenerateBio}
-                            type="text"
-                            className="input-style"
-                            required
-                          />
-                          <label className="user-label">Name</label>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
 
-                  <FormField
-                    control={form.control}
-                    name="countryCode"
-                    render={({ field }) => {
-                      const selectedCountry = getCountryByCode(field.value || "");
-                      return (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>Country</FormLabel>
-                          <Popover
-                            open={countryPopoverOpen}
-                            onOpenChange={setCountryPopoverOpen}
-                            modal={true}
-                          >
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  variant="outline"
-                                  role="combobox"
-                                  className={cn(
-                                    "w-full justify-between font-normal",
-                                    !field.value && "text-muted-foreground"
-                                  )}
-                                >
-                                  {selectedCountry ? (
-                                    <span className="flex items-center gap-2">
-                                      {selectedCountry.flag} {selectedCountry.name}
-                                    </span>
-                                  ) : (
-                                    "Select country"
-                                  )}
-                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent
-                              className="w-[--radix-popover-trigger-width] p-0"
-                              align="start"
-                              onOpenAutoFocus={(e) => e.preventDefault()}
-                            >
-                              <div className="p-2">
-                                <Input
-                                  placeholder="Search country..."
-                                  value={countrySearch}
-                                  onChange={(e) =>
-                                    setCountrySearch(e.target.value)
-                                  }
-                                  className="text-base"
-                                />
-                              </div>
-                              <ScrollArea className="h-72">
-                                {filteredCountries.map((country: Country) => (
-                                  <div
-                                    key={country.code}
-                                    onClick={() => {
-                                      form.setValue("countryCode", country.code);
-                                      setCountrySearch("");
-                                      setCountryPopoverOpen(false);
-                                    }}
-                                    className="p-2 text-base hover:bg-accent cursor-pointer flex items-center justify-between"
-                                  >
-                                    <span className="flex items-center gap-2">{country.flag} {country.name}</span>
-                                    {field.value === country.code && (
-                                      <Check className="h-4 w-4" />
-                                    )}
-                                  </div>
-                                ))}
-                              </ScrollArea>
-                            </PopoverContent>
-                          </Popover>
+        {imageToCrop ? (
+          <div className="flex-1 relative bg-black flex flex-col">
+            <div className="flex-1 relative">
+              <Cropper
+                image={imageToCrop}
+                crop={crop}
+                zoom={zoom}
+                aspect={2 / 3}
+                onCropChange={setCrop}
+                onCropComplete={onCropComplete}
+                onZoomChange={setZoom}
+              />
+            </div>
+            <div className="p-6 bg-background flex justify-between items-center">
+              <div className="flex items-center gap-4 flex-1 max-w-xs">
+                <span className="text-sm font-medium">Zoom</span>
+                <input
+                  type="range"
+                  value={zoom}
+                  min={1}
+                  max={3}
+                  step={0.1}
+                  onChange={(e) => setZoom(Number(e.target.value))}
+                  className="w-full"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setImageToCrop(null)}>Cancel</Button>
+                <Button onClick={handleApplyCrop}>Apply Crop</Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="overflow-y-auto flex-1 px-6">
+            <Form {...form}>
+              <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="input-group">
+                            <input
+                              {...field}
+                              onBlur={handleNameBlur}
+                              type="text"
+                              className="input-style"
+                              required
+                            />
+                            <label className="user-label">Name</label>
+                          </div>
                           <FormMessage />
                         </FormItem>
-                      );
-                    }}
-                  />
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="bio"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center gap-2">
-                          Bio
-                          {isGeneratingBio && (
-                            <span className="flex items-center text-sm text-primary animate-pulse">
-                              <Sparkles className="h-4 w-4 mr-1" />
-                              AI is writing...
-                            </span>
-                          )}
-                        </FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Enter a name and click outside to generate a bio."
-                            className="min-h-[120px] text-base"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormItem>
-                    <FormLabel>Profile Picture</FormLabel>
-                    <FormControl>
-                      <div
-                        className="relative aspect-[2/3] w-full rounded-md border-2 border-dashed border-muted-foreground/50 flex items-center justify-center text-center p-4 cursor-pointer hover:border-primary transition-colors"
-                        onClick={() => imageInputRef.current?.click()}
-                      >
-                        {pastedImage ? (
-                          <Image
-                            src={pastedImage}
-                            alt="Pasted"
-                            fill
-                            className="object-cover rounded-md"
-                          />
-                        ) : (
-                          <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                            <Camera className="h-8 w-8" />
-                            <span>Click to upload</span>
-                            <span className="text-xs">
-                              or paste an image (Ctrl+V)
-                            </span>
-                            <span className="text-xs font-bold">
-                              or press 'P'
-                            </span>
+                    <FormField
+                      control={form.control}
+                      name="otherPseudos"
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="input-group">
+                            <input
+                              {...field}
+                              type="text"
+                              className="input-style"
+                              required
+                            />
+                            <label className="user-label">Other Pseudos</label>
                           </div>
-                        )}
-                        <input
-                          ref={imageInputRef}
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) =>
-                            handleImageChange(e.target.files?.[0] || null)
-                          }
-                        />
-                      </div>
-                    </FormControl>
-                    <FormMessage {...form.getFieldState("imageUrl")} />
-                  </FormItem>
-                </div>
-                <div className="space-y-2">
-                  <FormLabel className="text-base">Attributes</FormLabel>
-                  {isSuggesting && (
-                    <div className="flex items-center text-sm text-primary animate-pulse py-2">
-                      <Sparkles className="mr-2 h-4 w-4" />
-                      AI is analyzing...
-                    </div>
-                  )}
-                  <Accordion
-                    type="multiple"
-                    className="w-full"
-                    defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}
-                  >
-                    {Object.entries(ATTRIBUTE_CATEGORIES).map(
-                      ([category, attributes]) => (
-                        <AccordionItem value={category} key={category}>
-                          <AccordionTrigger className="py-3 text-base">
-                            {formatAttribute(category)}
-                          </AccordionTrigger>
-                          <AccordionContent>
-                            <div className="space-y-2 pt-2 pl-2">
-                              {(attributes as readonly Attribute[]).map(
-                                (attribute) => (
-                                  <FormField
-                                    key={attribute}
-                                    control={form.control}
-                                    name="attributes"
-                                    render={({ field }) => {
-                                      return (
-                                        <FormItem
-                                          key={attribute}
-                                          className="flex flex-row items-start space-x-3 space-y-0"
-                                        >
-                                          <FormControl>
-                                            <Checkbox
-                                              checked={field.value?.includes(
-                                                attribute
-                                              )}
-                                              onCheckedChange={(checked) => {
-                                                return checked
-                                                  ? field.onChange([
-                                                      ...(field.value || []),
-                                                      attribute,
-                                                    ])
-                                                  : field.onChange(
-                                                      field.value?.filter(
-                                                        (value) =>
-                                                          value !== attribute
-                                                      )
-                                                    );
-                                              }}
-                                            />
-                                          </FormControl>
-                                          <FormLabel className="font-normal">
-                                            {formatAttribute(attribute)}
-                                          </FormLabel>
-                                        </FormItem>
-                                      );
-                                    }}
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="countryCode"
+                      render={({ field }) => {
+                        const selectedCountry = getCountryByCode(field.value || "");
+                        return (
+                          <FormItem className="flex flex-col">
+                            <FormLabel>Country</FormLabel>
+                            <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen} modal={true}>
+                              <PopoverTrigger asChild>
+                                <FormControl>
+                                  <Button
+                                    variant="outline"
+                                    className={cn("w-full justify-between font-normal", !field.value && "text-muted-foreground")}
+                                  >
+                                    {selectedCountry ? (
+                                      <span className="flex items-center gap-2">
+                                        {selectedCountry.flag} {selectedCountry.name}
+                                      </span>
+                                    ) : (
+                                      "Select country"
+                                    )}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                  </Button>
+                                </FormControl>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                                <div className="p-2">
+                                  <Input
+                                    placeholder="Search country..."
+                                    value={countrySearch}
+                                    onChange={(e) => setCountrySearch(e.target.value)}
                                   />
-                                )
-                              )}
+                                </div>
+                                <ScrollArea className="h-72">
+                                  {filteredCountries.map((country: Country) => (
+                                    <div
+                                      key={country.code}
+                                      onClick={() => {
+                                        form.setValue("countryCode", country.code);
+                                        setCountrySearch("");
+                                        setCountryPopoverOpen(false);
+                                      }}
+                                      className="p-2 text-base hover:bg-accent cursor-pointer flex items-center justify-between"
+                                    >
+                                      <span className="flex items-center gap-2">{country.flag} {country.name}</span>
+                                      {field.value === country.code && <Check className="h-4 w-4" />}
+                                    </div>
+                                  ))}
+                                </ScrollArea>
+                              </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="bio"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center gap-2">
+                            Bio
+                            {isGeneratingBio && <Sparkles className="h-4 w-4 animate-pulse text-primary" />}
+                          </FormLabel>
+                          <FormControl>
+                            <Textarea placeholder="Bio..." className="min-h-[120px]" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormItem>
+                      <FormLabel>Profile Picture</FormLabel>
+                      <FormControl>
+                        <div
+                          className="relative aspect-[2/3] w-full rounded-md border-2 border-dashed flex items-center justify-center cursor-pointer hover:border-primary transition-colors overflow-hidden"
+                          onClick={() => imageInputRef.current?.click()}
+                        >
+                          {pastedImage ? (
+                            <Image src={pastedImage} alt="Preview" fill className="object-cover" />
+                          ) : (
+                            <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                              <Camera className="h-8 w-8" />
+                              <span>Select or paste image</span>
+                            </div>
+                          )}
+                          <input
+                            ref={imageInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleImageSelect(e.target.files?.[0] || null)}
+                          />
+                        </div>
+                      </FormControl>
+                    </FormItem>
+                  </div>
+
+                  <div className="space-y-4">
+                    <FormLabel className="text-base">Attributes</FormLabel>
+                    {isSuggesting && <div className="text-sm animate-pulse text-primary">AI is analyzing...</div>}
+                    <Accordion type="multiple" className="w-full" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
+                      {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
+                        <AccordionItem value={category} key={category}>
+                          <AccordionTrigger>{formatAttribute(category)}</AccordionTrigger>
+                          <AccordionContent>
+                            <div className="space-y-2 pt-2">
+                              {(attributes as readonly Attribute[]).map((attribute) => (
+                                <FormField
+                                  key={attribute}
+                                  control={form.control}
+                                  name="attributes"
+                                  render={({ field }) => (
+                                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                                      <FormControl>
+                                        <Checkbox
+                                          checked={field.value?.includes(attribute)}
+                                          onCheckedChange={(checked) => {
+                                            const current = field.value || [];
+                                            return checked
+                                              ? field.onChange([...current, attribute])
+                                              : field.onChange(current.filter((v) => v !== attribute));
+                                          }}
+                                        />
+                                      </FormControl>
+                                      <FormLabel className="font-normal">{formatAttribute(attribute)}</FormLabel>
+                                    </FormItem>
+                                  )}
+                                />
+                              ))}
                             </div>
                           </AccordionContent>
                         </AccordionItem>
-                      )
-                    )}
-                  </Accordion>
+                      ))}
+                    </Accordion>
+                  </div>
                 </div>
-              </div>
-            </form>
-          </Form>
-        </div>
-        <DialogFooter className="p-6 pt-4 border-t mt-auto">
-          <button
-            type="submit"
-            form={formId}
-            disabled={
-              form.formState.isSubmitting || isSuggesting || isGeneratingBio
-            }
-            className="animated-button"
-          >
-            {(form.formState.isSubmitting || isGeneratingBio) && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            )}
-            <svg
-              viewBox="0 0 24 24"
-              className="arr-2"
-              xmlns="http://www.w3.org/2000/svg"
+              </form>
+            </Form>
+          </div>
+        )}
+
+        {!imageToCrop && (
+          <DialogFooter className="p-6 border-t mt-auto bg-background">
+            <button
+              type="submit"
+              form={formId}
+              disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio}
+              className="animated-button"
             >
-              <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
-            </svg>
-            <span className="text">Terminer</span>
-            <span className="circle"></span>
-            <svg
-              viewBox="0 0 24 24"
-              className="arr-1"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
-            </svg>
-          </button>
-        </DialogFooter>
+              {(form.formState.isSubmitting || isGeneratingBio) && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              <svg viewBox="0 0 24 24" className="arr-2" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
+              </svg>
+              <span className="text">Terminer</span>
+              <span className="circle"></span>
+              <svg viewBox="0 0 24 24" className="arr-1" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
+              </svg>
+            </button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );
+}
+
+// Utility to crop image
+async function getCroppedImg(imageSrc: string, pixelCrop: any): Promise<string | null> {
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.src = imageSrc;
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+  });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = pixelCrop.width;
+  canvas.height = pixelCrop.height;
+  const ctx = canvas.getContext('2d');
+
+  if (!ctx) return null;
+
+  ctx.drawImage(
+    image,
+    pixelCrop.x,
+    pixelCrop.y,
+    pixelCrop.width,
+    pixelCrop.height,
+    0,
+    0,
+    pixelCrop.width,
+    pixelCrop.height
+  );
+
+  return canvas.toDataURL('image/jpeg', 0.85);
 }

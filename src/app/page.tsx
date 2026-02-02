@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -118,8 +119,10 @@ export default function Home() {
     
     // Apply search term
     if (searchTerm) {
+        const lowerSearch = searchTerm.toLowerCase();
         result = result.filter(profile => 
-            profile.name.toLowerCase().includes(searchTerm.toLowerCase())
+            profile.name.toLowerCase().includes(lowerSearch) ||
+            (profile.otherPseudos && profile.otherPseudos.toLowerCase().includes(lowerSearch))
         );
     }
     

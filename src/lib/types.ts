@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 export const ATTRIBUTE_CATEGORIES = {
@@ -16,6 +17,7 @@ export const ALL_ATTRIBUTES = Object.values(ATTRIBUTE_CATEGORIES).flat() as Attr
 
 export const ProfileSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
+  otherPseudos: z.string().optional(),
   imageUrl: z.string().url({ message: "A valid image is required." }),
   attributes: z.array(z.enum(ALL_ATTRIBUTES)).optional(),
   bio: z.string().optional(),
@@ -27,6 +29,7 @@ export type ProfileFormValues = z.infer<typeof ProfileSchema>;
 export type Profile = {
   id: string;
   name: string;
+  otherPseudos?: string;
   imageUrl: string;
   attributes: Attribute[];
   imageHint?: string;
