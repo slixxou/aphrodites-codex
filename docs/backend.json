@@ -37,6 +37,10 @@
         "userId": {
           "type": "string",
           "description": "The ID of the user who owns this profile."
+        },
+        "country": {
+          "type": "string",
+          "description": "The country associated with the profile."
         }
       },
       "required": [

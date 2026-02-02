@@ -77,11 +77,14 @@ export default function ProfileCard({
            </button>
         </div>
       </CardHeader>
-      <CardContent className="p-4">
+      <CardContent className="p-4 pb-2">
         <CardTitle className="font-headline text-2xl">{profile.name}</CardTitle>
+        {profile.country && (
+          <p className="text-sm text-muted-foreground pt-1">{profile.country}</p>
+        )}
       </CardContent>
       {profile.attributes.length > 0 && (
-        <CardFooter className="p-4 pt-0 flex flex-wrap gap-2">
+        <CardFooter className="p-4 pt-2 flex flex-wrap gap-2">
           {profile.attributes.map((attr) => (
             <Badge key={attr} variant="secondary" className="font-normal">
               {formatAttribute(attr)}

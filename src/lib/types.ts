@@ -19,6 +19,7 @@ export const ProfileSchema = z.object({
   imageUrl: z.string().url({ message: "A valid image is required." }),
   attributes: z.array(z.enum(ALL_ATTRIBUTES)).optional(),
   bio: z.string().optional(),
+  country: z.string().optional(),
 });
 
 export type ProfileFormValues = z.infer<typeof ProfileSchema>;
@@ -31,6 +32,7 @@ export type Profile = {
   imageHint?: string;
   potential: boolean;
   bio?: string;
+  country?: string;
   position: number;
   userId: string;
 };

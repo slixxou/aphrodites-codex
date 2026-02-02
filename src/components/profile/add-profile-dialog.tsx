@@ -3,7 +3,7 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles } from "lucide-react";
+import { Camera, Loader2, Sparkles, ChevronsUpDown, Check } from "lucide-react";
 import Image from "next/image";
 
 import {
@@ -40,6 +40,16 @@ import {
 import { suggestAttributes } from "@/ai/ai-attribute-suggestion";
 import { Textarea } from "@/components/ui/textarea";
 import { generateBio } from "@/ai/generate-bio-flow";
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
+import { COUNTRIES } from "@/lib/countries";
+import { cn } from "@/lib/utils";
 
 type ProfileFormDialogProps = {
   open: boolean;
@@ -59,6 +69,8 @@ export default function ProfileFormDialog({
   const [pastedImage, setPastedImage] = React.useState<string | null>(null);
   const [isSuggesting, setIsSuggesting] = React.useState(false);
   const [isGeneratingBio, setIsGeneratingBio] = React.useState(false);
+  const [countryPopoverOpen, setCountryPopoverOpen] = React.useState(false);
+  const [countrySearch, setCountrySearch] = React.useState("");
   const imageInputRef = React.useRef<HTMLInputElement>(null);
 
   const isEditMode = !!profileToEdit;
@@ -66,17 +78,21 @@ export default function ProfileFormDialog({
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(ProfileSchema),
-    defaultValues: isEditMode ? {
-      name: profileToEdit.name,
-      imageUrl: profileToEdit.imageUrl,
-      attributes: profileToEdit.attributes,
-      bio: profileToEdit.bio,
-    } : {
-      name: "",
-      imageUrl: "",
-      attributes: [],
-      bio: "",
-    },
+    defaultValues: isEditMode
+      ? {
+          name: profileToEdit.name,
+          imageUrl: profileToEdit.imageUrl,
+          attributes: profileToEdit.attributes,
+          bio: profileToEdit.bio,
+          country: profileToEdit.country,
+        }
+      : {
+          name: "",
+          imageUrl: "",
+          attributes: [],
+          bio: "",
+          country: "",
+        },
   });
 
   React.useEffect(() => {
@@ -86,10 +102,11 @@ export default function ProfileFormDialog({
         imageUrl: profileToEdit.imageUrl,
         attributes: profileToEdit.attributes,
         bio: profileToEdit.bio || "",
+        country: profileToEdit.country || "",
       });
       setPastedImage(profileToEdit.imageUrl);
     } else {
-      form.reset({ name: "", imageUrl: "", attributes: [], bio: "" });
+      form.reset({ name: "", imageUrl: "", attributes: [], bio: "", country: "" });
       setPastedImage(null);
     }
   }, [profileToEdit, form, open]);
@@ -122,7 +139,9 @@ export default function ProfileFormDialog({
         ) as Attribute[];
 
         const currentAttributes = form.getValues("attributes") || [];
-        const newAttributes = [...new Set([...currentAttributes, ...validSuggested])];
+        const newAttributes = [
+          ...new Set([...currentAttributes, ...validSuggested]),
+        ];
         form.setValue("attributes", newAttributes);
 
         toast({
@@ -151,24 +170,37 @@ export default function ProfileFormDialog({
       handleImageChange(file);
     }
   };
-  
+
   const handleKeydown = (event: KeyboardEvent) => {
     if (open && event.key && event.key.toLowerCase() === "p" && event.target === document.body) {
       event.preventDefault();
-      navigator.clipboard.read().then(clipboardItems => {
-        for (const item of clipboardItems) {
-          if (item.types.some(type => type.startsWith('image/'))) {
-            item.getType('image/png').then(blob => {
-              if (blob) handleImageChange(new File([blob], 'pasted_image.png', { type: 'image/png' }));
-            });
-            return;
+      navigator.clipboard
+        .read()
+        .then((clipboardItems) => {
+          for (const item of clipboardItems) {
+            if (item.types.some((type) => type.startsWith("image/"))) {
+              item.getType("image/png").then((blob) => {
+                if (blob)
+                  handleImageChange(
+                    new File([blob], "pasted_image.png", { type: "image/png" })
+                  );
+              });
+              return;
+            }
           }
-        }
-        toast({ title: "No image in clipboard", description: "Copy an image and press 'P' to paste."});
-      }).catch(err => {
-        console.error("Clipboard read failed: ", err);
-        toast({ variant: 'destructive', title: "Clipboard Error", description: "Could not read from clipboard. Please use the button."});
-      });
+          toast({
+            title: "No image in clipboard",
+            description: "Copy an image and press 'P' to paste.",
+          });
+        })
+        .catch((err) => {
+          console.error("Clipboard read failed: ", err);
+          toast({
+            variant: "destructive",
+            title: "Clipboard Error",
+            description: "Could not read from clipboard. Please use the button.",
+          });
+        });
     }
   };
 
@@ -216,20 +248,27 @@ export default function ProfileFormDialog({
 
   const onSubmit = (data: ProfileFormValues) => {
     if (isEditMode) {
-        onUpdateProfile({ ...profileToEdit!, ...data });
-         toast({
-            title: "Profile Updated",
-            description: `${data.name}'s profile has been updated.`,
-        });
+      onUpdateProfile({ ...profileToEdit!, ...data });
+      toast({
+        title: "Profile Updated",
+        description: `${data.name}'s profile has been updated.`,
+      });
     } else {
-        onAddProfile(data);
-        toast({
-            title: "Profile Added",
-            description: `${data.name} has been added to the codex.`,
-        });
+      onAddProfile(data);
+      toast({
+        title: "Profile Added",
+        description: `${data.name} has been added to the codex.`,
+      });
     }
     onOpenChange(false);
   };
+
+  const filteredCountries = React.useMemo(() => {
+    if (!countrySearch) return COUNTRIES;
+    return COUNTRIES.filter((country) =>
+      country.toLowerCase().includes(countrySearch.toLowerCase())
+    );
+  }, [countrySearch]);
 
   return (
     <Dialog
@@ -241,18 +280,24 @@ export default function ProfileFormDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-[650px] max-h-[90vh] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="w-screen h-screen max-w-full rounded-none flex flex-col p-0">
+        <DialogHeader className="p-6 pb-0">
           <DialogTitle className="font-headline text-2xl">
-            {isEditMode ? 'Edit Muse' : 'Add a New Muse'}
+            {isEditMode ? "Edit Muse" : "Add a New Muse"}
           </DialogTitle>
           <DialogDescription>
-             {isEditMode ? 'Update the details of this profile.' : "Enter the details of the new profile. Press 'P' to paste a copied image."}
+            {isEditMode
+              ? "Update the details of this profile."
+              : "Enter the details of the new profile. Press 'P' to paste a copied image."}
           </DialogDescription>
         </DialogHeader>
-        <div className="overflow-y-auto -mr-6 pr-6 flex-1">
+        <div className="overflow-y-auto flex-1 px-6">
           <Form {...form}>
-            <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form
+              id={formId}
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="space-y-4"
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <FormField
@@ -260,16 +305,85 @@ export default function ProfileFormDialog({
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                         <div className="input-group pt-2">
-                            <input {...field} onBlur={handleGenerateBio} type="text" className="input-style" required />
-                            <label className="user-label">Name</label>
-                         </div>
+                        <div className="input-group pt-2">
+                          <input
+                            {...field}
+                            onBlur={handleGenerateBio}
+                            type="text"
+                            className="input-style"
+                            required
+                          />
+                          <label className="user-label">Name</label>
+                        </div>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
 
                   <FormField
+                    control={form.control}
+                    name="country"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel>Country</FormLabel>
+                        <Popover
+                          open={countryPopoverOpen}
+                          onOpenChange={setCountryPopoverOpen}
+                        >
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className={cn(
+                                  "w-full justify-between font-normal",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                {field.value || "Select country"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            className="w-[--radix-popover-trigger-width] p-0"
+                            align="start"
+                          >
+                            <div className="p-2">
+                              <Input
+                                placeholder="Search country..."
+                                value={countrySearch}
+                                onChange={(e) =>
+                                  setCountrySearch(e.target.value)
+                                }
+                                className="text-base"
+                              />
+                            </div>
+                            <ScrollArea className="h-72">
+                              {filteredCountries.map((country) => (
+                                <div
+                                  key={country}
+                                  onClick={() => {
+                                    form.setValue("country", country);
+                                    setCountryPopoverOpen(false);
+                                  }}
+                                  className="p-2 text-base hover:bg-accent cursor-pointer flex items-center justify-between"
+                                >
+                                  {country}
+                                  {field.value === country && (
+                                    <Check className="h-4 w-4" />
+                                  )}
+                                </div>
+                              ))}
+                            </ScrollArea>
+                          </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {isEditMode && (<FormField
                     control={form.control}
                     name="bio"
                     render={({ field }) => (
@@ -278,8 +392,8 @@ export default function ProfileFormDialog({
                           Bio
                           {isGeneratingBio && (
                             <span className="flex items-center text-sm text-primary animate-pulse">
-                                <Sparkles className="h-4 w-4 mr-1" />
-                                AI is writing...
+                              <Sparkles className="h-4 w-4 mr-1" />
+                              AI is writing...
                             </span>
                           )}
                         </FormLabel>
@@ -293,7 +407,7 @@ export default function ProfileFormDialog({
                         <FormMessage />
                       </FormItem>
                     )}
-                  />
+                  />)}
 
                   <FormItem>
                     <FormLabel>Profile Picture</FormLabel>
@@ -316,7 +430,9 @@ export default function ProfileFormDialog({
                             <span className="text-xs">
                               or paste an image (Ctrl+V)
                             </span>
-                            <span className="text-xs font-bold">or press 'P'</span>
+                            <span className="text-xs font-bold">
+                              or press 'P'
+                            </span>
                           </div>
                         )}
                         <input
@@ -336,81 +452,105 @@ export default function ProfileFormDialog({
                 <div className="space-y-2">
                   <FormLabel className="text-base">Attributes</FormLabel>
                   {isSuggesting && (
-                      <div className="flex items-center text-sm text-primary animate-pulse py-2">
-                          <Sparkles className="mr-2 h-4 w-4" />
-                          AI is analyzing...
-                      </div>
+                    <div className="flex items-center text-sm text-primary animate-pulse py-2">
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      AI is analyzing...
+                    </div>
                   )}
-                  <Accordion type="multiple" className="w-full">
-                    {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
-                      <AccordionItem value={category} key={category}>
-                        <AccordionTrigger className="py-3 text-base">
-                          {formatAttribute(category)}
-                        </AccordionTrigger>
-                        <AccordionContent>
-                          <div className="space-y-2 pt-2 pl-2">
-                            {(attributes as readonly Attribute[]).map((attribute) => (
-                              <FormField
-                                key={attribute}
-                                control={form.control}
-                                name="attributes"
-                                render={({ field }) => {
-                                  return (
-                                    <FormItem
-                                      key={attribute}
-                                      className="flex flex-row items-start space-x-3 space-y-0"
-                                    >
-                                      <FormControl>
-                                        <Checkbox
-                                          checked={field.value?.includes(attribute)}
-                                          onCheckedChange={(checked) => {
-                                            return checked
-                                              ? field.onChange([
-                                                  ...(field.value || []),
-                                                  attribute,
-                                                ])
-                                              : field.onChange(
-                                                  field.value?.filter(
-                                                    (value) => value !== attribute
-                                                  )
-                                                );
-                                          }}
-                                        />
-                                      </FormControl>
-                                      <FormLabel className="font-normal">
-                                        {formatAttribute(attribute)}
-                                      </FormLabel>
-                                    </FormItem>
-                                  );
-                                }}
-                              />
-                            ))}
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
+                  <Accordion
+                    type="multiple"
+                    className="w-full"
+                    defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}
+                  >
+                    {Object.entries(ATTRIBUTE_CATEGORIES).map(
+                      ([category, attributes]) => (
+                        <AccordionItem value={category} key={category}>
+                          <AccordionTrigger className="py-3 text-base">
+                            {formatAttribute(category)}
+                          </AccordionTrigger>
+                          <AccordionContent>
+                            <div className="space-y-2 pt-2 pl-2">
+                              {(attributes as readonly Attribute[]).map(
+                                (attribute) => (
+                                  <FormField
+                                    key={attribute}
+                                    control={form.control}
+                                    name="attributes"
+                                    render={({ field }) => {
+                                      return (
+                                        <FormItem
+                                          key={attribute}
+                                          className="flex flex-row items-start space-x-3 space-y-0"
+                                        >
+                                          <FormControl>
+                                            <Checkbox
+                                              checked={field.value?.includes(
+                                                attribute
+                                              )}
+                                              onCheckedChange={(checked) => {
+                                                return checked
+                                                  ? field.onChange([
+                                                      ...(field.value || []),
+                                                      attribute,
+                                                    ])
+                                                  : field.onChange(
+                                                      field.value?.filter(
+                                                        (value) =>
+                                                          value !== attribute
+                                                      )
+                                                    );
+                                              }}
+                                            />
+                                          </FormControl>
+                                          <FormLabel className="font-normal">
+                                            {formatAttribute(attribute)}
+                                          </FormLabel>
+                                        </FormItem>
+                                      );
+                                    }}
+                                  />
+                                )
+                              )}
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
+                      )
+                    )}
                   </Accordion>
                 </div>
               </div>
             </form>
           </Form>
         </div>
-        <DialogFooter className="pt-4 border-t -mx-6 px-6 pb-6 mt-auto">
-            <button type="submit" form={formId} disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio} className="animated-button">
-                {(form.formState.isSubmitting || isGeneratingBio) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                <svg viewBox="0 0 24 24" className="arr-2" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                    d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"
-                    ></path>
-                </svg>
-                <span className="text">Terminer</span>
-                <span className="circle"></span>
-                <svg viewBox="0 0 24 24" className="arr-1" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                    d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"
-                    ></path>
-                </svg>
-            </button>
+        <DialogFooter className="p-6 pt-4 border-t mt-auto">
+          <button
+            type="submit"
+            form={formId}
+            disabled={
+              form.formState.isSubmitting || isSuggesting || isGeneratingBio
+            }
+            className="animated-button"
+          >
+            {(form.formState.isSubmitting || isGeneratingBio) && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            <svg
+              viewBox="0 0 24 24"
+              className="arr-2"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
+            </svg>
+            <span className="text">Terminer</span>
+            <span className="circle"></span>
+            <svg
+              viewBox="0 0 24 24"
+              className="arr-1"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
+            </svg>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
