@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -120,44 +121,76 @@ export default function ProfileFormDialog({
       });
       return;
     }
-
+  
     const reader = new FileReader();
-    reader.onload = async (e) => {
-      const dataUrl = e.target?.result as string;
-      if (!dataUrl) return;
-
-      setPastedImage(dataUrl);
-      form.setValue("imageUrl", dataUrl, { shouldValidate: true });
-
-      setIsSuggesting(true);
-      try {
-        const result = await suggestAttributes({ photoDataUri: dataUrl });
-        const suggested = result.suggestedAttributes;
-
-        const validSuggested = suggested.filter((attr: string) =>
-          (ALL_ATTRIBUTES as readonly string[]).includes(attr)
-        ) as Attribute[];
-
-        const currentAttributes = form.getValues("attributes") || [];
-        const newAttributes = [
-          ...new Set([...currentAttributes, ...validSuggested]),
-        ];
-        form.setValue("attributes", newAttributes);
-
-        toast({
-          title: "AI Suggestions Added",
-          description: "The AI has suggested some attributes for you.",
-        });
-      } catch (error) {
-        console.error("AI suggestion error:", error);
-        toast({
-          variant: "destructive",
-          title: "AI Error",
-          description: "Could not get AI suggestions.",
-        });
-      } finally {
-        setIsSuggesting(false);
-      }
+    reader.onload = (e) => {
+      const originalDataUrl = e.target?.result as string;
+      if (!originalDataUrl) return;
+  
+      const img = document.createElement('img');
+      img.onload = () => {
+        const MAX_WIDTH = 800;
+        const MAX_HEIGHT = 1200;
+        let width = img.width;
+        let height = img.height;
+  
+        if (width > height) {
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+        } else {
+          if (height > MAX_HEIGHT) {
+            width *= MAX_HEIGHT / height;
+            height = MAX_HEIGHT;
+          }
+        }
+  
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+  
+        ctx.drawImage(img, 0, 0, width, height);
+  
+        const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  
+        setPastedImage(resizedDataUrl);
+        form.setValue("imageUrl", resizedDataUrl, { shouldValidate: true });
+  
+        setIsSuggesting(true);
+        suggestAttributes({ photoDataUri: resizedDataUrl })
+          .then(result => {
+            const suggested = result.suggestedAttributes;
+            const validSuggested = suggested.filter((attr: string) =>
+              (ALL_ATTRIBUTES as readonly string[]).includes(attr)
+            ) as Attribute[];
+  
+            const currentAttributes = form.getValues("attributes") || [];
+            const newAttributes = [
+              ...new Set([...currentAttributes, ...validSuggested]),
+            ];
+            form.setValue("attributes", newAttributes);
+  
+            toast({
+              title: "AI Suggestions Added",
+              description: "The AI has suggested some attributes for you.",
+            });
+          })
+          .catch(error => {
+            console.error("AI suggestion error:", error);
+            toast({
+              variant: "destructive",
+              title: "AI Error",
+              description: "Could not get AI suggestions.",
+            });
+          })
+          .finally(() => {
+            setIsSuggesting(false);
+          });
+      };
+      img.src = originalDataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -264,7 +297,7 @@ export default function ProfileFormDialog({
   };
 
   const filteredCountries = React.useMemo(() => {
-    if (!countrySearch) return [];
+    if (!countrySearch) return COUNTRIES;
     return COUNTRIES.filter((country) =>
       country.toLowerCase().includes(countrySearch.toLowerCase())
     );
@@ -365,6 +398,7 @@ export default function ProfileFormDialog({
                                   key={country}
                                   onClick={() => {
                                     form.setValue("country", country);
+                                    setCountrySearch("");
                                     setCountryPopoverOpen(false);
                                   }}
                                   className="p-2 text-base hover:bg-accent cursor-pointer flex items-center justify-between"
@@ -556,3 +590,5 @@ export default function ProfileFormDialog({
     </Dialog>
   );
 }
+
+    
