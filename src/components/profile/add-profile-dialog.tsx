@@ -173,6 +173,13 @@ export default function ProfileFormDialog({
           })
           .catch(err => {
             console.error("AI Suggest Error:", err);
+            if (err.message?.includes("429") || err.message?.includes("quota")) {
+              toast({
+                variant: "destructive",
+                title: "Quota IA dépassé",
+                description: "L'analyse d'image est temporairement indisponible.",
+              });
+            }
           })
           .finally(() => setIsSuggesting(false));
       }
@@ -222,7 +229,7 @@ export default function ProfileFormDialog({
           toast({
             variant: "destructive",
             title: "Quota IA dépassé",
-            description: "La génération de bio est temporairement indisponible (limite gratuite atteinte).",
+            description: "La génération de bio est temporairement indisponible (limite atteinte).",
           });
         }
       } finally {
