@@ -404,7 +404,11 @@ export default function ProfileFormDialog({
                                     </Button>
                                   </FormControl>
                                 </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-[10001] bg-card border-border shadow-2xl" align="start">
+                                <PopoverContent 
+                                  className="w-[--radix-popover-trigger-width] p-0 z-[10001] bg-card border-border shadow-2xl" 
+                                  align="start"
+                                  onOpenAutoFocus={(e) => e.preventDefault()}
+                                >
                                   <div className="p-3 border-b bg-background sticky top-0">
                                     <Input
                                       placeholder="Type a letter..."
