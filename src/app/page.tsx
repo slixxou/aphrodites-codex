@@ -2,12 +2,13 @@
 "use client";
 
 import * as React from "react";
-import { Filter } from "lucide-react";
-import type { Profile, Attribute } from "@/lib/types";
+import { Filter, Plus } from "lucide-react";
+import type { Profile, Attribute, ProfileFormValues } from "@/lib/types";
 import Header from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import ProfileGallery from "@/components/profile/profile-gallery";
 import FilterControls from "@/components/profile/filter-controls";
+import ProfileFormDialog from "@/components/profile/add-profile-dialog";
 import { useSound } from "@/hooks/use-sound";
 import {
   Sheet,
@@ -23,16 +24,18 @@ import {
   useCollection,
   useMemoFirebase,
   initiateAnonymousSignIn,
+  addDocumentNonBlocking,
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking
 } from "@/firebase";
-import { collection, query, orderBy, doc } from "firebase/firestore";
+import { collection, query, orderBy, doc, serverTimestamp } from "firebase/firestore";
 
 export default function Home() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
 
+  const [isDialogOpen, setIsDialogOpen] = React.useState(false);
   const [profileToEdit, setProfileToEdit] = React.useState<Profile | null>(null);
   const [profileToDelete, setProfileToDelete] = React.useState<Profile | null>(null);
 
@@ -62,11 +65,27 @@ export default function Home() {
 
   const { data: profiles, isLoading: isLoadingProfiles } = useCollection<Profile>(profilesQuery);
 
+  const handleAddProfile = (data: ProfileFormValues) => {
+    if (!user || !profilesCollection) return;
+    
+    const newProfile = {
+      ...data,
+      userId: user.uid,
+      potential: false,
+      position: (profiles?.length || 0) + 1,
+      createdAt: serverTimestamp(),
+    };
+    
+    addDocumentNonBlocking(profilesCollection, newProfile);
+    playClickSound();
+  };
+
   const handleUpdateProfile = (updatedProfile: Profile) => {
     if (!user || !profilesCollection) return;
     const docRef = doc(profilesCollection, updatedProfile.id);
     const { id, ...dataToUpdate } = updatedProfile;
     updateDocumentNonBlocking(docRef, dataToUpdate);
+    playClickSound();
   };
 
   const handleDeleteProfile = () => {
@@ -74,6 +93,7 @@ export default function Home() {
     const docRef = doc(profilesCollection, profileToDelete.id);
     deleteDocumentNonBlocking(docRef);
     setProfileToDelete(null);
+    playClickSound();
   };
 
   const handleTogglePotential = (profileId: string, currentPotential: boolean) => {
@@ -82,10 +102,16 @@ export default function Home() {
     updateDocumentNonBlocking(docRef, { potential: !currentPotential });
   };
   
+  const openAddDialog = () => {
+    setProfileToEdit(null);
+    setIsDialogOpen(true);
+    playClickSound();
+  };
+
   const openEditDialog = (profile: Profile) => {
     setProfileToEdit(profile);
-    // Note: L'ouverture du dialogue d'édition est gérée ici si besoin, 
-    // mais le composant ProfileFormDialog a été retiré de l'affichage principal.
+    setIsDialogOpen(true);
+    playClickSound();
   };
 
   const handleFilterChange = (attribute: Attribute, checked: boolean) => {
@@ -127,6 +153,14 @@ export default function Home() {
     <div className="flex flex-col min-h-screen">
       <Header searchValue={searchTerm} onSearchChange={setSearchTerm}>
         <div className="flex items-center justify-end gap-2">
+          <Button
+            onClick={openAddDialog}
+            className="rounded-full h-11 px-6 gap-2"
+          >
+            <Plus className="h-5 w-5" />
+            <span className="font-headline text-lg">Add Muse</span>
+          </Button>
+
            <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
             <SheetTrigger asChild>
               <Button
@@ -135,7 +169,7 @@ export default function Home() {
                 size="lg"
                 className="gap-2"
               >
-                <Filter />
+                <Filter className="h-5 w-5" />
                 <span className="font-headline">Filter</span>
               </Button>
             </SheetTrigger>
@@ -153,6 +187,7 @@ export default function Home() {
           </Sheet>
         </div>
       </Header>
+
       <main className="flex-1 container mx-auto px-4 py-8">
         <ProfileGallery
           profiles={filteredProfiles}
@@ -162,6 +197,14 @@ export default function Home() {
           onDelete={(profile) => setProfileToDelete(profile)}
         />
       </main>
+
+      <ProfileFormDialog
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        onAddProfile={handleAddProfile}
+        onUpdateProfile={handleUpdateProfile}
+        profileToEdit={profileToEdit}
+      />
 
       {profileToDelete && (
         <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center animate-in fade-in-0">

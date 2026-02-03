@@ -89,39 +89,32 @@ export default function ProfileFormDialog({
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(ProfileSchema),
-    defaultValues: isEditMode
-      ? {
+    defaultValues: {
+      name: "",
+      otherPseudos: "",
+      imageUrl: "",
+      attributes: [],
+      bio: "",
+      countryCode: "",
+    },
+  });
+
+  React.useEffect(() => {
+    if (open) {
+      if (profileToEdit) {
+        form.reset({
           name: profileToEdit.name,
           otherPseudos: profileToEdit.otherPseudos || "",
           imageUrl: profileToEdit.imageUrl,
           attributes: profileToEdit.attributes,
-          bio: profileToEdit.bio,
-          countryCode: profileToEdit.countryCode,
-        }
-      : {
-          name: "",
-          otherPseudos: "",
-          imageUrl: "",
-          attributes: [],
-          bio: "",
-          countryCode: "",
-        },
-  });
-
-  React.useEffect(() => {
-    if (profileToEdit) {
-      form.reset({
-        name: profileToEdit.name,
-        otherPseudos: profileToEdit.otherPseudos || "",
-        imageUrl: profileToEdit.imageUrl,
-        attributes: profileToEdit.attributes,
-        bio: profileToEdit.bio || "",
-        countryCode: profileToEdit.countryCode || "",
-      });
-      setPastedImage(profileToEdit.imageUrl);
-    } else {
-      form.reset({ name: "", otherPseudos: "", imageUrl: "", attributes: [], bio: "", countryCode: "" });
-      setPastedImage(null);
+          bio: profileToEdit.bio || "",
+          countryCode: profileToEdit.countryCode || "",
+        });
+        setPastedImage(profileToEdit.imageUrl);
+      } else {
+        form.reset({ name: "", otherPseudos: "", imageUrl: "", attributes: [], bio: "", countryCode: "" });
+        setPastedImage(null);
+      }
     }
   }, [profileToEdit, form, open]);
 
@@ -129,8 +122,8 @@ export default function ProfileFormDialog({
     if (!file || !file.type.startsWith("image/")) {
       toast({
         variant: "destructive",
-        title: "Fichier invalide",
-        description: "Veuillez sélectionner une image.",
+        title: "Invalid file",
+        description: "Please select an image.",
       });
       return;
     }
@@ -156,7 +149,7 @@ export default function ProfileFormDialog({
         form.setValue("imageUrl", croppedImage, { shouldValidate: true });
         setImageToCrop(null);
         
-        // Auto-suggest attributes after crop
+        // Auto-suggest attributes
         setIsSuggesting(true);
         suggestAttributes({ photoDataUri: croppedImage })
           .then(result => {
@@ -172,20 +165,13 @@ export default function ProfileFormDialog({
             form.setValue("attributes", newAttributes);
           })
           .catch(err => {
-            console.error("AI Suggest Error:", err);
-            if (err.message?.includes("429") || err.message?.includes("quota")) {
-              toast({
-                variant: "destructive",
-                title: "Quota IA dépassé",
-                description: "L'analyse d'image est temporairement indisponible.",
-              });
-            }
+            console.error("AI Error:", err);
           })
           .finally(() => setIsSuggesting(false));
       }
     } catch (e) {
       console.error(e);
-      toast({ variant: "destructive", title: "Erreur de recadrage", description: "Échec du traitement de l'image." });
+      toast({ variant: "destructive", title: "Crop error", description: "Failed to process image." });
     }
   };
 
@@ -225,11 +211,11 @@ export default function ProfileFormDialog({
         }
       } catch (error: any) {
         console.error(error);
-        if (error.message?.includes("429") || error.message?.includes("quota")) {
+        if (error.message?.includes("429")) {
           toast({
             variant: "destructive",
-            title: "Quota IA dépassé",
-            description: "La génération de bio est temporairement indisponible (limite atteinte).",
+            title: "Quota AI Exceeded",
+            description: "Bio generation is temporarily unavailable.",
           });
         }
       } finally {
@@ -281,13 +267,13 @@ export default function ProfileFormDialog({
       <DialogContent className="w-screen h-screen max-w-full rounded-none flex flex-col p-0 z-[9999]">
         <DialogHeader className="p-6 pb-0">
           <DialogTitle className="font-headline text-2xl flex items-center justify-between">
-            {isEditMode ? "Éditer la Muse" : "Ajouter une Muse"}
-            <DialogClose className="opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+            {isEditMode ? "Edit Muse" : "Add Muse"}
+            <DialogClose className="opacity-70 transition-opacity hover:opacity-100">
               <X className="h-6 w-6" />
             </DialogClose>
           </DialogTitle>
           <DialogDescription>
-            Remplissez les détails. Utilisez des virgules pour les pseudonymes dans le nom.
+            Fill in the details. Use commas or slashes for multiple pseudonyms in the Name field.
           </DialogDescription>
         </DialogHeader>
 
@@ -306,8 +292,8 @@ export default function ProfileFormDialog({
             </div>
             <div className="p-6 bg-background flex flex-col gap-4 border-t z-[10000]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold mr-2">Formats :</span>
-                <Button variant={aspect === undefined ? "default" : "outline"} size="sm" onClick={() => setAspect(undefined)}>Libre</Button>
+                <span className="text-sm font-bold mr-2 text-foreground">Aspect Ratio:</span>
+                <Button variant={aspect === undefined ? "default" : "outline"} size="sm" onClick={() => setAspect(undefined)}>Free</Button>
                 <Button variant={aspect === 16/9 ? "default" : "outline"} size="sm" onClick={() => setAspect(16/9)}>16:9</Button>
                 <Button variant={aspect === 9/16 ? "default" : "outline"} size="sm" onClick={() => setAspect(9/16)}>9:16</Button>
                 <Button variant={aspect === 1 ? "default" : "outline"} size="sm" onClick={() => setAspect(1)}>1:1</Button>
@@ -315,7 +301,7 @@ export default function ProfileFormDialog({
               </div>
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-4 flex-1 max-w-xs">
-                  <span className="text-sm font-medium">Zoom</span>
+                  <span className="text-sm font-medium text-foreground">Zoom</span>
                   <input
                     type="range"
                     value={zoom}
@@ -323,12 +309,12 @@ export default function ProfileFormDialog({
                     max={3}
                     step={0.1}
                     onChange={(e) => setZoom(Number(e.target.value))}
-                    className="w-full"
+                    className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
                   />
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" onClick={() => setImageToCrop(null)}>Annuler</Button>
-                  <Button onClick={handleApplyCrop}>Appliquer</Button>
+                  <Button variant="outline" onClick={() => setImageToCrop(null)}>Cancel</Button>
+                  <Button onClick={handleApplyCrop}>Apply</Button>
                 </div>
               </div>
             </div>
@@ -337,7 +323,7 @@ export default function ProfileFormDialog({
           <div className="overflow-y-auto flex-1 px-6">
             <Form {...form}>
               <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-6">
                     <FormField
                       control={form.control}
@@ -352,7 +338,7 @@ export default function ProfileFormDialog({
                               className="input-style"
                               required
                             />
-                            <label className="user-label">Nom Principal</label>
+                            <label className="user-label">Primary Name</label>
                           </div>
                           <FormMessage />
                         </FormItem>
@@ -371,7 +357,7 @@ export default function ProfileFormDialog({
                               className="input-style"
                               required
                             />
-                            <label className="user-label">Autres Pseudos</label>
+                            <label className="user-label">Other Pseudos</label>
                           </div>
                           <FormMessage />
                         </FormItem>
@@ -385,7 +371,7 @@ export default function ProfileFormDialog({
                         const selectedCountry = getCountryByCode(field.value || "");
                         return (
                           <FormItem className="flex flex-col">
-                            <FormLabel>Pays d'origine</FormLabel>
+                            <FormLabel>Country of Origin</FormLabel>
                             <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
                               <PopoverTrigger asChild>
                                 <FormControl>
@@ -398,7 +384,7 @@ export default function ProfileFormDialog({
                                         {selectedCountry.flag} {selectedCountry.name}
                                       </span>
                                     ) : (
-                                      "Rechercher un pays..."
+                                      "Search country..."
                                     )}
                                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                   </Button>
@@ -407,7 +393,7 @@ export default function ProfileFormDialog({
                               <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-[10001]" align="start">
                                 <div className="p-2 border-b bg-background sticky top-0">
                                   <Input
-                                    placeholder="Tapez une lettre..."
+                                    placeholder="Type a letter..."
                                     autoFocus
                                     value={countrySearch}
                                     onChange={(e) => setCountrySearch(e.target.value)}
@@ -415,12 +401,12 @@ export default function ProfileFormDialog({
                                 </div>
                                 <ScrollArea className="max-h-60 overflow-y-auto">
                                   {countrySearch.length === 0 ? (
-                                    <div className="p-4 text-center text-sm text-muted-foreground">
-                                      Commencez à taper pour voir les pays...
+                                    <div className="p-4 text-center text-sm text-muted-foreground italic">
+                                      Type to see countries...
                                     </div>
                                   ) : filteredCountries.length === 0 ? (
-                                    <div className="p-4 text-center text-sm text-muted-foreground">
-                                      Aucun pays trouvé.
+                                    <div className="p-4 text-center text-sm text-muted-foreground italic">
+                                      No country found.
                                     </div>
                                   ) : (
                                     filteredCountries.map((country: Country) => (
@@ -456,13 +442,13 @@ export default function ProfileFormDialog({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="flex items-center gap-2">
-                            Biographie
+                            Biography
                             {isGeneratingBio && <Sparkles className="h-4 w-4 animate-pulse text-primary" />}
                           </FormLabel>
                           <FormControl>
                             <Textarea 
-                              placeholder="Biographie détaillée..." 
-                              className="min-h-[200px] text-base leading-relaxed" 
+                              placeholder="Detailed bio..." 
+                              className="min-h-[250px] text-base leading-relaxed bg-muted/20" 
                               {...field} 
                             />
                           </FormControl>
@@ -470,26 +456,30 @@ export default function ProfileFormDialog({
                         </FormItem>
                       )}
                     />
+                  </div>
 
-                    <FormItem>
-                      <FormLabel>Photo de Profil</FormLabel>
+                  <div className="space-y-6">
+                     <FormItem>
+                      <FormLabel>Profile Photo</FormLabel>
                       <FormControl>
                         <div
-                          className="relative aspect-[2/3] w-full rounded-md border-2 border-dashed flex items-center justify-center cursor-pointer hover:border-primary transition-colors overflow-hidden group"
+                          className="relative aspect-[2/3] w-full max-w-sm mx-auto rounded-xl border-2 border-dashed flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group shadow-inner bg-muted/10"
                           onClick={() => imageInputRef.current?.click()}
                         >
                           {pastedImage ? (
                             <>
                               <Image src={pastedImage} alt="Preview" fill className="object-cover" />
-                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                                <Maximize2 className="text-white h-8 w-8" />
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity backdrop-blur-[2px]">
+                                <Maximize2 className="text-white h-10 w-10" />
                               </div>
                             </>
                           ) : (
-                            <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                              <Camera className="h-8 w-8" />
-                              <span>Sélectionner ou coller l'image</span>
-                              <span className="text-xs opacity-60">(Ctrl+V supporté)</span>
+                            <div className="flex flex-col items-center gap-3 text-muted-foreground text-center p-4">
+                              <Camera className="h-12 w-12 opacity-50" />
+                              <div className="space-y-1">
+                                <p className="font-medium">Select or Paste Image</p>
+                                <p className="text-xs opacity-60">High quality recommended</p>
+                              </div>
                             </div>
                           )}
                           <input
@@ -502,45 +492,45 @@ export default function ProfileFormDialog({
                         </div>
                       </FormControl>
                     </FormItem>
-                  </div>
 
-                  <div className="space-y-4">
-                    <FormLabel className="text-base">Attributs de la Muse</FormLabel>
-                    {isSuggesting && <div className="text-sm animate-pulse text-primary flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin"/> Analyse IA en cours...</div>}
-                    <Accordion type="multiple" className="w-full" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
-                      {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
-                        <AccordionItem value={category} key={category} className="border-none bg-muted/30 rounded-lg px-4 mb-2">
-                          <AccordionTrigger className="hover:no-underline">{formatAttribute(category)}</AccordionTrigger>
-                          <AccordionContent>
-                            <div className="grid grid-cols-2 gap-4 pt-2 pb-4">
-                              {(attributes as readonly Attribute[]).map((attribute) => (
-                                <FormField
-                                  key={attribute}
-                                  control={form.control}
-                                  name="attributes"
-                                  render={({ field }) => (
-                                    <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                                      <FormControl>
-                                        <Checkbox
-                                          checked={field.value?.includes(attribute)}
-                                          onCheckedChange={(checked) => {
-                                            const current = field.value || [];
-                                            return checked
-                                              ? field.onChange([...current, attribute])
-                                              : field.onChange(current.filter((v) => v !== attribute));
-                                          }}
-                                        />
-                                      </FormControl>
-                                      <FormLabel className="font-normal cursor-pointer">{formatAttribute(attribute)}</FormLabel>
-                                    </FormItem>
-                                  )}
-                                />
-                              ))}
-                            </div>
-                          </AccordionContent>
-                        </AccordionItem>
-                      ))}
-                    </Accordion>
+                    <div className="space-y-4">
+                      <FormLabel className="text-base font-headline text-xl">Attributes</FormLabel>
+                      {isSuggesting && <div className="text-sm animate-pulse text-primary flex items-center gap-2 font-medium"><Loader2 className="h-4 w-4 animate-spin"/> AI Analysis in progress...</div>}
+                      <Accordion type="multiple" className="w-full space-y-2" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
+                        {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
+                          <AccordionItem value={category} key={category} className="border-none bg-muted/30 rounded-xl px-4 overflow-hidden">
+                            <AccordionTrigger className="hover:no-underline font-headline text-lg py-3">{formatAttribute(category)}</AccordionTrigger>
+                            <AccordionContent>
+                              <div className="grid grid-cols-2 gap-3 pt-2 pb-4">
+                                {(attributes as readonly Attribute[]).map((attribute) => (
+                                  <FormField
+                                    key={attribute}
+                                    control={form.control}
+                                    name="attributes"
+                                    render={({ field }) => (
+                                      <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-1">
+                                        <FormControl>
+                                          <Checkbox
+                                            checked={field.value?.includes(attribute)}
+                                            onCheckedChange={(checked) => {
+                                              const current = field.value || [];
+                                              return checked
+                                                ? field.onChange([...current, attribute])
+                                                : field.onChange(current.filter((v) => v !== attribute));
+                                            }}
+                                          />
+                                        </FormControl>
+                                        <FormLabel className="font-normal cursor-pointer text-sm leading-none">{formatAttribute(attribute)}</FormLabel>
+                                      </FormItem>
+                                    )}
+                                  />
+                                ))}
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                      </Accordion>
+                    </div>
                   </div>
                 </div>
               </form>
@@ -549,7 +539,7 @@ export default function ProfileFormDialog({
         )}
 
         {!imageToCrop && (
-          <DialogFooter className="p-6 border-t mt-auto bg-background sticky bottom-0">
+          <DialogFooter className="p-6 border-t mt-auto bg-background/95 backdrop-blur sticky bottom-0 z-50">
             <button
               type="submit"
               form={formId}
@@ -575,7 +565,7 @@ export default function ProfileFormDialog({
   );
 }
 
-// Utility to crop image - uses native Image object to avoid conflict with Next.js Image component
+// Fixed getCroppedImg using native DOM Image
 async function getCroppedImg(imageSrc: string, pixelCrop: any): Promise<string | null> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new (window as any).Image();
