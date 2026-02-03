@@ -1,3 +1,4 @@
+
 import type { Profile } from "@/lib/types";
 import ProfileCard from "./profile-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,7 +36,7 @@ export default function ProfileGallery({
     return (
       <div className="text-center text-muted-foreground italic py-16">
         <p className="font-headline text-xl mb-2">No muses found.</p>
-        <p>Click 'Add Profile' to begin your codex.</p>
+        <p>Your codex is currently empty.</p>
       </div>
     );
   }

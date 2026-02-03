@@ -2,11 +2,10 @@
 "use client";
 
 import * as React from "react";
-import { PlusCircle, Filter } from "lucide-react";
-import type { Profile, Attribute, ProfileFormValues } from "@/lib/types";
+import { Filter } from "lucide-react";
+import type { Profile, Attribute } from "@/lib/types";
 import Header from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
-import ProfileFormDialog from "@/components/profile/add-profile-dialog";
 import ProfileGallery from "@/components/profile/profile-gallery";
 import FilterControls from "@/components/profile/filter-controls";
 import { useSound } from "@/hooks/use-sound";
@@ -24,7 +23,6 @@ import {
   useCollection,
   useMemoFirebase,
   initiateAnonymousSignIn,
-  addDocumentNonBlocking,
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking
 } from "@/firebase";
@@ -35,7 +33,6 @@ export default function Home() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
 
-  const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [profileToEdit, setProfileToEdit] = React.useState<Profile | null>(null);
   const [profileToDelete, setProfileToDelete] = React.useState<Profile | null>(null);
 
@@ -65,18 +62,6 @@ export default function Home() {
 
   const { data: profiles, isLoading: isLoadingProfiles } = useCollection<Profile>(profilesQuery);
 
-  const handleAddProfile = (newProfileData: ProfileFormValues) => {
-    if (!user || !profilesCollection) return;
-    const newProfile = {
-      ...newProfileData,
-      userId: user.uid,
-      potential: false,
-      position: Date.now(),
-      attributes: newProfileData.attributes || [],
-    };
-    addDocumentNonBlocking(profilesCollection, newProfile);
-  };
-  
   const handleUpdateProfile = (updatedProfile: Profile) => {
     if (!user || !profilesCollection) return;
     const docRef = doc(profilesCollection, updatedProfile.id);
@@ -99,7 +84,8 @@ export default function Home() {
   
   const openEditDialog = (profile: Profile) => {
     setProfileToEdit(profile);
-    setIsFormOpen(true);
+    // Note: L'ouverture du dialogue d'édition est gérée ici si besoin, 
+    // mais le composant ProfileFormDialog a été retiré de l'affichage principal.
   };
 
   const handleFilterChange = (attribute: Attribute, checked: boolean) => {
@@ -117,7 +103,6 @@ export default function Home() {
   const filteredProfiles = React.useMemo(() => {
     let result = profiles || [];
     
-    // Apply search term
     if (searchTerm) {
         const lowerSearch = searchTerm.toLowerCase();
         result = result.filter(profile => 
@@ -126,7 +111,6 @@ export default function Home() {
         );
     }
     
-    // Apply attribute filters
     if (activeFilters.size > 0) {
       result = result.filter((profile) => {
         return Array.from(activeFilters).every((filter) =>
@@ -167,19 +151,6 @@ export default function Home() {
               />
             </SheetContent>
           </Sheet>
-          <Button
-            onClick={() => {
-              playClickSound();
-              setProfileToEdit(null);
-              setIsFormOpen(true);
-            }}
-            variant="ghost"
-            size="lg"
-            className="gap-2"
-          >
-            <PlusCircle />
-            <span className="font-headline">Add Profile</span>
-          </Button>
         </div>
       </Header>
       <main className="flex-1 container mx-auto px-4 py-8">
@@ -191,13 +162,7 @@ export default function Home() {
           onDelete={(profile) => setProfileToDelete(profile)}
         />
       </main>
-      <ProfileFormDialog
-        open={isFormOpen}
-        onOpenChange={setIsFormOpen}
-        onAddProfile={handleAddProfile}
-        onUpdateProfile={handleUpdateProfile}
-        profileToEdit={profileToEdit}
-      />
+
       {profileToDelete && (
         <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center animate-in fade-in-0">
             <div className="delete-card">
