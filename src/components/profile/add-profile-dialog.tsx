@@ -166,6 +166,13 @@ export default function ProfileFormDialog({
           })
           .catch(err => {
             console.error("AI Error:", err);
+            if (err.message?.includes("429")) {
+              toast({
+                variant: "destructive",
+                title: "Quota AI Exceeded",
+                description: "Attribute suggestion is temporarily unavailable.",
+              });
+            }
           })
           .finally(() => setIsSuggesting(false));
       }
@@ -240,7 +247,7 @@ export default function ProfileFormDialog({
 
   const onSubmit = (data: ProfileFormValues) => {
     if (isEditMode) {
-      onUpdateProfile({ ...profileToEdit!, ...data });
+      onUpdateProfile({ ...profileToEdit!, ...data, potential: profileToEdit.potential, position: profileToEdit.position, userId: profileToEdit.userId });
     } else {
       onAddProfile(data);
     }
@@ -264,17 +271,23 @@ export default function ProfileFormDialog({
         }
       }}
     >
-      <DialogContent className="w-screen h-screen max-w-full rounded-none flex flex-col p-0 z-[9999]">
-        <DialogHeader className="p-6 pb-0">
-          <DialogTitle className="font-headline text-2xl flex items-center justify-between">
-            {isEditMode ? "Edit Muse" : "Add Muse"}
-            <DialogClose className="opacity-70 transition-opacity hover:opacity-100">
-              <X className="h-6 w-6" />
+      <DialogContent 
+        className="w-screen h-screen max-w-none rounded-none flex flex-col p-0 z-[9999] top-0 left-0 translate-x-0 translate-y-0 border-none bg-background"
+      >
+        <DialogHeader className="p-6 border-b flex-shrink-0">
+          <div className="flex items-center justify-between">
+            <div>
+              <DialogTitle className="font-headline text-3xl">
+                {isEditMode ? "Edit Muse" : "Add Muse"}
+              </DialogTitle>
+              <DialogDescription className="text-base mt-1">
+                Fill in the details. Use commas or slashes for multiple pseudonyms.
+              </DialogDescription>
+            </div>
+            <DialogClose className="p-2 hover:bg-muted rounded-full transition-colors">
+              <X className="h-8 w-8" />
             </DialogClose>
-          </DialogTitle>
-          <DialogDescription>
-            Fill in the details. Use commas or slashes for multiple pseudonyms in the Name field.
-          </DialogDescription>
+          </div>
         </DialogHeader>
 
         {imageToCrop ? (
@@ -320,254 +333,266 @@ export default function ProfileFormDialog({
             </div>
           </div>
         ) : (
-          <div className="overflow-y-auto flex-1 px-6">
-            <Form {...form}>
-              <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-6">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="input-group">
-                            <input
-                              {...field}
-                              onBlur={handleNameBlur}
-                              type="text"
-                              className="input-style"
-                              required
-                            />
-                            <label className="user-label">Primary Name</label>
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="otherPseudos"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="input-group">
-                            <input
-                              {...field}
-                              type="text"
-                              className="input-style"
-                              required
-                            />
-                            <label className="user-label">Other Pseudos</label>
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="countryCode"
-                      render={({ field }) => {
-                        const selectedCountry = getCountryByCode(field.value || "");
-                        return (
-                          <FormItem className="flex flex-col">
-                            <FormLabel>Country of Origin</FormLabel>
-                            <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
-                              <PopoverTrigger asChild>
-                                <FormControl>
-                                  <Button
-                                    variant="outline"
-                                    className={cn("w-full justify-between font-normal h-12", !field.value && "text-muted-foreground")}
-                                  >
-                                    {selectedCountry ? (
-                                      <span className="flex items-center gap-2">
-                                        {selectedCountry.flag} {selectedCountry.name}
-                                      </span>
-                                    ) : (
-                                      "Search country..."
-                                    )}
-                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                  </Button>
-                                </FormControl>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-[10001]" align="start">
-                                <div className="p-2 border-b bg-background sticky top-0">
-                                  <Input
-                                    placeholder="Type a letter..."
-                                    autoFocus
-                                    value={countrySearch}
-                                    onChange={(e) => setCountrySearch(e.target.value)}
-                                  />
-                                </div>
-                                <ScrollArea className="max-h-60 overflow-y-auto">
-                                  {countrySearch.length === 0 ? (
-                                    <div className="p-4 text-center text-sm text-muted-foreground italic">
-                                      Type to see countries...
-                                    </div>
-                                  ) : filteredCountries.length === 0 ? (
-                                    <div className="p-4 text-center text-sm text-muted-foreground italic">
-                                      No country found.
-                                    </div>
-                                  ) : (
-                                    filteredCountries.map((country: Country) => (
-                                      <div
-                                        key={country.code}
-                                        onClick={() => {
-                                          form.setValue("countryCode", country.code);
-                                          setCountrySearch("");
-                                          setCountryPopoverOpen(false);
-                                        }}
-                                        className="p-3 text-sm hover:bg-accent cursor-pointer flex items-center justify-between"
-                                      >
-                                        <span className="flex items-center gap-3">
-                                          <span className="text-xl">{country.flag}</span>
-                                          {country.name}
-                                        </span>
-                                        {field.value === country.code && <Check className="h-4 w-4 text-primary" />}
-                                      </div>
-                                    ))
-                                  )}
-                                </ScrollArea>
-                              </PopoverContent>
-                            </Popover>
+          <>
+            <div className="overflow-y-auto flex-1 p-6">
+              <Form {...form}>
+                <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-6xl mx-auto">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div className="space-y-8">
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="input-group">
+                              <input
+                                {...field}
+                                onBlur={handleNameBlur}
+                                type="text"
+                                className="input-style"
+                                required
+                              />
+                              <label className="user-label">Primary Name</label>
+                            </div>
                             <FormMessage />
                           </FormItem>
-                        );
-                      }}
-                    />
+                        )}
+                      />
 
-                    <FormField
-                      control={form.control}
-                      name="bio"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="flex items-center gap-2">
-                            Biography
-                            {isGeneratingBio && <Sparkles className="h-4 w-4 animate-pulse text-primary" />}
-                          </FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Detailed bio..." 
-                              className="min-h-[250px] text-base leading-relaxed bg-muted/20" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <div className="space-y-6">
-                     <FormItem>
-                      <FormLabel>Profile Photo</FormLabel>
-                      <FormControl>
-                        <div
-                          className="relative aspect-[2/3] w-full max-w-sm mx-auto rounded-xl border-2 border-dashed flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group shadow-inner bg-muted/10"
-                          onClick={() => imageInputRef.current?.click()}
-                        >
-                          {pastedImage ? (
-                            <>
-                              <Image src={pastedImage} alt="Preview" fill className="object-cover" />
-                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity backdrop-blur-[2px]">
-                                <Maximize2 className="text-white h-10 w-10" />
-                              </div>
-                            </>
-                          ) : (
-                            <div className="flex flex-col items-center gap-3 text-muted-foreground text-center p-4">
-                              <Camera className="h-12 w-12 opacity-50" />
-                              <div className="space-y-1">
-                                <p className="font-medium">Select or Paste Image</p>
-                                <p className="text-xs opacity-60">High quality recommended</p>
-                              </div>
+                      <FormField
+                        control={form.control}
+                        name="otherPseudos"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="input-group">
+                              <input
+                                {...field}
+                                type="text"
+                                className="input-style"
+                                required
+                              />
+                              <label className="user-label">Other Pseudos</label>
                             </div>
-                          )}
-                          <input
-                            ref={imageInputRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => handleImageSelect(e.target.files?.[0] || null)}
-                          />
-                        </div>
-                      </FormControl>
-                    </FormItem>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                    <div className="space-y-4">
-                      <FormLabel className="text-base font-headline text-xl">Attributes</FormLabel>
-                      {isSuggesting && <div className="text-sm animate-pulse text-primary flex items-center gap-2 font-medium"><Loader2 className="h-4 w-4 animate-spin"/> AI Analysis in progress...</div>}
-                      <Accordion type="multiple" className="w-full space-y-2" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
-                        {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
-                          <AccordionItem value={category} key={category} className="border-none bg-muted/30 rounded-xl px-4 overflow-hidden">
-                            <AccordionTrigger className="hover:no-underline font-headline text-lg py-3">{formatAttribute(category)}</AccordionTrigger>
-                            <AccordionContent>
-                              <div className="grid grid-cols-2 gap-3 pt-2 pb-4">
-                                {(attributes as readonly Attribute[]).map((attribute) => (
-                                  <FormField
-                                    key={attribute}
-                                    control={form.control}
-                                    name="attributes"
-                                    render={({ field }) => (
-                                      <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-1">
-                                        <FormControl>
-                                          <Checkbox
-                                            checked={field.value?.includes(attribute)}
-                                            onCheckedChange={(checked) => {
-                                              const current = field.value || [];
-                                              return checked
-                                                ? field.onChange([...current, attribute])
-                                                : field.onChange(current.filter((v) => v !== attribute));
-                                            }}
-                                          />
-                                        </FormControl>
-                                        <FormLabel className="font-normal cursor-pointer text-sm leading-none">{formatAttribute(attribute)}</FormLabel>
-                                      </FormItem>
+                      <FormField
+                        control={form.control}
+                        name="countryCode"
+                        render={({ field }) => {
+                          const selectedCountry = getCountryByCode(field.value || "");
+                          return (
+                            <FormItem className="flex flex-col">
+                              <FormLabel className="text-base font-medium">Country of Origin</FormLabel>
+                              <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
+                                <PopoverTrigger asChild>
+                                  <FormControl>
+                                    <Button
+                                      variant="outline"
+                                      className={cn("w-full justify-between font-normal h-12 text-lg", !field.value && "text-muted-foreground")}
+                                    >
+                                      {selectedCountry ? (
+                                        <span className="flex items-center gap-2">
+                                          {selectedCountry.flag} {selectedCountry.name}
+                                        </span>
+                                      ) : (
+                                        "Search country..."
+                                      )}
+                                      <ChevronsUpDown className="ml-2 h-5 w-5 shrink-0 opacity-50" />
+                                    </Button>
+                                  </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-[10001] bg-card border-border shadow-2xl" align="start">
+                                  <div className="p-3 border-b bg-background sticky top-0">
+                                    <Input
+                                      placeholder="Type a letter..."
+                                      autoFocus
+                                      value={countrySearch}
+                                      onChange={(e) => setCountrySearch(e.target.value)}
+                                      className="text-lg"
+                                    />
+                                  </div>
+                                  <ScrollArea className="max-h-[300px] overflow-y-auto">
+                                    {countrySearch.length === 0 ? (
+                                      <div className="p-6 text-center text-base text-muted-foreground italic">
+                                        Type to see countries...
+                                      </div>
+                                    ) : filteredCountries.length === 0 ? (
+                                      <div className="p-6 text-center text-base text-muted-foreground italic">
+                                        No country found.
+                                      </div>
+                                    ) : (
+                                      filteredCountries.map((country: Country) => (
+                                        <div
+                                          key={country.code}
+                                          onClick={() => {
+                                            form.setValue("countryCode", country.code);
+                                            setCountrySearch("");
+                                            setCountryPopoverOpen(false);
+                                          }}
+                                          className="p-4 text-base hover:bg-accent cursor-pointer flex items-center justify-between border-b last:border-none"
+                                        >
+                                          <span className="flex items-center gap-4">
+                                            <span className="text-2xl">{country.flag}</span>
+                                            {country.name}
+                                          </span>
+                                          {field.value === country.code && <Check className="h-5 w-5 text-primary" />}
+                                        </div>
+                                      ))
                                     )}
-                                  />
-                                ))}
+                                  </ScrollArea>
+                                </PopoverContent>
+                              </Popover>
+                              <FormMessage />
+                            </FormItem>
+                          );
+                        }}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="bio"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-2 text-base font-medium">
+                              Biography
+                              {isGeneratingBio && <Sparkles className="h-4 w-4 animate-pulse text-primary" />}
+                            </FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Detailed bio..." 
+                                className="min-h-[300px] text-lg leading-relaxed bg-muted/20" 
+                                {...field} 
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="space-y-8">
+                      <FormItem>
+                        <FormLabel className="text-base font-medium">Profile Photo</FormLabel>
+                        <FormControl>
+                          <div
+                            className="relative aspect-[2/3] w-full max-w-sm mx-auto rounded-2xl border-2 border-dashed flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group shadow-2xl bg-muted/10"
+                            onClick={() => imageInputRef.current?.click()}
+                          >
+                            {pastedImage ? (
+                              <>
+                                <Image src={pastedImage} alt="Preview" fill className="object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity backdrop-blur-[2px]">
+                                  <Maximize2 className="text-white h-12 w-12" />
+                                </div>
+                              </>
+                            ) : (
+                              <div className="flex flex-col items-center gap-4 text-muted-foreground text-center p-8">
+                                <Camera className="h-16 w-16 opacity-40" />
+                                <div className="space-y-2">
+                                  <p className="font-bold text-xl">Select or Paste Image</p>
+                                  <p className="text-sm opacity-60">High quality recommended</p>
+                                </div>
                               </div>
-                            </AccordionContent>
-                          </AccordionItem>
-                        ))}
-                      </Accordion>
+                            )}
+                            <input
+                              ref={imageInputRef}
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => handleImageSelect(e.target.files?.[0] || null)}
+                            />
+                          </div>
+                        </FormControl>
+                      </FormItem>
+
+                      <div className="space-y-4">
+                        <FormLabel className="text-2xl font-headline">Attributes</FormLabel>
+                        {isSuggesting && (
+                          <div className="text-base animate-pulse text-primary flex items-center gap-3 font-medium py-2">
+                            <Loader2 className="h-5 w-5 animate-spin"/> 
+                            AI Analysis in progress...
+                          </div>
+                        )}
+                        <Accordion type="multiple" className="w-full space-y-4" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
+                          {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
+                            <AccordionItem value={category} key={category} className="border-none bg-muted/40 rounded-2xl px-6 overflow-hidden">
+                              <AccordionTrigger className="hover:no-underline font-headline text-2xl py-5">
+                                {formatAttribute(category)}
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 pb-6">
+                                  {(attributes as readonly Attribute[]).map((attribute) => (
+                                    <FormField
+                                      key={attribute}
+                                      control={form.control}
+                                      name="attributes"
+                                      render={({ field }) => (
+                                        <FormItem className="flex flex-row items-center space-x-3 space-y-0 p-1">
+                                          <FormControl>
+                                            <Checkbox
+                                              checked={field.value?.includes(attribute)}
+                                              onCheckedChange={(checked) => {
+                                                const current = field.value || [];
+                                                return checked
+                                                  ? field.onChange([...current, attribute])
+                                                  : field.onChange(current.filter((v) => v !== attribute));
+                                              }}
+                                            />
+                                          </FormControl>
+                                          <FormLabel className="font-normal cursor-pointer text-base leading-none">
+                                            {formatAttribute(attribute)}
+                                          </FormLabel>
+                                        </FormItem>
+                                      )}
+                                    />
+                                  ))}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          ))}
+                        </Accordion>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </form>
-            </Form>
-          </div>
-        )}
+                </form>
+              </Form>
+            </div>
 
-        {!imageToCrop && (
-          <DialogFooter className="p-6 border-t mt-auto bg-background/95 backdrop-blur sticky bottom-0 z-50">
-            <button
-              type="submit"
-              form={formId}
-              disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio}
-              className="animated-button"
-            >
-              {(form.formState.isSubmitting || isGeneratingBio) && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              <svg viewBox="0 0 24 24" className="arr-2" xmlns="http://www.w3.org/2000/svg">
-                <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
-              </svg>
-              <span className="text">Terminer</span>
-              <span className="circle"></span>
-              <svg viewBox="0 0 24 24" className="arr-1" xmlns="http://www.w3.org/2000/svg">
-                <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
-              </svg>
-            </button>
-          </DialogFooter>
+            <DialogFooter className="p-8 border-t bg-background/95 backdrop-blur flex-shrink-0 z-50">
+              <div className="max-w-6xl mx-auto w-full flex justify-end">
+                <button
+                  type="submit"
+                  form={formId}
+                  disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio}
+                  className="animated-button"
+                >
+                  {(form.formState.isSubmitting || isGeneratingBio) && (
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  )}
+                  <svg viewBox="0 0 24 24" className="arr-2" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
+                  </svg>
+                  <span className="text">Terminer</span>
+                  <span className="circle"></span>
+                  <svg viewBox="0 0 24 24" className="arr-1" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
+                  </svg>
+                </button>
+              </div>
+            </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-// Fixed getCroppedImg using native DOM Image
 async function getCroppedImg(imageSrc: string, pixelCrop: any): Promise<string | null> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    // Utilisation de window.Image pour éviter le conflit avec Next/Image
     const img = new (window as any).Image();
     img.src = imageSrc;
     img.onload = () => resolve(img);
