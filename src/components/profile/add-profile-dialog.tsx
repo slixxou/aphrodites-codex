@@ -599,6 +599,7 @@ export default function ProfileFormDialog({
 
 async function getCroppedImg(imageSrc: string, pixelCrop: any): Promise<string | null> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    // Utilisation de l'objet natif du navigateur pour éviter le conflit avec Next.js Image
     const img = new (window as any).Image();
     img.src = imageSrc;
     img.onload = () => resolve(img);
