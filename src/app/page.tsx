@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { Filter, Plus, Star } from "lucide-react";
+import { Filter, Plus, Star, StarOff } from "lucide-react";
 import type { Profile, Attribute, ProfileFormValues } from "@/lib/types";
 import Header from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ import {
   deleteDocumentNonBlocking
 } from "@/firebase";
 import { collection, query, orderBy, doc, serverTimestamp } from "firebase/firestore";
-import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 export default function Home() {
   const auth = useAuth();
@@ -41,10 +41,9 @@ export default function Home() {
   const [profileToDelete, setProfileToDelete] = React.useState<Profile | null>(null);
 
   const [isFilterSheetOpen, setIsFilterSheetOpen] = React.useState(false);
-  const [activeFilters, setActiveFilters] = React.useState<Set<Attribute>>(
-    new Set()
-  );
+  const [activeFilters, setActiveFilters] = React.useState<Set<Attribute>>(new Set());
   const [searchTerm, setSearchTerm] = React.useState("");
+  const [showOnlyPotential, setShowOnlyPotential] = React.useState(false);
 
   const playClickSound = useSound();
 
@@ -101,6 +100,7 @@ export default function Home() {
     if (!user) return;
     const docRef = doc(firestore, "users", user.uid, "profiles", profileId);
     updateDocumentNonBlocking(docRef, { potential: !currentPotential });
+    playClickSound();
   };
   
   const openAddDialog = () => {
@@ -130,6 +130,10 @@ export default function Home() {
   const filteredProfiles = React.useMemo(() => {
     let result = profiles || [];
     
+    if (showOnlyPotential) {
+      result = result.filter(p => p.potential);
+    }
+
     if (searchTerm) {
         const lowerSearch = searchTerm.toLowerCase();
         result = result.filter(profile => 
@@ -147,29 +151,26 @@ export default function Home() {
     }
 
     return result;
-  }, [profiles, activeFilters, searchTerm]);
-
-  const potentialProfiles = React.useMemo(() => 
-    filteredProfiles.filter(p => p.potential), 
-  [filteredProfiles]);
-
-  const regularProfiles = React.useMemo(() => 
-    filteredProfiles.filter(p => !p.potential), 
-  [filteredProfiles]);
+  }, [profiles, activeFilters, searchTerm, showOnlyPotential]);
 
   return (
     <div className="flex flex-col min-h-screen">
       <Header searchValue={searchTerm} onSearchChange={setSearchTerm}>
         <div className="flex items-center justify-end gap-2">
           <Button
-            onClick={openAddDialog}
-            className="rounded-full h-11 px-6 gap-2"
+            onClick={() => {
+              setShowOnlyPotential(!showOnlyPotential);
+              playClickSound();
+            }}
+            variant={showOnlyPotential ? "default" : "outline"}
+            size="lg"
+            className={cn("gap-2 transition-all", showOnlyPotential && "bg-yellow-500 hover:bg-yellow-600 text-white")}
           >
-            <Plus className="h-5 w-5" />
-            <span className="font-headline text-lg">Add Muse</span>
+            {showOnlyPotential ? <Star className="h-5 w-5 fill-current" /> : <StarOff className="h-5 w-5" />}
+            <span className="font-headline hidden sm:inline">Potentials</span>
           </Button>
 
-           <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
+          <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
             <SheetTrigger asChild>
               <Button
                 onClick={() => playClickSound()}
@@ -178,7 +179,7 @@ export default function Home() {
                 className="gap-2"
               >
                 <Filter className="h-5 w-5" />
-                <span className="font-headline">Filter</span>
+                <span className="font-headline hidden sm:inline">Filter</span>
               </Button>
             </SheetTrigger>
             <SheetContent>
@@ -193,33 +194,29 @@ export default function Home() {
               />
             </SheetContent>
           </Sheet>
+
+          <Button
+            onClick={openAddDialog}
+            className="rounded-full h-11 px-6 gap-2"
+          >
+            <Plus className="h-5 w-5" />
+            <span className="font-headline text-lg">Add Muse</span>
+          </Button>
         </div>
       </Header>
 
       <main className="flex-1 container mx-auto px-4 py-8 space-y-12">
-        {potentialProfiles.length > 0 && (
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <Star className="h-6 w-6 text-yellow-400 fill-yellow-400" />
-              <h2 className="font-headline text-3xl tracking-wide">Muses of Interest</h2>
-            </div>
-            <ProfileGallery
-              profiles={potentialProfiles}
-              isLoading={isLoadingProfiles}
-              onTogglePotential={handleTogglePotential}
-              onEdit={openEditDialog}
-              onDelete={(profile) => setProfileToDelete(profile)}
-            />
-            <Separator className="opacity-20" />
-          </div>
-        )}
-
         <div className="space-y-6">
-          <h2 className="font-headline text-3xl tracking-wide">
-            {potentialProfiles.length > 0 ? "The Codex" : "All Muses"}
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="font-headline text-3xl tracking-wide">
+              {showOnlyPotential ? "Featured Muses" : "The Codex"}
+            </h2>
+            <p className="text-muted-foreground italic font-body">
+              {filteredProfiles.length} muses found
+            </p>
+          </div>
           <ProfileGallery
-            profiles={regularProfiles}
+            profiles={filteredProfiles}
             isLoading={isUserLoading || isLoadingProfiles}
             onTogglePotential={handleTogglePotential}
             onEdit={openEditDialog}

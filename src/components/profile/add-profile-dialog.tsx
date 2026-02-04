@@ -75,7 +75,6 @@ export default function ProfileFormDialog({
   const [countryPopoverOpen, setCountryPopoverOpen] = React.useState(false);
   const [countrySearch, setCountrySearch] = React.useState("");
   
-  // Crop state
   const [imageToCrop, setImageToCrop] = React.useState<string | null>(null);
   const [crop, setCrop] = React.useState({ x: 0, y: 0 });
   const [zoom, setZoom] = React.useState(1);
@@ -149,7 +148,6 @@ export default function ProfileFormDialog({
         form.setValue("imageUrl", croppedImage, { shouldValidate: true });
         setImageToCrop(null);
         
-        // Auto-suggest attributes
         setIsSuggesting(true);
         suggestAttributes({ photoDataUri: croppedImage })
           .then(result => {
@@ -286,8 +284,8 @@ export default function ProfileFormDialog({
               <DialogTitle className="font-headline text-3xl">
                 {isEditMode ? "Edit Muse" : "Add Muse"}
               </DialogTitle>
-              <DialogDescription className="text-base mt-1">
-                Fill in the details. Use commas or slashes for multiple pseudonyms.
+              <DialogDescription className="text-base mt-1 italic">
+                The essence of feminine beauty in your collection.
               </DialogDescription>
             </div>
             <DialogClose className="p-2 hover:bg-muted rounded-full transition-colors">
@@ -311,8 +309,8 @@ export default function ProfileFormDialog({
             </div>
             <div className="p-6 bg-background flex flex-col gap-4 border-t z-[10000]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold mr-2 text-foreground">Aspect Ratio:</span>
-                <Button variant={aspect === undefined ? "default" : "outline"} size="sm" onClick={() => setAspect(undefined)}>Free</Button>
+                <span className="text-sm font-bold mr-2 text-foreground font-headline">Ratio:</span>
+                <Button variant={aspect === undefined ? "default" : "outline"} size="sm" onClick={() => setAspect(undefined)}>Libre</Button>
                 <Button variant={aspect === 16/9 ? "default" : "outline"} size="sm" onClick={() => setAspect(16/9)}>16:9</Button>
                 <Button variant={aspect === 9/16 ? "default" : "outline"} size="sm" onClick={() => setAspect(9/16)}>9:16</Button>
                 <Button variant={aspect === 1 ? "default" : "outline"} size="sm" onClick={() => setAspect(1)}>1:1</Button>
@@ -358,7 +356,7 @@ export default function ProfileFormDialog({
                                 className="input-style"
                                 required
                               />
-                              <label className="user-label">Primary Name</label>
+                              <label className="user-label font-headline">Primary Name</label>
                             </div>
                             <FormMessage />
                           </FormItem>
@@ -376,7 +374,7 @@ export default function ProfileFormDialog({
                                 type="text"
                                 className="input-style"
                               />
-                              <label className="user-label">Other Pseudos (Optional)</label>
+                              <label className="user-label font-headline">Other Pseudos (Optional)</label>
                             </div>
                             <FormMessage />
                           </FormItem>
@@ -390,7 +388,7 @@ export default function ProfileFormDialog({
                           const selectedCountry = getCountryByCode(field.value || "");
                           return (
                             <FormItem className="flex flex-col">
-                              <FormLabel className="text-base font-medium">Country of Origin</FormLabel>
+                              <FormLabel className="text-base font-medium font-headline">Country of Origin</FormLabel>
                               <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
                                 <PopoverTrigger asChild>
                                   <FormControl>
@@ -426,7 +424,7 @@ export default function ProfileFormDialog({
                                   <ScrollArea className="max-h-[300px]">
                                     {countrySearch.length === 0 ? (
                                       <div className="p-6 text-center text-base text-muted-foreground italic">
-                                        Type to see countries...
+                                        Type a letter to see countries...
                                       </div>
                                     ) : filteredCountries.length === 0 ? (
                                       <div className="p-6 text-center text-base text-muted-foreground italic">
@@ -465,14 +463,14 @@ export default function ProfileFormDialog({
                         name="bio"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="flex items-center gap-2 text-base font-medium">
+                            <FormLabel className="flex items-center gap-2 text-base font-medium font-headline">
                               Biography
                               {isGeneratingBio && <Sparkles className="h-4 w-4 animate-pulse text-primary" />}
                             </FormLabel>
                             <FormControl>
                               <Textarea 
-                                placeholder="Detailed bio..." 
-                                className="min-h-[300px] text-lg leading-relaxed bg-muted/20" 
+                                placeholder="Elegantly described..." 
+                                className="min-h-[250px] text-lg leading-relaxed bg-muted/20" 
                                 {...field} 
                               />
                             </FormControl>
@@ -484,7 +482,7 @@ export default function ProfileFormDialog({
 
                     <div className="space-y-8">
                       <FormItem>
-                        <FormLabel className="text-base font-medium">Profile Photo</FormLabel>
+                        <FormLabel className="text-base font-medium font-headline">Portrait</FormLabel>
                         <FormControl>
                           <div
                             className="relative aspect-[2/3] w-full max-w-sm mx-auto rounded-2xl border-2 border-dashed flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group shadow-2xl bg-muted/10"
@@ -501,7 +499,7 @@ export default function ProfileFormDialog({
                               <div className="flex flex-col items-center gap-4 text-muted-foreground text-center p-8">
                                 <Camera className="h-16 w-16 opacity-40" />
                                 <div className="space-y-2">
-                                  <p className="font-bold text-xl">Select or Paste Image</p>
+                                  <p className="font-bold text-xl font-headline">Select or Paste Image</p>
                                   <p className="text-sm opacity-60">High quality recommended</p>
                                 </div>
                               </div>
@@ -522,17 +520,17 @@ export default function ProfileFormDialog({
                         {isSuggesting && (
                           <div className="text-base animate-pulse text-primary flex items-center gap-3 font-medium py-2">
                             <Loader2 className="h-5 w-5 animate-spin"/> 
-                            AI Analysis in progress...
+                            AI Analysis...
                           </div>
                         )}
                         <Accordion type="multiple" className="w-full space-y-4" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
                           {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
                             <AccordionItem value={category} key={category} className="border-none bg-muted/40 rounded-2xl px-6 overflow-hidden">
-                              <AccordionTrigger className="hover:no-underline font-headline text-2xl py-5">
+                              <AccordionTrigger className="hover:no-underline font-headline text-xl py-4">
                                 {formatAttribute(category)}
                               </AccordionTrigger>
                               <AccordionContent>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 pb-6">
+                                <div className="grid grid-cols-2 gap-4 pt-2 pb-6">
                                   {(attributes as readonly Attribute[]).map((attribute) => (
                                     <FormField
                                       key={attribute}
