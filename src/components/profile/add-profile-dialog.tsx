@@ -184,10 +184,16 @@ export default function ProfileFormDialog({
 
   const handlePaste = (event: ClipboardEvent) => {
     if (!open || imageToCrop) return;
-    const file = event.clipboardData?.files[0];
-    if (file) {
-      event.preventDefault();
-      handleImageSelect(file);
+    const items = event.clipboardData?.items;
+    if (items) {
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf("image") !== -1) {
+          const file = items[i].getAsFile();
+          if (file) {
+            handleImageSelect(file);
+          }
+        }
+      }
     }
   };
 
@@ -272,9 +278,9 @@ export default function ProfileFormDialog({
       }}
     >
       <DialogContent 
-        className="w-screen h-screen max-w-none rounded-none flex flex-col p-0 z-[9999] top-0 left-0 translate-x-0 translate-y-0 border-none bg-background"
+        className="w-screen h-screen max-w-none rounded-none flex flex-col p-0 z-[9999] top-0 left-0 translate-x-0 translate-y-0 border-none bg-background overflow-hidden"
       >
-        <DialogHeader className="p-6 border-b flex-shrink-0">
+        <DialogHeader className="p-6 border-b flex-shrink-0 bg-background z-10">
           <div className="flex items-center justify-between">
             <div>
               <DialogTitle className="font-headline text-3xl">
@@ -334,9 +340,9 @@ export default function ProfileFormDialog({
           </div>
         ) : (
           <>
-            <div className="overflow-y-auto flex-1 p-6">
+            <div className="overflow-y-auto flex-1 p-6 scroll-smooth">
               <Form {...form}>
-                <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-6xl mx-auto">
+                <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-6xl mx-auto pb-32">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                     <div className="space-y-8">
                       <FormField
@@ -369,9 +375,8 @@ export default function ProfileFormDialog({
                                 {...field}
                                 type="text"
                                 className="input-style"
-                                required
                               />
-                              <label className="user-label">Other Pseudos</label>
+                              <label className="user-label">Other Pseudos (Optional)</label>
                             </div>
                             <FormMessage />
                           </FormItem>
@@ -418,7 +423,7 @@ export default function ProfileFormDialog({
                                       className="text-lg"
                                     />
                                   </div>
-                                  <ScrollArea className="max-h-[300px] overflow-y-auto">
+                                  <ScrollArea className="max-h-[300px]">
                                     {countrySearch.length === 0 ? (
                                       <div className="p-6 text-center text-base text-muted-foreground italic">
                                         Type to see countries...
@@ -596,7 +601,6 @@ export default function ProfileFormDialog({
 
 async function getCroppedImg(imageSrc: string, pixelCrop: any): Promise<string | null> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    // Utilisation de window.Image pour éviter le conflit avec Next/Image
     const img = new (window as any).Image();
     img.src = imageSrc;
     img.onload = () => resolve(img);

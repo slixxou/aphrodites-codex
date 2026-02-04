@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { Filter, Plus } from "lucide-react";
+import { Filter, Plus, Star } from "lucide-react";
 import type { Profile, Attribute, ProfileFormValues } from "@/lib/types";
 import Header from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import {
   deleteDocumentNonBlocking
 } from "@/firebase";
 import { collection, query, orderBy, doc, serverTimestamp } from "firebase/firestore";
+import { Separator } from "@/components/ui/separator";
 
 export default function Home() {
   const auth = useAuth();
@@ -148,6 +149,13 @@ export default function Home() {
     return result;
   }, [profiles, activeFilters, searchTerm]);
 
+  const potentialProfiles = React.useMemo(() => 
+    filteredProfiles.filter(p => p.potential), 
+  [filteredProfiles]);
+
+  const regularProfiles = React.useMemo(() => 
+    filteredProfiles.filter(p => !p.potential), 
+  [filteredProfiles]);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -188,14 +196,36 @@ export default function Home() {
         </div>
       </Header>
 
-      <main className="flex-1 container mx-auto px-4 py-8">
-        <ProfileGallery
-          profiles={filteredProfiles}
-          isLoading={isUserLoading || isLoadingProfiles}
-          onTogglePotential={handleTogglePotential}
-          onEdit={openEditDialog}
-          onDelete={(profile) => setProfileToDelete(profile)}
-        />
+      <main className="flex-1 container mx-auto px-4 py-8 space-y-12">
+        {potentialProfiles.length > 0 && (
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <Star className="h-6 w-6 text-yellow-400 fill-yellow-400" />
+              <h2 className="font-headline text-3xl tracking-wide">Muses of Interest</h2>
+            </div>
+            <ProfileGallery
+              profiles={potentialProfiles}
+              isLoading={isLoadingProfiles}
+              onTogglePotential={handleTogglePotential}
+              onEdit={openEditDialog}
+              onDelete={(profile) => setProfileToDelete(profile)}
+            />
+            <Separator className="opacity-20" />
+          </div>
+        )}
+
+        <div className="space-y-6">
+          <h2 className="font-headline text-3xl tracking-wide">
+            {potentialProfiles.length > 0 ? "The Codex" : "All Muses"}
+          </h2>
+          <ProfileGallery
+            profiles={regularProfiles}
+            isLoading={isUserLoading || isLoadingProfiles}
+            onTogglePotential={handleTogglePotential}
+            onEdit={openEditDialog}
+            onDelete={(profile) => setProfileToDelete(profile)}
+          />
+        </div>
       </main>
 
       <ProfileFormDialog
