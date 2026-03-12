@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview AI-powered attribute suggestion flow.
+ * @fileOverview AI-powered attribute suggestion flow with enhanced visual detection.
  * 
  * - suggestAttributes - A function that suggests attributes based on a profile picture.
  * - SuggestAttributesInput - The input type for the suggestAttributes function.
@@ -38,15 +38,16 @@ const prompt = ai.definePrompt({
   prompt: `You are an AI assistant specialized in analyzing images to identify specific visual characteristics.
 Your task is to analyze the provided photo and return a list of applicable attributes from the predefined list below.
 You must only return attributes from this list, using the exact lowercase, snake_case format.
-If you cannot confidently identify an attribute, do not include it. Return an empty array if no attributes can be identified.
+Be extremely precise about hair features like "bangs".
 
 Predefined Attributes List:
 - Hair: blonde, brunette, redhead, ginger, black_hair
+- Hairstyles: bangs, long_hair, short_hair, curly_hair, straight_hair, ponytail
 - Eyes: blue_eyes, green_eyes, brown_eyes, hazel_eyes
 - Physique: athletic, curvy, slim, petite, tall
 - Bust: large_bust, medium_bust, small_bust
 - Ethnicity: caucasian, asian, latina, black, middle_eastern, indian
-- Body Art: tattoos, piercings
+- Features: freckles, glasses, tattoos, piercings
 
 Analyze the following photo and return the list of attributes.
 

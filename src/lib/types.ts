@@ -1,13 +1,13 @@
-
 import { z } from "zod";
 
 export const ATTRIBUTE_CATEGORIES = {
   hair: ["blonde", "brunette", "redhead", "ginger", "black_hair"],
+  hairstyles: ["bangs", "long_hair", "short_hair", "curly_hair", "straight_hair", "ponytail"],
   eyes: ["blue_eyes", "green_eyes", "brown_eyes", "hazel_eyes"],
   bust: ["large_bust", "medium_bust", "small_bust"],
   physique: ["athletic", "curvy", "slim", "petite", "tall"],
   ethnicity: ["caucasian", "asian", "latina", "black", "middle_eastern", "indian"],
-  body_art: ["tattoos", "piercings"],
+  features: ["freckles", "glasses", "tattoos", "piercings"],
 } as const;
 
 export type AttributeCategory = keyof typeof ATTRIBUTE_CATEGORIES;

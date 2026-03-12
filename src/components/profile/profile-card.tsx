@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -33,9 +32,9 @@ export default function ProfileCard({
 
   const handleCopyInfo = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const info = `${profile.name} ${profile.otherPseudos ? `(${profile.otherPseudos})` : ''}\nAttributes: ${profile.attributes.map(formatAttribute).join(', ')}`;
-    navigator.clipboard.writeText(info);
-    toast({ title: "Copié !", description: "Informations de la muse copiées." });
+    // Only copy the name as requested
+    navigator.clipboard.writeText(profile.name);
+    toast({ title: "Copié !", description: "Nom de la muse copié." });
   };
 
   const handleStyleRadar = async (e: React.MouseEvent) => {
@@ -65,7 +64,7 @@ export default function ProfileCard({
                 <button className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-white/80 transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onEdit(profile); }} title="Voir détails"><Eye className="h-4 w-4" /></button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }} title="Ma Liste">{profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}</button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleStyleRadar} disabled={isRadaring} title="Radar de Style">{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}</button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleCopyInfo} title="Copier les infos"><Copy className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleCopyInfo} title="Copier le nom"><Copy className="h-4 w-4" /></button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); onDelete(profile); }} title="Supprimer"><Trash2 className="h-4 w-4" /></button>
              </div>
              <div className="space-y-1">
