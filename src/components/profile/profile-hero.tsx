@@ -49,7 +49,7 @@ export default function ProfileHero({
   const heroImage = profile.bannerImageUrl || profile.imageUrl;
 
   return (
-    <section className="relative w-full h-[75vh] md:h-[85vh] overflow-hidden bg-black">
+    <section className="relative w-full h-[85vh] overflow-hidden bg-black">
       {/* Background Image Layer - Fixed strictly to parent bounds */}
       <div key={profile.id} className="absolute inset-0 z-0 animate-fade-in">
         <Image
@@ -68,8 +68,8 @@ export default function ProfileHero({
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/20 to-transparent" />
       </div>
 
-      {/* Content Column - Centered vertically with stable constraints */}
-      <div className="relative z-10 h-full flex flex-col justify-center px-4 md:px-16 max-w-5xl mx-auto w-full">
+      {/* Content Column - FIXED POSITIONING */}
+      <div className="relative z-10 h-full flex flex-col justify-start pt-[20vh] md:pt-[25vh] px-4 md:px-16 max-w-5xl mx-auto w-full">
         <div className="space-y-6 animate-fade-in" style={{ animationDelay: '0.1s' }}>
           <div className="flex items-center gap-3">
             <span className="bg-primary text-white text-[10px] font-black px-2 py-1 rounded uppercase tracking-widest shadow-lg">
@@ -96,11 +96,11 @@ export default function ProfileHero({
             ))}
           </div>
 
-          <p className="text-base md:text-xl text-white/90 line-clamp-3 font-medium max-w-[550px] leading-relaxed drop-shadow-lg">
+          <p className="text-base md:text-xl text-white/90 line-clamp-3 font-medium max-w-[550px] min-h-[4.5rem] md:min-h-[6rem] leading-relaxed drop-shadow-lg">
             {profile.bio || "Explorez les détails fascinants de cette muse immortalisée dans votre collection privée."}
           </p>
 
-          <div className="flex items-center gap-4 pt-8">
+          <div className="flex items-center gap-4 pt-4 md:pt-8">
             <button 
               className="animated-button flex items-center gap-3 px-8 py-4 text-base shadow-2xl"
               onClick={() => {
