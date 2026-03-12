@@ -7,7 +7,22 @@ import Image from 'next/image';
 import { getCountryByCode } from '@/lib/countries';
 import { cn } from '@/lib/utils';
 
+function shuffleArray<T>(array: T[]): T[] {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
 export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
+  const [shuffledProfiles, setShuffledProfiles] = React.useState<Profile[]>([]);
+
+  React.useEffect(() => {
+    setShuffledProfiles(shuffleArray([...profiles]));
+  }, [profiles]);
+
   return (
     <div className="min-h-screen bg-[#F5F5F5] text-[#1A1A1A] py-24 px-8 md:px-24">
       <div className="max-w-7xl mx-auto space-y-32">
@@ -17,7 +32,7 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-32">
-          {profiles.map((profile, idx) => {
+          {shuffledProfiles.map((profile, idx) => {
             const country = profile.countryCode ? getCountryByCode(profile.countryCode) : null;
             return (
               <div key={profile.id} className={cn("group space-y-8", idx % 2 === 0 ? "pt-0" : "md:pt-24")}>
@@ -27,6 +42,7 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
                     alt={profile.name}
                     fill
                     className="object-cover grayscale hover:grayscale-0 transition-all duration-700 scale-105 group-hover:scale-100"
+                    data-ai-hint="woman portrait"
                   />
                 </div>
                 <div className="space-y-4 px-4">
