@@ -207,21 +207,7 @@ export default function ProfileFormDialog({
         if (cropTarget === 'portrait') {
           setPastedImage(croppedImage);
           form.setValue("imageUrl", croppedImage, { shouldValidate: true });
-          
-          setIsSuggesting(true);
-          suggestAttributes({ photoDataUri: croppedImage })
-            .then(result => {
-              const suggested = result.suggestedAttributes;
-              const validSuggested = suggested.filter((attr: string) =>
-                (ALL_ATTRIBUTES as readonly string[]).includes(attr)
-              ) as Attribute[];
-
-              const currentAttributes = form.getValues("attributes") || [];
-              const newAttributes = [...new Set([...currentAttributes, ...validSuggested])];
-              form.setValue("attributes", newAttributes);
-            })
-            .catch(err => console.error("AI Error:", err))
-            .finally(() => setIsSuggesting(false));
+          triggerAiAnalysis(croppedImage);
         } else {
           setPastedBannerImage(croppedImage);
           form.setValue("bannerImageUrl", croppedImage, { shouldValidate: true });
@@ -230,6 +216,28 @@ export default function ProfileFormDialog({
       }
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const triggerAiAnalysis = async (imageUrl: string) => {
+    if (!imageUrl) return;
+    setIsSuggesting(true);
+    try {
+      const result = await suggestAttributes({ photoDataUri: imageUrl });
+      const suggested = result.suggestedAttributes;
+      const validSuggested = suggested.filter((attr: string) =>
+        (ALL_ATTRIBUTES as readonly string[]).includes(attr)
+      ) as Attribute[];
+
+      const currentAttributes = form.getValues("attributes") || [];
+      const newAttributes = [...new Set([...currentAttributes, ...validSuggested])];
+      form.setValue("attributes", newAttributes);
+      toast({ title: "Analyse terminée", description: `${validSuggested.length} attributs détectés.` });
+    } catch (err) {
+      console.error("AI Error:", err);
+      toast({ variant: "destructive", title: "Erreur IA", description: "Impossible d'analyser l'image." });
+    } finally {
+      setIsSuggesting(false);
     }
   };
 
@@ -558,8 +566,23 @@ export default function ProfileFormDialog({
                     </div>
 
                     <div className="space-y-6">
-                      <FormLabel className="text-3xl font-black uppercase tracking-tighter block mb-4">Attributs Divins</FormLabel>
-                      {isSuggesting && <div className="flex items-center gap-3 text-primary animate-pulse font-bold mb-4 py-2 bg-primary/5 rounded px-4"><Loader2 className="h-5 w-5 animate-spin"/> Analyse visuelle en cours...</div>}
+                      <div className="flex items-center justify-between mb-4">
+                        <FormLabel className="text-3xl font-black uppercase tracking-tighter">Attributs Divins</FormLabel>
+                        {(pastedImage || isEditMode) && (
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            disabled={isSuggesting}
+                            onClick={() => triggerAiAnalysis(pastedImage || profileToEdit?.imageUrl || "")}
+                            className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"
+                          >
+                            {isSuggesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3 text-primary" />}
+                            Analyse visuelle (IA)
+                          </Button>
+                        )}
+                      </div>
+                      
                       <Accordion type="multiple" className="w-full space-y-4" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
                         {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
                           <AccordionItem value={category} key={category} className="border-none bg-white/5 rounded-lg px-8 py-2 overflow-hidden hover:bg-white/10 transition-colors">

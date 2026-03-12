@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -38,7 +39,7 @@ const prompt = ai.definePrompt({
   prompt: `You are an AI assistant specialized in analyzing images to identify specific visual characteristics.
 Your task is to analyze the provided photo and return a list of applicable attributes from the predefined list below.
 You must only return attributes from this list, using the exact lowercase, snake_case format.
-Be extremely precise about hair features like "bangs".
+Be extremely precise about hair features like "bangs" (frange). If the person has hair covering their forehead, mark "bangs".
 
 Predefined Attributes List:
 - Hair: blonde, brunette, redhead, ginger, black_hair
