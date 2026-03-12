@@ -41,7 +41,6 @@ export default function ProfileHero({
 
   const profile = profiles[currentIndex];
 
-  // Extra safety check to prevent "cannot read property of undefined"
   if (!profile) {
     if (currentIndex !== 0) setCurrentIndex(0);
     return null;
@@ -50,8 +49,8 @@ export default function ProfileHero({
   const heroImage = profile.bannerImageUrl || profile.imageUrl;
 
   return (
-    <section className="relative w-full h-[75vh] md:h-[85vh] overflow-hidden bg-black rounded-xl mx-auto max-w-[98%] mt-4">
-      {/* Background Image Layer */}
+    <section className="relative w-full h-[75vh] md:h-[85vh] overflow-hidden bg-black">
+      {/* Background Image Layer - Fixed strictly to parent bounds */}
       <div key={profile.id} className="absolute inset-0 z-0 animate-fade-in">
         <Image
           src={heroImage}
@@ -60,19 +59,25 @@ export default function ProfileHero({
           className="object-cover transition-opacity duration-1000"
           priority
         />
-        {/* Cinematic Overlays for Readability */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/40 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-black/20" />
+        
+        {/* Cinematic Overlays - Netflix Style */}
+        {/* Bottom Fade: Blends image into the site background */}
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-90" />
+        
+        {/* Left Shadow: Ensures text readability regardless of image brightness */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/20 to-transparent" />
       </div>
 
-      {/* Content Column - Centered vertically but with safe space */}
-      <div className="relative z-10 h-full flex flex-col justify-center px-4 md:px-16 max-w-4xl">
-        <div className="space-y-6 animate-fade-in" style={{ animationDelay: '0.2s' }}>
+      {/* Content Column - Centered vertically with stable constraints */}
+      <div className="relative z-10 h-full flex flex-col justify-center px-4 md:px-16 max-w-5xl mx-auto w-full">
+        <div className="space-y-6 animate-fade-in" style={{ animationDelay: '0.1s' }}>
           <div className="flex items-center gap-3">
-            <span className="bg-primary/90 text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-widest">
+            <span className="bg-primary text-white text-[10px] font-black px-2 py-1 rounded uppercase tracking-widest shadow-lg">
               Exclusivité Codex
             </span>
-            <span className="text-white/60 text-sm font-medium">En Vedette</span>
+            <span className="text-white/80 text-sm font-bold tracking-wide drop-shadow-md">
+              En Vedette
+            </span>
           </div>
 
           <h1 className="text-5xl md:text-8xl font-black text-white leading-tight tracking-tighter drop-shadow-2xl uppercase italic">
@@ -81,19 +86,23 @@ export default function ProfileHero({
 
           <div className="flex flex-wrap gap-2 pt-2">
             {profile.attributes && profile.attributes.slice(0, 4).map((attr) => (
-              <Badge key={attr} variant="secondary" className="bg-white/10 text-white border-white/10 backdrop-blur-md px-4 py-1.5 text-xs font-bold uppercase tracking-wide">
+              <Badge 
+                key={attr} 
+                variant="outline" 
+                className="bg-black/40 text-white border-white/20 px-4 py-1.5 text-xs font-bold uppercase tracking-widest backdrop-blur-sm"
+              >
                 {formatAttribute(attr)}
               </Badge>
             ))}
           </div>
 
-          <p className="text-base md:text-xl text-white/80 line-clamp-3 font-medium max-w-[550px] leading-relaxed drop-shadow-lg">
+          <p className="text-base md:text-xl text-white/90 line-clamp-3 font-medium max-w-[550px] leading-relaxed drop-shadow-lg">
             {profile.bio || "Explorez les détails fascinants de cette muse immortalisée dans votre collection privée."}
           </p>
 
           <div className="flex items-center gap-4 pt-8">
             <button 
-              className="animated-button flex items-center gap-3 px-8 py-4 text-base"
+              className="animated-button flex items-center gap-3 px-8 py-4 text-base shadow-2xl"
               onClick={() => {
                 playClickSound();
                 onMoreInfo(profile);
@@ -104,7 +113,7 @@ export default function ProfileHero({
             </button>
 
             <button 
-              className="animated-button secondary flex items-center gap-3 px-8 py-4 text-base"
+              className="animated-button secondary flex items-center gap-3 px-8 py-4 text-base shadow-2xl backdrop-blur-md"
               onClick={() => {
                 playClickSound();
                 onTogglePotential(profile.id, profile.potential);
@@ -119,13 +128,13 @@ export default function ProfileHero({
 
       {/* Custom Slider Navigation */}
       {profiles.length > 1 && (
-        <div className="absolute bottom-12 right-12 z-20 flex gap-2">
+        <div className="absolute bottom-12 right-12 z-20 flex gap-3">
           {profiles.map((_, i) => (
             <button
               key={i}
               className={cn(
-                "h-1.5 transition-all duration-500 rounded-full",
-                i === currentIndex ? "w-10 bg-primary" : "w-4 bg-white/20 hover:bg-white/40"
+                "h-1 transition-all duration-700 rounded-full shadow-lg",
+                i === currentIndex ? "w-12 bg-primary" : "w-4 bg-white/30 hover:bg-white/50"
               )}
               onClick={() => setCurrentIndex(i)}
             />
