@@ -147,8 +147,8 @@ export default function Home() {
            onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
         />
 
-        {/* Content Rows */}
-        <div className="relative z-20 -mt-24 pb-24 space-y-4">
+        {/* Content Rows - Adjusted spacing and removed negative margin to prevent overlap */}
+        <div className="relative z-20 mt-12 pb-32 space-y-20">
           <ProfileRow 
             title="Ma Liste de Muses" 
             profiles={potentialProfiles} 
