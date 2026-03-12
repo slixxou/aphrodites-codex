@@ -50,27 +50,25 @@ export default function ProfileHero({
 
   return (
     <section className="relative w-full h-[85vh] overflow-hidden bg-black">
-      {/* Background Image Layer - Fixed strictly to parent bounds */}
+      {/* Background Image Layer - Full Bleed */}
       <div key={profile.id} className="absolute inset-0 z-0 animate-fade-in">
         <Image
           src={heroImage}
           alt={profile.name}
           fill
-          className="object-cover transition-opacity duration-1000"
+          className="object-cover"
           priority
         />
         
-        {/* Cinematic Overlays - Netflix Style */}
-        {/* Bottom Fade: Blends image into the site background */}
+        {/* Cinematic Overlays */}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-90" />
-        
-        {/* Left Shadow: Ensures text readability regardless of image brightness */}
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/20 to-transparent" />
       </div>
 
-      {/* Content Column - FIXED POSITIONING */}
-      <div className="relative z-10 h-full flex flex-col justify-start pt-[20vh] md:pt-[25vh] px-4 md:px-16 max-w-5xl mx-auto w-full">
+      {/* Content Column - High Fixed Positioning (Netflix Style) */}
+      <div className="relative z-10 h-full flex flex-col justify-start pt-[15vh] md:pt-[18vh] px-4 md:px-16 max-w-7xl mx-auto w-full">
         <div className="space-y-6 animate-fade-in" style={{ animationDelay: '0.1s' }}>
+          {/* Badges */}
           <div className="flex items-center gap-3">
             <span className="bg-primary text-white text-[10px] font-black px-2 py-1 rounded uppercase tracking-widest shadow-lg">
               Exclusivité Codex
@@ -80,53 +78,57 @@ export default function ProfileHero({
             </span>
           </div>
 
-          <h1 className="text-5xl md:text-8xl font-black text-white leading-tight tracking-tighter drop-shadow-2xl uppercase italic">
+          {/* Large Cinematic Title */}
+          <h1 className="text-6xl md:text-9xl font-black text-white leading-[0.85] tracking-tighter drop-shadow-2xl uppercase italic">
             {profile.name}
           </h1>
 
+          {/* Tags / Attributes Pills */}
           <div className="flex flex-wrap gap-2 pt-2">
             {profile.attributes && profile.attributes.slice(0, 4).map((attr) => (
               <Badge 
                 key={attr} 
                 variant="outline" 
-                className="bg-black/40 text-white border-white/20 px-4 py-1.5 text-xs font-bold uppercase tracking-widest backdrop-blur-sm"
+                className="bg-black/40 text-white border-white/30 px-4 py-1.5 text-xs font-bold uppercase tracking-widest backdrop-blur-sm"
               >
                 {formatAttribute(attr)}
               </Badge>
             ))}
           </div>
 
-          <p className="text-base md:text-xl text-white/90 line-clamp-3 font-medium max-w-[550px] min-h-[4.5rem] md:min-h-[6rem] leading-relaxed drop-shadow-lg">
+          {/* Bio / Description */}
+          <p className="text-base md:text-lg text-white/90 line-clamp-3 font-medium max-w-[600px] leading-relaxed drop-shadow-lg">
             {profile.bio || "Explorez les détails fascinants de cette muse immortalisée dans votre collection privée."}
           </p>
 
-          <div className="flex items-center gap-4 pt-4 md:pt-8">
+          {/* Action Buttons */}
+          <div className="flex items-center gap-4 pt-4">
             <button 
-              className="animated-button flex items-center gap-3 px-8 py-4 text-base shadow-2xl"
+              className="animated-button flex items-center gap-3 px-8 py-3 text-sm shadow-2xl"
               onClick={() => {
                 playClickSound();
                 onMoreInfo(profile);
               }}
             >
-              <Eye className="h-6 w-6" />
+              <Eye className="h-5 w-5" />
               Consulter
             </button>
 
             <button 
-              className="animated-button secondary flex items-center gap-3 px-8 py-4 text-base shadow-2xl backdrop-blur-md"
+              className="animated-button secondary flex items-center gap-3 px-8 py-3 text-sm shadow-2xl backdrop-blur-md"
               onClick={() => {
                 playClickSound();
                 onTogglePotential(profile.id, profile.potential);
               }}
             >
-              {profile.potential ? <Check className="h-6 w-6 text-primary" /> : <Plus className="h-6 w-6" />}
+              {profile.potential ? <Check className="h-5 w-5 text-primary" /> : <Plus className="h-5 w-5" />}
               Ma Liste
             </button>
           </div>
         </div>
       </div>
 
-      {/* Custom Slider Navigation */}
+      {/* Slider Indicators */}
       {profiles.length > 1 && (
         <div className="absolute bottom-12 right-12 z-20 flex gap-3">
           {profiles.map((_, i) => (
