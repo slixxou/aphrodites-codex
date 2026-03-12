@@ -23,6 +23,18 @@ import {
 } from "@/firebase";
 import { collection, query, orderBy, doc, serverTimestamp } from "firebase/firestore";
 
+/**
+ * Shuffles an array randomly.
+ */
+function shuffleArray<T>(array: T[]): T[] {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
 export default function Home() {
   const auth = useAuth();
   const firestore = useFirestore();
@@ -95,7 +107,8 @@ export default function Home() {
     playClickSound();
   };
 
-  const filteredProfiles = React.useMemo(() => {
+  // Memoized shuffled profiles to avoid re-shuffling on every minor render
+  const allProfiles = React.useMemo(() => {
     let result = profiles || [];
     if (searchTerm) {
         const lowerSearch = searchTerm.toLowerCase();
@@ -104,11 +117,16 @@ export default function Home() {
             (profile.otherPseudos && profile.otherPseudos.toLowerCase().includes(lowerSearch))
         );
     }
-    return result;
+    return shuffleArray(result);
   }, [profiles, searchTerm]);
 
-  const potentialProfiles = React.useMemo(() => filteredProfiles.filter(p => p.potential), [filteredProfiles]);
-  const newProfiles = React.useMemo(() => [...filteredProfiles].slice(0, 10), [filteredProfiles]);
+  const potentialProfiles = React.useMemo(() => 
+    shuffleArray(allProfiles.filter(p => p.potential)), 
+  [allProfiles]);
+
+  const newProfiles = React.useMemo(() => 
+    [...allProfiles].slice(0, 15), 
+  [allProfiles]);
 
   return (
     <div className="flex flex-col min-h-screen bg-[#141414]">
@@ -127,7 +145,7 @@ export default function Home() {
       <main className="flex-1 space-y-[-50px] md:space-y-[-100px]">
         {/* Hero Section */}
         <ProfileHero 
-           profiles={potentialProfiles.length > 0 ? potentialProfiles : newProfiles.slice(0, 5)} 
+           profiles={potentialProfiles.length > 0 ? potentialProfiles.slice(0, 5) : newProfiles.slice(0, 5)} 
            onTogglePotential={handleTogglePotential}
            onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
         />
@@ -135,7 +153,7 @@ export default function Home() {
         {/* Rows Sections */}
         <div className="relative z-20 space-y-8 md:space-y-12 pb-24">
           <ProfileRow 
-            title="Ma Liste" 
+            title="Vos Muses de Haut Potentiel" 
             profiles={potentialProfiles} 
             onTogglePotential={handleTogglePotential}
             onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
@@ -143,7 +161,7 @@ export default function Home() {
           />
           
           <ProfileRow 
-            title="Nouveautés sur Aphrodite" 
+            title="Dernières Découvertes" 
             profiles={newProfiles} 
             onTogglePotential={handleTogglePotential}
             onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
@@ -151,8 +169,8 @@ export default function Home() {
           />
 
           <ProfileRow 
-            title="Toutes les Muses" 
-            profiles={filteredProfiles} 
+            title="Le Codex Aphrodite (Aléatoire)" 
+            profiles={allProfiles} 
             onTogglePotential={handleTogglePotential}
             onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
             onDelete={setProfileToDelete}
@@ -170,8 +188,8 @@ export default function Home() {
 
       {profileToDelete && (
         <div className="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center animate-in fade-in">
-            <div className="bg-muted p-8 rounded-lg max-w-sm w-full space-y-6">
-               <h3 className="text-xl font-bold">Confirmer la suppression</h3>
+            <div className="bg-muted p-8 rounded-lg max-w-sm w-full space-y-6 border border-white/10">
+               <h3 className="text-xl font-bold font-headline">Confirmer la suppression</h3>
                <p className="text-sm text-muted-foreground">Voulez-vous vraiment retirer {profileToDelete.name} du Codex ? Cette action est irréversible.</p>
                <div className="flex gap-4">
                   <Button variant="outline" className="flex-1" onClick={() => setProfileToDelete(null)}>Annuler</Button>
