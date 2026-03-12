@@ -38,6 +38,29 @@ export default function ProfileCard({
     toast({ title: "Copié !", description: "Nom de la muse copié." });
   };
 
+  const handleCopySocial = (e: React.MouseEvent, type: 'instagram' | 'simpcity') => {
+    e.stopPropagation();
+    let url = "";
+    if (type === 'instagram' && profile.instagram) {
+      url = profile.instagram.startsWith('http') 
+        ? profile.instagram 
+        : `https://instagram.com/${profile.instagram.replace('@', '')}`;
+    } else if (type === 'simpcity' && profile.simpcity) {
+      url = profile.simpcity.startsWith('http') 
+        ? profile.simpcity 
+        : `https://${profile.simpcity}`;
+    }
+
+    if (url) {
+      navigator.clipboard.writeText(url);
+      toast({ 
+        title: "Lien copié !", 
+        description: `Lien ${type === 'instagram' ? 'Instagram' : 'Simpcity'} prêt à être collé.` 
+      });
+      playClickSound();
+    }
+  };
+
   const handleStyleRadar = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (allProfiles.length < 2) return;
@@ -73,26 +96,22 @@ export default function ProfileCard({
                   <h3 className="text-white font-bold text-sm truncate">{profile.name}</h3>
                   <div className="flex gap-1">
                     {profile.instagram && (
-                      <a 
-                        href={profile.instagram.startsWith('http') ? profile.instagram : `https://instagram.com/${profile.instagram.replace('@', '')}`} 
-                        target="_blank" 
-                        rel="noreferrer" 
-                        onClick={e => e.stopPropagation()}
-                        title="Ouvrir discrètement"
+                      <button 
+                        onClick={e => handleCopySocial(e, 'instagram')}
+                        className="p-1 hover:bg-white/10 rounded-full transition-colors"
+                        title="Copier le lien Instagram"
                       >
                         <Instagram className="h-3 w-3 text-white/40 hover:text-white" />
-                      </a>
+                      </button>
                     )}
                     {profile.simpcity && (
-                      <a 
-                        href={profile.simpcity.startsWith('http') ? profile.simpcity : `https://${profile.simpcity}`} 
-                        target="_blank" 
-                        rel="noreferrer" 
-                        onClick={e => e.stopPropagation()}
-                        title="Ouvrir discrètement"
+                      <button 
+                        onClick={e => handleCopySocial(e, 'simpcity')}
+                        className="p-1 hover:bg-white/10 rounded-full transition-colors"
+                        title="Copier le lien Simpcity"
                       >
                         <Link2 className="h-3 w-3 text-white/40 hover:text-white" />
-                      </a>
+                      </button>
                     )}
                   </div>
                 </div>
