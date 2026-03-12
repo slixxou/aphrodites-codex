@@ -60,36 +60,41 @@ export default function ProfileHero({
           priority
         />
         
-        {/* Cinematic Overlays */}
+        {/* Cinematic Overlays - Vertical for bottom transition and Horizontal for text protection */}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-90" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/20 to-transparent" />
       </div>
 
-      {/* Content Column - High Fixed Positioning (Netflix Style) */}
-      <div className="relative z-10 h-full flex flex-col justify-start pt-[15vh] md:pt-[18vh] px-4 md:px-16 max-w-7xl mx-auto w-full">
+      {/* Content Column - Higher Fixed Positioning (Matching Netflix One Piece UI) */}
+      <div className="relative z-10 h-full flex flex-col justify-start pt-[10vh] md:pt-[12vh] px-4 md:px-16 max-w-7xl mx-auto w-full">
         <div className="space-y-6 animate-fade-in" style={{ animationDelay: '0.1s' }}>
-          {/* Badges */}
+          {/* Top Badge (Netflix Logo replacement) */}
           <div className="flex items-center gap-3">
-            <span className="bg-primary text-white text-[10px] font-black px-2 py-1 rounded uppercase tracking-widest shadow-lg">
-              Exclusivité Codex
-            </span>
-            <span className="text-white/80 text-sm font-bold tracking-wide drop-shadow-md">
-              En Vedette
-            </span>
+             <span className="bg-primary text-white text-[10px] font-black px-2 py-1 rounded-sm uppercase tracking-widest shadow-xl">
+               Exclusivité Codex
+             </span>
           </div>
 
-          {/* Large Cinematic Title */}
-          <h1 className="text-6xl md:text-9xl font-black text-white leading-[0.85] tracking-tighter drop-shadow-2xl uppercase italic">
+          {/* Large Cinematic Title (Logo style) */}
+          <h1 className="text-6xl md:text-9xl font-black text-white leading-[0.85] tracking-tighter drop-shadow-2xl uppercase italic max-w-4xl">
             {profile.name}
           </h1>
 
+          {/* Trending Badge (Matching Top 10 series label) */}
+          <div className="flex items-center gap-2">
+            <div className="bg-primary/90 text-white font-bold text-[10px] p-1 rounded-sm shadow-sm">TOP 10</div>
+            <span className="text-white text-sm font-bold tracking-wide drop-shadow-md">
+              N° 1 des muses aujourd&apos;hui
+            </span>
+          </div>
+
           {/* Tags / Attributes Pills */}
-          <div className="flex flex-wrap gap-2 pt-2">
+          <div className="flex flex-wrap gap-2 pt-1">
             {profile.attributes && profile.attributes.slice(0, 4).map((attr) => (
               <Badge 
                 key={attr} 
                 variant="outline" 
-                className="bg-black/40 text-white border-white/30 px-4 py-1.5 text-xs font-bold uppercase tracking-widest backdrop-blur-sm"
+                className="bg-black/30 text-white/90 border-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest backdrop-blur-sm"
               >
                 {formatAttribute(attr)}
               </Badge>
@@ -97,31 +102,31 @@ export default function ProfileHero({
           </div>
 
           {/* Bio / Description */}
-          <p className="text-base md:text-lg text-white/90 line-clamp-3 font-medium max-w-[600px] leading-relaxed drop-shadow-lg">
+          <p className="text-base md:text-lg text-white/95 line-clamp-3 font-medium max-w-[600px] leading-relaxed drop-shadow-lg">
             {profile.bio || "Explorez les détails fascinants de cette muse immortalisée dans votre collection privée."}
           </p>
 
-          {/* Action Buttons */}
+          {/* Action Buttons - Matching Netflix (Play button is white, Info is grey) */}
           <div className="flex items-center gap-4 pt-4">
             <button 
-              className="animated-button flex items-center gap-3 px-8 py-3 text-sm shadow-2xl"
+              className="bg-white text-black hover:bg-white/90 font-bold px-8 py-3 rounded flex items-center gap-3 transition-transform hover:scale-105 shadow-2xl"
               onClick={() => {
                 playClickSound();
                 onMoreInfo(profile);
               }}
             >
-              <Eye className="h-5 w-5" />
+              <Eye className="h-6 w-6 fill-black" />
               Consulter
             </button>
 
             <button 
-              className="animated-button secondary flex items-center gap-3 px-8 py-3 text-sm shadow-2xl backdrop-blur-md"
+              className="bg-white/30 text-white hover:bg-white/40 backdrop-blur-md font-bold px-8 py-3 rounded flex items-center gap-3 transition-transform hover:scale-105 shadow-2xl"
               onClick={() => {
                 playClickSound();
                 onTogglePotential(profile.id, profile.potential);
               }}
             >
-              {profile.potential ? <Check className="h-5 w-5 text-primary" /> : <Plus className="h-5 w-5" />}
+              {profile.potential ? <Check className="h-6 w-6 text-primary" /> : <Plus className="h-6 w-6" />}
               Ma Liste
             </button>
           </div>
@@ -130,7 +135,7 @@ export default function ProfileHero({
 
       {/* Slider Indicators */}
       {profiles.length > 1 && (
-        <div className="absolute bottom-12 right-12 z-20 flex gap-3">
+        <div className="absolute bottom-16 right-12 z-20 flex gap-3">
           {profiles.map((_, i) => (
             <button
               key={i}
