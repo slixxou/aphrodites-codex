@@ -74,8 +74,8 @@ export default function ProfileHero({
              </span>
           </div>
 
-          {/* Title - Optimized size */}
-          <h1 className="text-5xl md:text-7xl font-black text-white leading-[0.9] tracking-tighter drop-shadow-2xl uppercase italic">
+          {/* Title - Optimized size and limited to one line */}
+          <h1 className="text-5xl md:text-7xl font-black text-white leading-[0.9] tracking-tighter drop-shadow-2xl uppercase italic truncate w-full">
             {profile.name}
           </h1>
 
