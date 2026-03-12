@@ -20,6 +20,11 @@
           "description": "URL or path to the profile picture.",
           "format": "uri"
         },
+        "bannerImageUrl": {
+          "type": "string",
+          "description": "Optional panoramic banner image for the hero section.",
+          "format": "uri"
+        },
         "attributes": {
           "type": "array",
           "description": "List of attributes associated with the profile.",

@@ -19,6 +19,7 @@ export const ProfileSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   otherPseudos: z.string().optional(),
   imageUrl: z.string().url({ message: "A valid image is required." }),
+  bannerImageUrl: z.string().url().optional().or(z.literal("")),
   attributes: z.array(z.enum(ALL_ATTRIBUTES)).optional(),
   bio: z.string().optional(),
   countryCode: z.string().optional(),
@@ -31,6 +32,7 @@ export type Profile = {
   name: string;
   otherPseudos?: string;
   imageUrl: string;
+  bannerImageUrl?: string;
   attributes: Attribute[];
   imageHint?: string;
   potential: boolean;

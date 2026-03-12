@@ -37,15 +37,21 @@ export default function ProfileHero({
 
   const profile = profiles[currentIndex];
 
+  // Logic to choose the best image for the banner: use bannerImageUrl if available, otherwise fallback to imageUrl
+  const heroImage = profile.bannerImageUrl || profile.imageUrl;
+
   return (
     <div className="relative w-full h-[70vh] md:h-[85vh] lg:h-[95vh] overflow-hidden">
       {/* Background Image with Netflix Gradient */}
       <div key={profile.id} className="absolute inset-0 z-0 animate-in fade-in duration-1000">
         <Image
-          src={profile.imageUrl}
+          src={heroImage}
           alt={profile.name}
           fill
-          className="object-cover"
+          className={cn(
+            "object-cover transition-opacity duration-1000",
+            !profile.bannerImageUrl && "blur-sm scale-110 opacity-70" // Add a light blur if it's the portrait image in a landscape container
+          )}
           priority
           sizes="100vw"
         />
