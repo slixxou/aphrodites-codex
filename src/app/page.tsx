@@ -2,21 +2,14 @@
 "use client";
 
 import * as React from "react";
-import { Filter, Plus, Star, StarOff } from "lucide-react";
-import type { Profile, Attribute, ProfileFormValues } from "@/lib/types";
+import { Plus } from "lucide-react";
+import type { Profile, ProfileFormValues } from "@/lib/types";
 import Header from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
-import ProfileGallery from "@/components/profile/profile-gallery";
-import FilterControls from "@/components/profile/filter-controls";
+import ProfileHero from "@/components/profile/profile-hero";
+import ProfileRow from "@/components/profile/profile-row";
 import ProfileFormDialog from "@/components/profile/add-profile-dialog";
 import { useSound } from "@/hooks/use-sound";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import {
   useUser,
   useAuth,
@@ -29,7 +22,6 @@ import {
   deleteDocumentNonBlocking
 } from "@/firebase";
 import { collection, query, orderBy, doc, serverTimestamp } from "firebase/firestore";
-import { cn } from "@/lib/utils";
 
 export default function Home() {
   const auth = useAuth();
@@ -39,11 +31,7 @@ export default function Home() {
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
   const [profileToEdit, setProfileToEdit] = React.useState<Profile | null>(null);
   const [profileToDelete, setProfileToDelete] = React.useState<Profile | null>(null);
-
-  const [isFilterSheetOpen, setIsFilterSheetOpen] = React.useState(false);
-  const [activeFilters, setActiveFilters] = React.useState<Set<Attribute>>(new Set());
   const [searchTerm, setSearchTerm] = React.useState("");
-  const [showOnlyPotential, setShowOnlyPotential] = React.useState(false);
 
   const playClickSound = useSound();
 
@@ -67,7 +55,6 @@ export default function Home() {
 
   const handleAddProfile = (data: ProfileFormValues) => {
     if (!user || !profilesCollection) return;
-    
     const newProfile = {
       ...data,
       userId: user.uid,
@@ -75,7 +62,6 @@ export default function Home() {
       position: (profiles?.length || 0) + 1,
       createdAt: serverTimestamp(),
     };
-    
     addDocumentNonBlocking(profilesCollection, newProfile);
     playClickSound();
   };
@@ -109,31 +95,8 @@ export default function Home() {
     playClickSound();
   };
 
-  const openEditDialog = (profile: Profile) => {
-    setProfileToEdit(profile);
-    setIsDialogOpen(true);
-    playClickSound();
-  };
-
-  const handleFilterChange = (attribute: Attribute, checked: boolean) => {
-    setActiveFilters((prevFilters) => {
-      const newFilters = new Set(prevFilters);
-      if (checked) {
-        newFilters.add(attribute);
-      } else {
-        newFilters.delete(attribute);
-      }
-      return newFilters;
-    });
-  };
-
   const filteredProfiles = React.useMemo(() => {
     let result = profiles || [];
-    
-    if (showOnlyPotential) {
-      result = result.filter(p => p.potential);
-    }
-
     if (searchTerm) {
         const lowerSearch = searchTerm.toLowerCase();
         result = result.filter(profile => 
@@ -141,86 +104,58 @@ export default function Home() {
             (profile.otherPseudos && profile.otherPseudos.toLowerCase().includes(lowerSearch))
         );
     }
-    
-    if (activeFilters.size > 0) {
-      result = result.filter((profile) => {
-        return Array.from(activeFilters).every((filter) =>
-          profile.attributes.includes(filter)
-        );
-      });
-    }
-
     return result;
-  }, [profiles, activeFilters, searchTerm, showOnlyPotential]);
+  }, [profiles, searchTerm]);
+
+  const potentialProfiles = React.useMemo(() => filteredProfiles.filter(p => p.potential), [filteredProfiles]);
+  const newProfiles = React.useMemo(() => [...filteredProfiles].slice(0, 10), [filteredProfiles]);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-[#141414]">
       <Header searchValue={searchTerm} onSearchChange={setSearchTerm}>
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            onClick={() => {
-              setShowOnlyPotential(!showOnlyPotential);
-              playClickSound();
-            }}
-            variant={showOnlyPotential ? "default" : "outline"}
-            size="lg"
-            className={cn("gap-2 transition-all", showOnlyPotential && "bg-yellow-500 hover:bg-yellow-600 text-white")}
-          >
-            {showOnlyPotential ? <Star className="h-5 w-5 fill-current" /> : <StarOff className="h-5 w-5" />}
-            <span className="font-headline hidden sm:inline">Potentials</span>
-          </Button>
-
-          <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
-            <SheetTrigger asChild>
-              <Button
-                onClick={() => playClickSound()}
-                variant="outline"
-                size="lg"
-                className="gap-2"
-              >
-                <Filter className="h-5 w-5" />
-                <span className="font-headline hidden sm:inline">Filter</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent>
-              <SheetHeader>
-                <SheetTitle className="font-headline text-2xl">
-                  Filter by Attribute
-                </SheetTitle>
-              </SheetHeader>
-              <FilterControls
-                activeFilters={activeFilters}
-                onFilterChange={handleFilterChange}
-              />
-            </SheetContent>
-          </Sheet>
-
-          <Button
-            onClick={openAddDialog}
-            className="rounded-full h-11 px-6 gap-2"
-          >
-            <Plus className="h-5 w-5" />
-            <span className="font-headline text-lg">Add Muse</span>
-          </Button>
-        </div>
+        <Button
+          onClick={openAddDialog}
+          variant="ghost"
+          className="text-white hover:bg-white/10"
+          size="sm"
+        >
+          <Plus className="h-5 w-5 mr-2" />
+          Ajouter
+        </Button>
       </Header>
 
-      <main className="flex-1 container mx-auto px-4 py-8 space-y-12">
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-headline text-3xl tracking-wide">
-              {showOnlyPotential ? "Featured Muses" : "The Codex"}
-            </h2>
-            <p className="text-muted-foreground italic font-body">
-              {filteredProfiles.length} muses found
-            </p>
-          </div>
-          <ProfileGallery
-            profiles={filteredProfiles}
-            isLoading={isUserLoading || isLoadingProfiles}
+      <main className="flex-1 space-y-[-50px] md:space-y-[-100px]">
+        {/* Hero Section */}
+        <ProfileHero 
+           profiles={potentialProfiles.length > 0 ? potentialProfiles : newProfiles.slice(0, 5)} 
+           onTogglePotential={handleTogglePotential}
+           onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+        />
+
+        {/* Rows Sections */}
+        <div className="relative z-20 space-y-8 md:space-y-12 pb-24">
+          <ProfileRow 
+            title="Ma Liste" 
+            profiles={potentialProfiles} 
             onTogglePotential={handleTogglePotential}
-            onEdit={openEditDialog}
-            onDelete={(profile) => setProfileToDelete(profile)}
+            onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+            onDelete={setProfileToDelete}
+          />
+          
+          <ProfileRow 
+            title="Nouveautés sur Aphrodite" 
+            profiles={newProfiles} 
+            onTogglePotential={handleTogglePotential}
+            onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+            onDelete={setProfileToDelete}
+          />
+
+          <ProfileRow 
+            title="Toutes les Muses" 
+            profiles={filteredProfiles} 
+            onTogglePotential={handleTogglePotential}
+            onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+            onDelete={setProfileToDelete}
           />
         </div>
       </main>
@@ -234,23 +169,14 @@ export default function Home() {
       />
 
       {profileToDelete && (
-        <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center animate-in fade-in-0">
-            <div className="delete-card">
-            <div className="delete-card-content">
-                <p className="delete-card-heading">Delete Profile?</p>
-                <p className="delete-card-description">This action cannot be undone. This will permanently delete the profile for {profileToDelete?.name}.</p>
-            </div>
-            <div className="delete-card-button-wrapper">
-                <button className="delete-card-button secondary" onClick={() => setProfileToDelete(null)}>Cancel</button>
-                <button className="delete-card-button primary" onClick={handleDeleteProfile}>Delete</button>
-            </div>
-            <button className="delete-exit-button" onClick={() => setProfileToDelete(null)}>
-                <svg height="20px" viewBox="0 0 384 512">
-                <path
-                    d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"
-                ></path>
-                </svg>
-            </button>
+        <div className="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center animate-in fade-in">
+            <div className="bg-muted p-8 rounded-lg max-w-sm w-full space-y-6">
+               <h3 className="text-xl font-bold">Confirmer la suppression</h3>
+               <p className="text-sm text-muted-foreground">Voulez-vous vraiment retirer {profileToDelete.name} du Codex ? Cette action est irréversible.</p>
+               <div className="flex gap-4">
+                  <Button variant="outline" className="flex-1" onClick={() => setProfileToDelete(null)}>Annuler</Button>
+                  <Button variant="destructive" className="flex-1" onClick={handleDeleteProfile}>Supprimer</Button>
+               </div>
             </div>
         </div>
       )}

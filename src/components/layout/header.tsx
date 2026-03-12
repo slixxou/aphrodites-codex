@@ -1,5 +1,9 @@
+
+'use client';
+
 import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
+import { Search, Bell, User } from "lucide-react";
+import { useState, useEffect } from "react";
 
 export default function Header({
   children,
@@ -7,52 +11,65 @@ export default function Header({
   searchValue,
   onSearchChange,
 }: {
-  children?: ReactNode;
+  children?: React.ReactNode;
   className?: string;
   searchValue: string;
   onSearchChange: (value: string) => void;
 }) {
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 0);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60",
+        "fixed top-0 z-[100] w-full transition-colors duration-500 h-16 md:h-20",
+        isScrolled ? "bg-[#141414]" : "bg-gradient-to-b from-black/80 to-transparent",
         className
       )}
     >
-      <div className="container flex h-16 max-w-screen-2xl items-center justify-between">
-        <div className="mr-4 flex items-center gap-4">
-          <a href="/" className="mr-6 flex items-center space-x-2">
-            <span className="font-bold sm:inline-block font-headline text-2xl tracking-wide">
-              Aphrodite's Codex
+      <div className="container h-full flex items-center justify-between px-4 md:px-12">
+        <div className="flex items-center gap-4 md:gap-12">
+          <a href="/" className="flex items-center">
+            <span className="text-primary font-bold text-xl md:text-3xl font-headline tracking-tighter uppercase">
+              Aphrodite
             </span>
           </a>
-            <div
-                className="p-3 overflow-hidden w-[45px] h-[45px] hover:w-[270px] bg-primary shadow-[2px_2px_20px_rgba(0,0,0,0.08)] rounded-full flex group items-center hover:duration-300 duration-300"
-                >
-                <div className="flex items-center justify-center fill-primary-foreground">
-                    <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    id="Isolation_Mode"
-                    data-name="Isolation Mode"
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    >
-                    <path
-                        d="M18.9,16.776A10.539,10.539,0,1,0,16.776,18.9l5.1,5.1L24,21.88ZM10.5,18A7.5,7.5,0,1,1,18,10.5,7.507,7.507,0,0,1,10.5,18Z"
-                    ></path>
-                    </svg>
-                </div>
-                <input
-                    type="text"
-                    placeholder="Search..."
-                    className="outline-none text-lg bg-transparent w-full text-primary-foreground font-normal px-4 placeholder:text-primary-foreground/50"
-                    value={searchValue}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                />
-            </div>
+          
+          <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-white/90">
+            <a href="#" className="hover:text-white transition-colors">Accueil</a>
+            <a href="#" className="hover:text-white transition-colors">Nouveautés</a>
+            <a href="#" className="hover:text-white transition-colors">Ma Liste</a>
+            <a href="#" className="hover:text-white transition-colors">Parcourir par pays</a>
+          </nav>
         </div>
-        <div className="flex items-center justify-end">{children}</div>
+
+        <div className="flex items-center gap-3 md:gap-6">
+          <div className="relative flex items-center group">
+            <Search className="h-5 w-5 text-white cursor-pointer group-hover:text-white/70 transition-colors" />
+            <input
+              type="text"
+              placeholder="Titres, pseudos..."
+              className="bg-black/40 border border-white/20 text-white text-xs md:text-sm pl-8 pr-3 py-1.5 focus:outline-none focus:border-white w-0 group-hover:w-40 md:group-hover:w-64 transition-all duration-300 opacity-0 group-hover:opacity-100 absolute right-0 rounded"
+              value={searchValue}
+              onChange={(e) => onSearchChange(e.target.value)}
+            />
+          </div>
+          
+          <div className="hidden sm:flex items-center gap-4">
+            <Bell className="h-5 w-5 text-white cursor-pointer" />
+            {children}
+            <div className="h-8 w-8 rounded bg-primary flex items-center justify-center text-xs font-bold">
+              <User className="h-5 w-5" />
+            </div>
+          </div>
+        </div>
       </div>
     </header>
   );
