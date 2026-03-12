@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { Eye, Plus, Check, Edit2, Trash2, Radar, Loader2 } from "lucide-react";
+import { Eye, Plus, Check, Edit2, Trash2, Radar, Loader2, Copy, Instagram, Twitter } from "lucide-react";
 import type { Profile } from "@/lib/types";
 import { formatAttribute } from "@/lib/types";
 import { useSound } from "@/hooks/use-sound";
@@ -10,6 +10,7 @@ import { getCountryByCode } from "@/lib/countries";
 import * as React from "react";
 import { findSimilarMuses } from "@/ai/flows/style-radar-flow";
 import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 type ProfileCardProps = {
   profile: Profile;
@@ -30,30 +31,23 @@ export default function ProfileCard({
   const country = profile.countryCode ? getCountryByCode(profile.countryCode) : null;
   const [isRadaring, setIsRadaring] = React.useState(false);
 
+  const handleCopyInfo = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const info = `${profile.name} ${profile.otherPseudos ? `(${profile.otherPseudos})` : ''}\nAttributes: ${profile.attributes.map(formatAttribute).join(', ')}`;
+    navigator.clipboard.writeText(info);
+    toast({ title: "Copié !", description: "Informations de la muse copiées." });
+  };
+
   const handleStyleRadar = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (allProfiles.length < 2) return;
     setIsRadaring(true);
     try {
       const result = await findSimilarMuses({
-        targetMuse: {
-          id: profile.id,
-          name: profile.name,
-          bio: profile.bio || '',
-          attributes: profile.attributes,
-        },
-        allMuses: allProfiles.map(p => ({
-          id: p.id,
-          name: p.name,
-          bio: p.bio || '',
-          attributes: p.attributes,
-        }))
+        targetMuse: { id: profile.id, name: profile.name, bio: profile.bio || '', attributes: profile.attributes },
+        allMuses: allProfiles.map(p => ({ id: p.id, name: p.name, bio: p.bio || '', attributes: p.attributes }))
       });
-      
-      toast({
-        title: `Radar de Style : ${result.aestheticMatch}`,
-        description: `Muses liées trouvées.`,
-      });
+      toast({ title: `Radar de Style : ${result.aestheticMatch}`, description: `Muses liées trouvées.` });
     } catch (error) {
       console.error(error);
     } finally {
@@ -64,67 +58,27 @@ export default function ProfileCard({
   return (
     <div className="relative group cursor-pointer netflix-card">
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-lg">
-        <Image
-          src={profile.imageUrl}
-          alt={profile.name}
-          fill
-          className="object-cover"
-          sizes="(max-width: 640px) 160px, (max-width: 1024px) 260px, 300px"
-        />
-        
-        {/* Overlay on Hover */}
+        <Image src={profile.imageUrl} alt={profile.name} fill className="object-cover" sizes="(max-width: 640px) 160px, (max-width: 1024px) 260px, 300px" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="absolute inset-0 p-4 flex flex-col justify-end">
              <div className="flex flex-wrap gap-2 mb-4">
-                <button 
-                   className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-white/80 transition-all scale-90 group-hover:scale-100"
-                   onClick={(e) => { e.stopPropagation(); playClickSound(); onEdit(profile); }}
-                   title="Voir détails"
-                >
-                  <Eye className="h-4 w-4" />
-                </button>
-                <button 
-                   className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100"
-                   onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }}
-                   title="Ma Liste"
-                >
-                  {profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}
-                </button>
-                <button 
-                   className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100"
-                   onClick={handleStyleRadar}
-                   disabled={isRadaring}
-                   title="Radar de Style"
-                >
-                  {isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
-                </button>
-                <button 
-                   className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100"
-                   onClick={(e) => { e.stopPropagation(); onEdit(profile); }}
-                   title="Editer"
-                >
-                  <Edit2 className="h-4 w-4" />
-                </button>
-                <button 
-                   className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:bg-destructive transition-all scale-90 group-hover:scale-100"
-                   onClick={(e) => { e.stopPropagation(); onDelete(profile); }}
-                   title="Supprimer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <button className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-white/80 transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onEdit(profile); }} title="Voir détails"><Eye className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }} title="Ma Liste">{profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}</button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleStyleRadar} disabled={isRadaring} title="Radar de Style">{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}</button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleCopyInfo} title="Copier les infos"><Copy className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:bg-destructive transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); onDelete(profile); }} title="Supprimer"><Trash2 className="h-4 w-4" /></button>
              </div>
-
              <div className="space-y-1">
-                <h3 className="text-white font-bold text-sm truncate">{profile.name}</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-white font-bold text-sm truncate">{profile.name}</h3>
+                  <div className="flex gap-1">
+                    {profile.instagram && <a href={profile.instagram} target="_blank" onClick={e => e.stopPropagation()}><Instagram className="h-3 w-3 text-white/40 hover:text-white" /></a>}
+                    {profile.twitter && <a href={profile.twitter} target="_blank" onClick={e => e.stopPropagation()}><Twitter className="h-3 w-3 text-white/40 hover:text-white" /></a>}
+                  </div>
+                </div>
                 <div className="flex flex-wrap gap-2 items-center">
-                   {profile.attributes.slice(0, 1).map(attr => (
-                      <span key={attr} className="text-[9px] text-primary font-bold uppercase tracking-wider">
-                         {formatAttribute(attr)}
-                      </span>
-                   ))}
-                   {country && (
-                      <span className="text-[9px] text-white/60 uppercase">{country.name}</span>
-                   )}
+                   {profile.attributes.slice(0, 1).map(attr => (<span key={attr} className="text-[9px] text-primary font-bold uppercase tracking-wider">{formatAttribute(attr)}</span>))}
+                   {country && (<span className="text-[9px] text-white/60 uppercase">{country.name}</span>)}
                 </div>
              </div>
           </div>

@@ -23,6 +23,9 @@ export const ProfileSchema = z.object({
   attributes: z.array(z.enum(ALL_ATTRIBUTES)).optional(),
   bio: z.string().optional(),
   countryCode: z.string().optional(),
+  instagram: z.string().optional(),
+  twitter: z.string().optional(),
+  privateNotes: z.string().optional(),
 });
 
 export type ProfileFormValues = z.infer<typeof ProfileSchema>;
@@ -40,6 +43,10 @@ export type Profile = {
   countryCode?: string;
   position: number;
   userId: string;
+  instagram?: string;
+  twitter?: string;
+  privateNotes?: string;
+  createdAt?: any;
 };
 
 export function formatAttribute(attribute: string) {

@@ -7,92 +7,28 @@
       "type": "object",
       "description": "Represents a woman's profile with associated attributes and image.",
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "The primary name of the woman."
-        },
-        "otherPseudos": {
-          "type": "string",
-          "description": "Other associated names or pseudonyms."
-        },
-        "imageUrl": {
-          "type": "string",
-          "description": "URL or path to the profile picture.",
-          "format": "uri"
-        },
-        "bannerImageUrl": {
-          "type": "string",
-          "description": "Optional panoramic banner image for the hero section.",
-          "format": "uri"
-        },
-        "attributes": {
-          "type": "array",
-          "description": "List of attributes associated with the profile.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "position": {
-          "type": "number",
-          "description": "The profile's position in the gallery, used for drag-and-drop reordering."
-        },
-        "bio": {
-          "type": "string",
-          "description": "A clear and concise biography of the woman."
-        },
-        "potential": {
-          "type": "boolean",
-          "description": "Indicates if the profile is marked as having high potential."
-        },
-        "userId": {
-          "type": "string",
-          "description": "The ID of the user who owns this profile."
-        },
-        "countryCode": {
-          "type": "string",
-          "description": "The ISO 3166-1 alpha-2 country code for the profile's country."
-        }
+        "name": { "type": "string" },
+        "otherPseudos": { "type": "string" },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "bannerImageUrl": { "type": "string", "format": "uri" },
+        "attributes": { "type": "array", "items": { "type": "string" } },
+        "position": { "type": "number" },
+        "bio": { "type": "string" },
+        "potential": { "type": "boolean" },
+        "userId": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "instagram": { "type": "string" },
+        "twitter": { "type": "string" },
+        "privateNotes": { "type": "string" }
       },
-      "required": [
-        "name",
-        "imageUrl",
-        "attributes",
-        "position",
-        "bio",
-        "potential",
-        "userId"
-      ]
+      "required": ["name", "imageUrl", "attributes", "position", "bio", "potential", "userId"]
     }
   },
-  "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
-  },
+  "auth": { "providers": ["password", "anonymous"] },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}/profiles/{profileId}",
-        "definition": {
-          "entityName": "Profile",
-          "schema": {
-            "$ref": "#/backend/entities/Profile"
-          },
-          "description": "Stores profile data for each user.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "profileId",
-              "description": "The unique identifier of the profile."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "Firestore structure for profiles."
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": "#/backend/entities/Profile",
+      "description": "Stores profile data for each user."
+    }
   }
 }

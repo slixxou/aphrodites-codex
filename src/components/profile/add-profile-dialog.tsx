@@ -4,7 +4,7 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Palette } from "lucide-react";
+import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Palette, Instagram, Twitter, FileText, AlertTriangle, Layers } from "lucide-react";
 import Image from "next/image";
 import Cropper from "react-easy-crop";
 
@@ -48,6 +48,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { COUNTRIES, getCountryByCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 import MoodboardDisplay from "@/components/profile/moodboard-display";
+import { detectDuplicate } from "@/ai/flows/duplicate-detection-flow";
+import { useCollection, useMemoFirebase, useFirestore, useUser } from "@/firebase";
+import { collection, query } from "firebase/firestore";
 
 type ProfileFormDialogProps = {
   open: boolean;
@@ -64,10 +67,14 @@ export default function ProfileFormDialog({
   onUpdateProfile,
   profileToEdit,
 }: ProfileFormDialogProps) {
+  const firestore = useFirestore();
+  const { user } = useUser();
   const [pastedImage, setPastedImage] = React.useState<string | null>(null);
   const [pastedBannerImage, setPastedBannerImage] = React.useState<string | null>(null);
   const [isSuggesting, setIsSuggesting] = React.useState(false);
   const [isGeneratingBio, setIsGeneratingBio] = React.useState(false);
+  const [isCheckingDuplicate, setIsCheckingDuplicate] = React.useState(false);
+  const [duplicateAlert, setDuplicateAlert] = React.useState<string | null>(null);
   
   const [isCountryOpen, setIsCountryOpen] = React.useState(false);
   const [countrySearch, setCountrySearch] = React.useState("");
@@ -86,6 +93,13 @@ export default function ProfileFormDialog({
   const isEditMode = !!profileToEdit;
   const formId = "profile-form-full";
 
+  const profilesCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, "users", user.uid, "profiles");
+  }, [firestore, user]);
+
+  const { data: allMuses } = useCollection<Profile>(profilesCollection ? query(profilesCollection) : null);
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(ProfileSchema),
     defaultValues: {
@@ -96,6 +110,9 @@ export default function ProfileFormDialog({
       attributes: [],
       bio: "",
       countryCode: "",
+      instagram: "",
+      twitter: "",
+      privateNotes: "",
     },
   });
 
@@ -120,24 +137,52 @@ export default function ProfileFormDialog({
           attributes: profileToEdit.attributes,
           bio: profileToEdit.bio || "",
           countryCode: profileToEdit.countryCode || "",
+          instagram: profileToEdit.instagram || "",
+          twitter: profileToEdit.twitter || "",
+          privateNotes: profileToEdit.privateNotes || "",
         });
         setPastedImage(profileToEdit.imageUrl);
         setPastedBannerImage(profileToEdit.bannerImageUrl || null);
+        setDuplicateAlert(null);
       } else {
-        form.reset({ name: "", otherPseudos: "", imageUrl: "", bannerImageUrl: "", attributes: [], bio: "", countryCode: "" });
+        form.reset({ name: "", otherPseudos: "", imageUrl: "", bannerImageUrl: "", attributes: [], bio: "", countryCode: "", instagram: "", twitter: "", privateNotes: "" });
         setPastedImage(null);
         setPastedBannerImage(null);
+        setDuplicateAlert(null);
       }
     }
   }, [profileToEdit, form, open]);
 
-  const handleImageSelect = (file: File | null, target: 'portrait' | 'banner') => {
-    if (!file || !file.type.startsWith("image/")) {
+  const handleImageSelect = async (files: FileList | null, target: 'portrait' | 'banner') => {
+    if (!files || files.length === 0) return;
+
+    // Handle Batch Import if multiple files are selected for portrait
+    if (target === 'portrait' && files.length > 1) {
       toast({
-        variant: "destructive",
-        title: "Fichier invalide",
-        description: "Veuillez sélectionner une image.",
+        title: "Importation par lot",
+        description: `Importation de ${files.length} muses en cours...`,
       });
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const base64 = e.target?.result as string;
+          onAddProfile({
+            name: `Muse Importée ${new Date().getTime() + i}`,
+            imageUrl: base64,
+            attributes: [],
+            bio: "Profil importé par lot.",
+          });
+        };
+        reader.readAsDataURL(file);
+      }
+      return;
+    }
+
+    const file = files[0];
+    if (!file.type.startsWith("image/")) {
+      toast({ variant: "destructive", title: "Fichier invalide", description: "Veuillez sélectionner une image." });
       return;
     }
 
@@ -176,9 +221,7 @@ export default function ProfileFormDialog({
               const newAttributes = [...new Set([...currentAttributes, ...validSuggested])];
               form.setValue("attributes", newAttributes);
             })
-            .catch(err => {
-              console.error("AI Error:", err);
-            })
+            .catch(err => console.error("AI Error:", err))
             .finally(() => setIsSuggesting(false));
         } else {
           setPastedBannerImage(croppedImage);
@@ -191,19 +234,38 @@ export default function ProfileFormDialog({
     }
   };
 
-  const handleNameBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+  const handleNameBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
     const value = e.target.value;
+    if (!value) return;
+
+    // Check for duplicates via IA
+    if (allMuses && allMuses.length > 0 && !isEditMode) {
+      setIsCheckingDuplicate(true);
+      try {
+        const res = await detectDuplicate({
+          newName: value,
+          existingMuses: allMuses.map(p => ({ id: p.id, name: p.name }))
+        });
+        if (res.isPotentialDuplicate) {
+          setDuplicateAlert(`Attention: une muse nommée "${res.matchingId}" ou similaire existe déjà.`);
+        } else {
+          setDuplicateAlert(null);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsCheckingDuplicate(false);
+      }
+    }
+
     const parts = value.split(/[,/]/).map(p => p.trim()).filter(p => p !== "");
-    
     if (parts.length > 1) {
       form.setValue("name", parts[0]);
       const others = parts.slice(1).join(", ");
       const currentOthers = form.getValues("otherPseudos");
-      if (!currentOthers) {
-        form.setValue("otherPseudos", others);
-      }
+      if (!currentOthers) form.setValue("otherPseudos", others);
       handleGenerateBio(parts[0]);
-    } else if (value) {
+    } else {
       handleGenerateBio(value);
     }
   };
@@ -213,9 +275,7 @@ export default function ProfileFormDialog({
       setIsGeneratingBio(true);
       try {
         const result = await generateBio({ name });
-        if (result.bio) {
-          form.setValue("bio", result.bio);
-        }
+        if (result.bio) form.setValue("bio", result.bio);
       } catch (error: any) {
         console.error("IA Bio Error:", error);
       } finally {
@@ -256,6 +316,7 @@ export default function ProfileFormDialog({
           setPastedImage(null);
           setPastedBannerImage(null);
           setImageToCrop(null);
+          setDuplicateAlert(null);
         }
       }}
     >
@@ -322,6 +383,13 @@ export default function ProfileFormDialog({
               <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="p-8 md:p-16 max-w-7xl mx-auto space-y-16 pb-40">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
                   <div className="space-y-12">
+                    {duplicateAlert && (
+                      <div className="p-4 bg-primary/10 border border-primary/20 rounded-xl flex items-center gap-4 animate-fade-in">
+                        <AlertTriangle className="h-6 w-6 text-primary" />
+                        <span className="text-sm font-bold text-primary">{duplicateAlert}</span>
+                      </div>
+                    )}
+
                     <FormField
                       control={form.control}
                       name="name"
@@ -329,26 +397,48 @@ export default function ProfileFormDialog({
                         <FormItem>
                           <div className="input-group">
                             <input {...field} onBlur={handleNameBlur} type="text" className="input-style" placeholder=" " required />
-                            <label className="user-label font-bold uppercase text-[10px] tracking-widest">Nom Principal</label>
+                            <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
+                              Nom Principal
+                              {isCheckingDuplicate && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
+                            </label>
                           </div>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
 
-                    <FormField
-                      control={form.control}
-                      name="otherPseudos"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="input-group">
-                            <input {...field} type="text" className="input-style" placeholder=" " />
-                            <label className="user-label font-bold uppercase text-[10px] tracking-widest">Autres Pseudos (Optionnel)</label>
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                       <FormField
+                        control={form.control}
+                        name="instagram"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="input-group">
+                              <input {...field} type="text" className="input-style" placeholder=" " />
+                              <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
+                                <Instagram className="h-3 w-3" /> Instagram
+                              </label>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="twitter"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="input-group">
+                              <input {...field} type="text" className="input-style" placeholder=" " />
+                              <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
+                                <Twitter className="h-3 w-3" /> Twitter / X
+                              </label>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
 
                     <FormField
                       control={form.control}
@@ -358,63 +448,25 @@ export default function ProfileFormDialog({
                         return (
                           <FormItem className="relative" ref={countryRef}>
                             <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 block">Origine</FormLabel>
-                            
-                            <div 
-                              onClick={() => setIsCountryOpen(!isCountryOpen)}
-                              className={cn(
-                                "flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 cursor-pointer transition-all hover:border-primary",
-                                isCountryOpen && "border-primary ring-1 ring-primary/20",
-                                !field.value && "text-muted-foreground"
-                              )}
-                            >
+                            <div onClick={() => setIsCountryOpen(!isCountryOpen)} className={cn("flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 cursor-pointer transition-all hover:border-primary", isCountryOpen && "border-primary ring-1 ring-primary/20", !field.value && "text-muted-foreground")}>
                               <Globe className="h-5 w-5 text-white/40" />
-                              <span className="flex-1 text-sm font-semibold truncate">
-                                {selectedCountry ? `${selectedCountry.flag} ${selectedCountry.name}` : "Sélectionner une nation..."}
-                              </span>
+                              <span className="flex-1 text-sm font-semibold truncate">{selectedCountry ? `${selectedCountry.flag} ${selectedCountry.name}` : "Sélectionner une nation..."}</span>
                               <ChevronDown className={cn("h-4 w-4 opacity-50 transition-transform", isCountryOpen && "rotate-180")} />
                             </div>
-
                             {isCountryOpen && (
                               <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl overflow-hidden z-[10005] animate-fade-in">
                                 <div className="p-3 bg-white/5 border-b border-white/5 flex items-center gap-3">
                                   <Search className="h-4 w-4 text-white/40" />
-                                  <input 
-                                    className="bg-transparent border-none focus:ring-0 text-sm text-white w-full placeholder:text-white/20 outline-none"
-                                    placeholder="Chercher un pays..."
-                                    value={countrySearch}
-                                    onChange={(e) => setCountrySearch(e.target.value)}
-                                    onClick={(e) => e.stopPropagation()}
-                                    autoFocus
-                                  />
+                                  <input className="bg-transparent border-none focus:ring-0 text-sm text-white w-full placeholder:text-white/20 outline-none" placeholder="Chercher un pays..." value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} onClick={(e) => e.stopPropagation()} autoFocus />
                                 </div>
                                 <ScrollArea className="h-[250px]">
                                   <div className="p-2 space-y-1">
-                                    {filteredCountries.length > 0 ? (
-                                      filteredCountries.map((country) => (
-                                        <div
-                                          key={country.code}
-                                          onClick={() => {
-                                            field.onChange(country.code);
-                                            setIsCountryOpen(false);
-                                            setCountrySearch("");
-                                          }}
-                                          className={cn(
-                                            "flex items-center justify-between p-3 rounded-md cursor-pointer transition-all hover:bg-white/10",
-                                            field.value === country.code && "bg-primary/20"
-                                          )}
-                                        >
-                                          <div className="flex items-center gap-3">
-                                            <span className="text-xl">{country.flag}</span>
-                                            <span className="text-sm font-medium">{country.name}</span>
-                                          </div>
-                                          {field.value === country.code && <Check className="h-4 w-4 text-primary" />}
-                                        </div>
-                                      ))
-                                    ) : (
-                                      <div className="p-8 text-center text-white/40 text-sm italic">
-                                        Aucun territoire trouvé...
+                                    {filteredCountries.length > 0 ? filteredCountries.map((country) => (
+                                      <div key={country.code} onClick={() => { field.onChange(country.code); setIsCountryOpen(false); setCountrySearch(""); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer transition-all hover:bg-white/10", field.value === country.code && "bg-primary/20")}>
+                                        <div className="flex items-center gap-3"><span className="text-xl">{country.flag}</span><span className="text-sm font-medium">{country.name}</span></div>
+                                        {field.value === country.code && <Check className="h-4 w-4 text-primary" />}
                                       </div>
-                                    )}
+                                    )) : <div className="p-8 text-center text-white/40 text-sm italic">Aucun territoire trouvé...</div>}
                                   </div>
                                 </ScrollArea>
                               </div>
@@ -430,78 +482,61 @@ export default function ProfileFormDialog({
                       name="bio"
                       render={({ field }) => (
                         <FormItem>
+                          <FormLabel className="flex items-center gap-2 font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Biographie {isGeneratingBio && <Sparkles className="h-3 w-3 animate-pulse text-primary" />}</FormLabel>
+                          <FormControl><Textarea placeholder="L'essence d'une muse résumée..." className="min-h-[150px] text-lg leading-relaxed bg-white/5 border-white/5 focus:border-primary/50 transition-all" {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="privateNotes"
+                      render={({ field }) => (
+                        <FormItem>
                           <FormLabel className="flex items-center gap-2 font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">
-                            Biographie
-                            {isGeneratingBio && <Sparkles className="h-3 w-3 animate-pulse text-primary" />}
+                            <FileText className="h-3 w-3" /> Notes Privées (CRM)
                           </FormLabel>
                           <FormControl>
-                            <Textarea 
-                              placeholder="L'essence d'une muse résumée..." 
-                              className="min-h-[250px] text-lg leading-relaxed bg-white/5 border-white/5 focus:border-primary/50 transition-all" 
-                              {...field} 
-                            />
+                            <Textarea placeholder="Observations, contacts, notes de gestion..." className="min-h-[100px] text-sm bg-primary/5 border-primary/10 focus:border-primary/50 transition-all italic text-primary/80" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                     
-                    {isEditMode && profileToEdit && (
-                       <MoodboardDisplay profile={profileToEdit} />
-                    )}
+                    {isEditMode && profileToEdit && <MoodboardDisplay profile={profileToEdit} />}
                   </div>
 
                   <div className="space-y-12">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                        <FormItem>
-                          <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 block">Portrait Principal</FormLabel>
+                          <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 flex items-center justify-between">
+                            Portrait Principal
+                            <span className="flex items-center gap-1 text-[8px] opacity-40 italic"><Layers className="h-2 w-2" /> Multi-selection OK</span>
+                          </FormLabel>
                           <FormControl>
-                            <div
-                              className="relative aspect-[2/3] w-full max-w-[300px] mx-auto rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5 shadow-2xl"
-                              onClick={() => portraitInputRef.current?.click()}
-                            >
+                            <div className="relative aspect-[2/3] w-full max-w-[300px] mx-auto rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5 shadow-2xl" onClick={() => portraitInputRef.current?.click()}>
                               {pastedImage ? (
-                                <>
-                                  <Image src={pastedImage} alt="Portrait" fill className="object-cover" />
-                                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all backdrop-blur-[2px]">
-                                    <Camera className="text-white h-10 w-10" />
-                                  </div>
-                                </>
+                                <><Image src={pastedImage} alt="Portrait" fill className="object-cover" /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all backdrop-blur-[2px]"><Camera className="text-white h-10 w-10" /></div></>
                               ) : (
-                                <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center">
-                                  <Camera className="h-14 w-14" />
-                                  <p className="text-xs font-bold uppercase tracking-tighter">Photo Obligatoire</p>
-                                </div>
+                                <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Camera className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Photo Obligatoire</p></div>
                               )}
-                              <input ref={portraitInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageSelect(e.target.files?.[0] || null, 'portrait')} />
+                              <input ref={portraitInputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleImageSelect(e.target.files, 'portrait')} />
                             </div>
                           </FormControl>
                         </FormItem>
 
                         <FormItem>
-                          <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 flex items-center gap-2">
-                            Bannière Hero
-                            <span className="bg-primary/20 text-primary text-[8px] px-1.5 py-0.5 rounded font-black">PRO</span>
-                          </FormLabel>
+                          <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 flex items-center gap-2">Bannière Hero <span className="bg-primary/20 text-primary text-[8px] px-1.5 py-0.5 rounded font-black">PRO</span></FormLabel>
                           <FormControl>
-                            <div
-                              className="relative aspect-[16/9] w-full rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5 shadow-2xl"
-                              onClick={() => bannerInputRef.current?.click()}
-                            >
+                            <div className="relative aspect-[16/9] w-full rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5 shadow-2xl" onClick={() => bannerInputRef.current?.click()}>
                               {pastedBannerImage ? (
-                                <>
-                                  <Image src={pastedBannerImage} alt="Banner" fill className="object-cover" />
-                                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all backdrop-blur-[2px]">
-                                    <Layout className="text-white h-10 w-10" />
-                                  </div>
-                                </>
+                                <><Image src={pastedBannerImage} alt="Banner" fill className="object-cover" /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all backdrop-blur-[2px]"><Layout className="text-white h-10 w-10" /></div></>
                               ) : (
-                                <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center">
-                                  <Layout className="h-14 w-14" />
-                                  <p className="text-xs font-bold uppercase tracking-tighter">Paysage 16:9 (Optionnel)</p>
-                                </div>
+                                <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Layout className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Paysage 16:9 (Optionnel)</p></div>
                               )}
-                              <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageSelect(e.target.files?.[0] || null, 'banner')} />
+                              <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageSelect(e.target.files, 'banner')} />
                             </div>
                           </FormControl>
                         </FormItem>
@@ -509,45 +544,20 @@ export default function ProfileFormDialog({
 
                     <div className="space-y-6">
                       <FormLabel className="text-3xl font-black uppercase tracking-tighter block mb-4">Attributs Divins</FormLabel>
-                      {isSuggesting && (
-                        <div className="flex items-center gap-3 text-primary animate-pulse font-bold mb-4 py-2 bg-primary/5 rounded px-4">
-                          <Loader2 className="h-5 w-5 animate-spin"/> 
-                          Analyse visuelle en cours...
-                        </div>
-                      )}
+                      {isSuggesting && <div className="flex items-center gap-3 text-primary animate-pulse font-bold mb-4 py-2 bg-primary/5 rounded px-4"><Loader2 className="h-5 w-5 animate-spin"/> Analyse visuelle en cours...</div>}
                       <Accordion type="multiple" className="w-full space-y-4" defaultValue={Object.keys(ATTRIBUTE_CATEGORIES)}>
                         {Object.entries(ATTRIBUTE_CATEGORIES).map(([category, attributes]) => (
                           <AccordionItem value={category} key={category} className="border-none bg-white/5 rounded-lg px-8 py-2 overflow-hidden hover:bg-white/10 transition-colors">
-                            <AccordionTrigger className="hover:no-underline font-bold uppercase text-[12px] tracking-widest py-4">
-                              {formatAttribute(category)}
-                            </AccordionTrigger>
+                            <AccordionTrigger className="hover:no-underline font-bold uppercase text-[12px] tracking-widest py-4">{formatAttribute(category)}</AccordionTrigger>
                             <AccordionContent>
                               <div className="grid grid-cols-2 md:grid-cols-3 gap-6 pt-4 pb-8">
                                 {(attributes as readonly Attribute[]).map((attribute) => (
-                                  <FormField
-                                    key={attribute}
-                                    control={form.control}
-                                    name="attributes"
-                                    render={({ field }) => (
-                                      <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                                        <FormControl>
-                                          <Checkbox
-                                            checked={field.value?.includes(attribute)}
-                                            onCheckedChange={(checked) => {
-                                              const current = field.value || [];
-                                              return checked
-                                                ? field.onChange([...current, attribute])
-                                                : field.onChange(current.filter((v) => v !== attribute));
-                                            }}
-                                            className="h-5 w-5 border-white/20"
-                                          />
-                                        </FormControl>
-                                        <FormLabel className="font-semibold text-sm cursor-pointer hover:text-primary transition-colors">
-                                          {formatAttribute(attribute)}
-                                        </FormLabel>
-                                      </FormItem>
-                                    )}
-                                  />
+                                  <FormField key={attribute} control={form.control} name="attributes" render={({ field }) => (
+                                    <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                                      <FormControl><Checkbox checked={field.value?.includes(attribute)} onCheckedChange={(checked) => { const current = field.value || []; return checked ? field.onChange([...current, attribute]) : field.onChange(current.filter((v) => v !== attribute)); }} className="h-5 w-5 border-white/20" /></FormControl>
+                                      <FormLabel className="font-semibold text-sm cursor-pointer hover:text-primary transition-colors">{formatAttribute(attribute)}</FormLabel>
+                                    </FormItem>
+                                  )} />
                                 ))}
                               </div>
                             </AccordionContent>
@@ -564,19 +574,9 @@ export default function ProfileFormDialog({
 
         <DialogFooter className="p-8 border-t bg-background/95 backdrop-blur-xl flex-shrink-0 z-50 sticky bottom-0">
           <div className="max-w-7xl mx-auto w-full flex justify-end">
-            <button
-              type="submit"
-              form={formId}
-              disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio}
-              className="animated-button shadow-2xl"
-            >
-              {(form.formState.isSubmitting || isGeneratingBio) && (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              )}
-              <span className="uppercase tracking-widest text-sm flex items-center gap-4">
-                {isEditMode ? "Mettre à jour le Codex" : "Enregistrer la Muse"}
-                <ArrowRight className="h-5 w-5" />
-              </span>
+            <button type="submit" form={formId} disabled={form.formState.isSubmitting || isSuggesting || isGeneratingBio} className="animated-button shadow-2xl">
+              {(form.formState.isSubmitting || isGeneratingBio) && <Loader2 className="h-5 w-5 animate-spin" />}
+              <span className="uppercase tracking-widest text-sm flex items-center gap-4">{isEditMode ? "Mettre à jour" : "Enregistrer la Muse"}<ArrowRight className="h-5 w-5" /></span>
             </button>
           </div>
         </DialogFooter>
@@ -592,25 +592,11 @@ async function getCroppedImg(imageSrc: string, pixelCrop: any): Promise<string |
     img.onload = () => resolve(img);
     img.onerror = reject;
   });
-
   const canvas = document.createElement('canvas');
   canvas.width = pixelCrop.width;
   canvas.height = pixelCrop.height;
   const ctx = canvas.getContext('2d');
-
   if (!ctx) return null;
-
-  ctx.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    pixelCrop.width,
-    pixelCrop.height
-  );
-
+  ctx.drawImage(image, pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height, 0, 0, pixelCrop.width, pixelCrop.height);
   return canvas.toDataURL('image/jpeg', 0.9);
 }
