@@ -3,9 +3,8 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { Eye, Info, Plus, Check } from "lucide-react";
+import { Eye, Plus, Check } from "lucide-react";
 import type { Profile } from "@/lib/types";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatAttribute } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -25,6 +24,11 @@ export default function ProfileHero({
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const playClickSound = useSound();
 
+  // Reset index if profiles list changes to avoid out-of-bounds errors
+  React.useEffect(() => {
+    setCurrentIndex(0);
+  }, [profiles.length]);
+
   React.useEffect(() => {
     if (profiles.length <= 1) return;
     const timer = setInterval(() => {
@@ -36,6 +40,13 @@ export default function ProfileHero({
   if (profiles.length === 0) return null;
 
   const profile = profiles[currentIndex];
+
+  // Extra safety check to prevent "cannot read property of undefined"
+  if (!profile) {
+    if (currentIndex !== 0) setCurrentIndex(0);
+    return null;
+  }
+
   const heroImage = profile.bannerImageUrl || profile.imageUrl;
 
   return (
@@ -46,13 +57,10 @@ export default function ProfileHero({
           src={heroImage}
           alt={profile.name}
           fill
-          className={cn(
-            "object-cover transition-opacity duration-1000",
-            !profile.bannerImageUrl && "opacity-50 blur-xl scale-110"
-          )}
+          className="object-cover transition-opacity duration-1000"
           priority
         />
-        {/* Cinematic Overlays */}
+        {/* Cinematic Overlays for Readability */}
         <div className="absolute inset-0 bg-gradient-to-r from-black via-black/40 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-black/20" />
       </div>
@@ -67,12 +75,12 @@ export default function ProfileHero({
             <span className="text-white/60 text-sm font-medium">Original</span>
           </div>
 
-          <h1 className="text-5xl md:text-8xl font-black text-white leading-tight tracking-tighter drop-shadow-xl">
+          <h1 className="text-5xl md:text-8xl font-black text-white leading-tight tracking-tighter drop-shadow-xl uppercase italic">
             {profile.name}
           </h1>
 
           <div className="flex flex-wrap gap-2 pt-2">
-            {profile.attributes.slice(0, 4).map((attr) => (
+            {profile.attributes && profile.attributes.slice(0, 4).map((attr) => (
               <Badge key={attr} variant="secondary" className="bg-white/10 text-white border-white/5 backdrop-blur-md px-3 py-1 text-xs font-semibold">
                 {formatAttribute(attr)}
               </Badge>
