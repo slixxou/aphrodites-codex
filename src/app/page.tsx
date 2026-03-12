@@ -138,17 +138,17 @@ export default function Home() {
         onAddClick={openAddDialog}
       />
 
-      {/* Added pt-16 md:pt-20 to main to push site content down below the fixed header */}
-      <main className="flex-1 pt-16 md:pt-20">
-        {/* Hero Section */}
+      {/* Main content shifted down to clear fixed header */}
+      <main className="flex-1 pt-16 md:pt-20 overflow-x-hidden">
+        {/* Hero Section - The immersive billboard */}
         <ProfileHero 
            profiles={potentialProfiles.length > 0 ? potentialProfiles.slice(0, 5) : allProfiles.slice(0, 5)} 
            onTogglePotential={handleTogglePotential}
            onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
         />
 
-        {/* Content Rows */}
-        <div className="relative z-20 mt-12 pb-32 space-y-20">
+        {/* Content Rows - Positioned below the hero banner */}
+        <div className="relative z-20 mt-10 pb-32 space-y-16">
           <ProfileRow 
             title="Ma Liste de Muses" 
             profiles={potentialProfiles} 
