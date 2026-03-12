@@ -18,7 +18,7 @@
         "userId": { "type": "string" },
         "countryCode": { "type": "string" },
         "instagram": { "type": "string" },
-        "twitter": { "type": "string" },
+        "simpcity": { "type": "string" },
         "privateNotes": { "type": "string" }
       },
       "required": ["name", "imageUrl", "attributes", "position", "bio", "potential", "userId"]

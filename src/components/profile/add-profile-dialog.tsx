@@ -4,7 +4,7 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Palette, Instagram, Twitter, FileText, AlertTriangle, Layers } from "lucide-react";
+import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Instagram, Link2, FileText, AlertTriangle, Layers, UserPlus } from "lucide-react";
 import Image from "next/image";
 import Cropper from "react-easy-crop";
 
@@ -111,7 +111,7 @@ export default function ProfileFormDialog({
       bio: "",
       countryCode: "",
       instagram: "",
-      twitter: "",
+      simpcity: "",
       privateNotes: "",
     },
   });
@@ -138,14 +138,14 @@ export default function ProfileFormDialog({
           bio: profileToEdit.bio || "",
           countryCode: profileToEdit.countryCode || "",
           instagram: profileToEdit.instagram || "",
-          twitter: profileToEdit.twitter || "",
+          simpcity: profileToEdit.simpcity || "",
           privateNotes: profileToEdit.privateNotes || "",
         });
         setPastedImage(profileToEdit.imageUrl);
         setPastedBannerImage(profileToEdit.bannerImageUrl || null);
         setDuplicateAlert(null);
       } else {
-        form.reset({ name: "", otherPseudos: "", imageUrl: "", bannerImageUrl: "", attributes: [], bio: "", countryCode: "", instagram: "", twitter: "", privateNotes: "" });
+        form.reset({ name: "", otherPseudos: "", imageUrl: "", bannerImageUrl: "", attributes: [], bio: "", countryCode: "", instagram: "", simpcity: "", privateNotes: "" });
         setPastedImage(null);
         setPastedBannerImage(null);
         setDuplicateAlert(null);
@@ -156,7 +156,6 @@ export default function ProfileFormDialog({
   const handleImageSelect = async (files: FileList | null, target: 'portrait' | 'banner') => {
     if (!files || files.length === 0) return;
 
-    // Handle Batch Import if multiple files are selected for portrait
     if (target === 'portrait' && files.length > 1) {
       toast({
         title: "Importation par lot",
@@ -238,7 +237,6 @@ export default function ProfileFormDialog({
     const value = e.target.value;
     if (!value) return;
 
-    // Check for duplicates via IA
     if (allMuses && allMuses.length > 0 && !isEditMode) {
       setIsCheckingDuplicate(true);
       try {
@@ -390,22 +388,39 @@ export default function ProfileFormDialog({
                       </div>
                     )}
 
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="input-group">
-                            <input {...field} onBlur={handleNameBlur} type="text" className="input-style" placeholder=" " required />
-                            <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
-                              Nom Principal
-                              {isCheckingDuplicate && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
-                            </label>
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="input-group">
+                              <input {...field} onBlur={handleNameBlur} type="text" className="input-style" placeholder=" " required />
+                              <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
+                                Nom Principal
+                                {isCheckingDuplicate && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
+                              </label>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="otherPseudos"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="input-group">
+                              <input {...field} type="text" className="input-style" placeholder=" " />
+                              <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
+                                <UserPlus className="h-3 w-3" /> Pseudos Secondaires
+                              </label>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                        <FormField
@@ -425,13 +440,13 @@ export default function ProfileFormDialog({
                       />
                       <FormField
                         control={form.control}
-                        name="twitter"
+                        name="simpcity"
                         render={({ field }) => (
                           <FormItem>
                             <div className="input-group">
                               <input {...field} type="text" className="input-style" placeholder=" " />
                               <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
-                                <Twitter className="h-3 w-3" /> Twitter / X
+                                <Link2 className="h-3 w-3" /> Simpcity
                               </label>
                             </div>
                             <FormMessage />

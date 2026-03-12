@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { Eye, Plus, Check, Edit2, Trash2, Radar, Loader2, Copy, Instagram, Twitter } from "lucide-react";
+import { Eye, Plus, Check, Edit2, Trash2, Radar, Loader2, Copy, Instagram, Link2 } from "lucide-react";
 import type { Profile } from "@/lib/types";
 import { formatAttribute } from "@/lib/types";
 import { useSound } from "@/hooks/use-sound";
@@ -66,14 +66,34 @@ export default function ProfileCard({
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }} title="Ma Liste">{profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}</button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleStyleRadar} disabled={isRadaring} title="Radar de Style">{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}</button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleCopyInfo} title="Copier les infos"><Copy className="h-4 w-4" /></button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:bg-destructive transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); onDelete(profile); }} title="Supprimer"><Trash2 className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); onDelete(profile); }} title="Supprimer"><Trash2 className="h-4 w-4" /></button>
              </div>
              <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="text-white font-bold text-sm truncate">{profile.name}</h3>
                   <div className="flex gap-1">
-                    {profile.instagram && <a href={profile.instagram} target="_blank" onClick={e => e.stopPropagation()}><Instagram className="h-3 w-3 text-white/40 hover:text-white" /></a>}
-                    {profile.twitter && <a href={profile.twitter} target="_blank" onClick={e => e.stopPropagation()}><Twitter className="h-3 w-3 text-white/40 hover:text-white" /></a>}
+                    {profile.instagram && (
+                      <a 
+                        href={profile.instagram.startsWith('http') ? profile.instagram : `https://instagram.com/${profile.instagram.replace('@', '')}`} 
+                        target="_blank" 
+                        rel="noreferrer" 
+                        onClick={e => e.stopPropagation()}
+                        title="Ouvrir discrètement"
+                      >
+                        <Instagram className="h-3 w-3 text-white/40 hover:text-white" />
+                      </a>
+                    )}
+                    {profile.simpcity && (
+                      <a 
+                        href={profile.simpcity.startsWith('http') ? profile.simpcity : `https://${profile.simpcity}`} 
+                        target="_blank" 
+                        rel="noreferrer" 
+                        onClick={e => e.stopPropagation()}
+                        title="Ouvrir discrètement"
+                      >
+                        <Link2 className="h-3 w-3 text-white/40 hover:text-white" />
+                      </a>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 items-center">

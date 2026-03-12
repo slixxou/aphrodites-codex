@@ -24,7 +24,7 @@ export const ProfileSchema = z.object({
   bio: z.string().optional(),
   countryCode: z.string().optional(),
   instagram: z.string().optional(),
-  twitter: z.string().optional(),
+  simpcity: z.string().optional(),
   privateNotes: z.string().optional(),
 });
 
@@ -44,7 +44,7 @@ export type Profile = {
   position: number;
   userId: string;
   instagram?: string;
-  twitter?: string;
+  simpcity?: string;
   privateNotes?: string;
   createdAt?: any;
 };
