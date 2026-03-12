@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { formatAttribute } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useSound } from "@/hooks/use-sound";
-import ProfileStoryButton from "@/components/profile/profile-story-button";
 
 type ProfileHeroProps = {
   profiles: Profile[];
@@ -64,7 +63,6 @@ export default function ProfileHero({
              <span className="bg-primary text-white text-[10px] font-black px-2 py-0.5 rounded-sm uppercase tracking-widest shadow-xl">
                Exclusivité Codex
              </span>
-             <ProfileStoryButton text={profile.bio || ''} />
           </div>
 
           <h1 className="text-5xl md:text-7xl font-black text-white leading-[0.9] tracking-tighter drop-shadow-2xl uppercase italic truncate">
