@@ -53,10 +53,12 @@ export default function ProfileHero({
           className="object-cover"
           priority
         />
+        {/* Netflix style gradients */}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-100" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/30 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
       </div>
 
+      {/* Fixed anchor container */}
       <div className="relative z-10 h-full flex flex-col justify-start pt-[12vh] px-6 md:px-16 max-w-7xl mx-auto w-full">
         <div className="space-y-4 animate-fade-in max-w-2xl">
           <div className="flex items-center gap-3">
@@ -65,13 +67,13 @@ export default function ProfileHero({
              </span>
           </div>
 
-          <h1 className="text-5xl md:text-7xl font-black text-white leading-[0.9] tracking-tighter drop-shadow-2xl uppercase italic truncate">
+          <h1 className="text-4xl md:text-6xl font-black text-white leading-[0.9] tracking-tighter drop-shadow-2xl uppercase italic truncate max-w-full">
             {profile.name}
           </h1>
 
           <div className="flex items-center gap-3">
             <div className="bg-primary/95 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-sm shadow-sm">TOP 10</div>
-            <span className="text-white text-sm font-bold tracking-tight drop-shadow-md">
+            <span className="text-white text-xs font-bold tracking-tight drop-shadow-md">
               N° 1 des muses aujourd&apos;hui
             </span>
           </div>
@@ -81,7 +83,7 @@ export default function ProfileHero({
               <Badge 
                 key={attr} 
                 variant="outline" 
-                className="bg-black/40 text-white/90 border-white/20 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest backdrop-blur-sm"
+                className="bg-black/40 text-white/90 border-white/20 px-3 py-0.5 text-[9px] font-bold uppercase tracking-widest backdrop-blur-sm"
               >
                 {formatAttribute(attr)}
               </Badge>
@@ -92,7 +94,7 @@ export default function ProfileHero({
             {profile.bio || "Découvrez les secrets de cette muse immortalisée dans votre collection privée, un trésor d'élégance et de mystère."}
           </p>
 
-          <div className="flex items-center gap-4 pt-3">
+          <div className="flex flex-wrap items-center gap-4 pt-3">
             <button 
               className="bg-white text-black hover:bg-white/90 font-bold px-8 py-2.5 rounded flex items-center gap-3 transition-transform hover:scale-105 shadow-2xl"
               onClick={() => {

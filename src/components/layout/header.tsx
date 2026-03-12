@@ -2,7 +2,7 @@
 'use client';
 
 import { cn } from "@/lib/utils";
-import { Search, Bell, User, Plus, Sparkles } from "lucide-react";
+import { Search, Bell, User, Plus, Sparkles, LayoutGrid, MonitorPlay } from "lucide-react";
 import { useState, useEffect } from "react";
 import StudioDialog from "@/components/studio/studio-dialog";
 import type { Profile } from "@/lib/types";
@@ -15,7 +15,9 @@ export default function Header({
   profiles,
   onTogglePotential,
   onEdit,
-  onDelete
+  onDelete,
+  viewMode,
+  onViewChange
 }: {
   className?: string;
   searchValue: string;
@@ -25,6 +27,8 @@ export default function Header({
   onTogglePotential: (id: string, current: boolean) => void;
   onEdit: (p: Profile) => void;
   onDelete: (p: Profile) => void;
+  viewMode: 'netflix' | 'gallery';
+  onViewChange: (mode: 'netflix' | 'gallery') => void;
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -40,49 +44,70 @@ export default function Header({
     <header
       className={cn(
         "fixed top-0 z-[100] w-full transition-all duration-500 h-16 md:h-20 flex items-center",
-        isScrolled ? "bg-background/95 backdrop-blur-xl border-b border-white/5" : "bg-gradient-to-b from-black/70 to-transparent",
+        isScrolled || viewMode === 'gallery' ? "bg-background/95 backdrop-blur-xl border-b border-white/5" : "bg-gradient-to-b from-black/70 to-transparent",
+        viewMode === 'gallery' && "bg-white border-black/5",
         className
       )}
     >
       <div className="container h-full flex items-center justify-between px-4 md:px-12 max-w-none">
         <div className="flex items-center gap-6 md:gap-12">
           <a href="/" className="flex items-center">
-            <span className="text-primary font-black text-2xl md:text-3xl tracking-tighter uppercase italic">
+            <span className={cn(
+              "font-black text-2xl md:text-3xl tracking-tighter uppercase italic",
+              viewMode === 'gallery' ? "text-black" : "text-primary"
+            )}>
               Aphrodite
             </span>
           </a>
           
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-white/70">
-            <a href="#" className="hover:text-white transition-colors">Accueil</a>
+          <nav className={cn(
+            "hidden lg:flex items-center gap-6 text-sm font-semibold",
+            viewMode === 'gallery' ? "text-black/50" : "text-white/70"
+          )}>
+            <a href="#" className={cn("hover:text-primary transition-colors", viewMode === 'gallery' && "hover:text-black")}>Accueil</a>
             <StudioDialog profiles={profiles} onTogglePotential={onTogglePotential} onEdit={onEdit} onDelete={onDelete} />
-            <a href="#" className="hover:text-white transition-colors">Ma Liste</a>
-            <a href="#" className="hover:text-white transition-colors">Parcourir</a>
+            <button 
+              onClick={() => onViewChange(viewMode === 'netflix' ? 'gallery' : 'netflix')}
+              className={cn("flex items-center gap-2 transition-colors", viewMode === 'gallery' ? "text-black" : "hover:text-white")}
+            >
+              {viewMode === 'netflix' ? <LayoutGrid className="h-4 w-4" /> : <MonitorPlay className="h-4 w-4" />}
+              {viewMode === 'netflix' ? 'Galerie' : 'Mode Streaming'}
+            </button>
           </nav>
         </div>
 
         <div className="flex items-center gap-4 md:gap-6">
-          <div className="relative flex items-center group bg-black/20 border border-white/10 rounded-full px-4 py-1.5 focus-within:border-white/40 transition-all">
-            <Search className="h-4 w-4 text-white/70 group-focus-within:text-white" />
+          <div className={cn(
+            "relative flex items-center group border rounded-full px-4 py-1.5 transition-all",
+            viewMode === 'gallery' ? "bg-black/5 border-black/10 focus-within:border-black/30" : "bg-black/20 border-white/10 focus-within:border-white/40"
+          )}>
+            <Search className={cn("h-4 w-4", viewMode === 'gallery' ? "text-black/40" : "text-white/70")} />
             <input
               type="text"
               placeholder="Titres, pseudos..."
-              className="bg-transparent text-white text-xs md:text-sm pl-2 focus:outline-none w-24 md:w-48"
+              className={cn(
+                "bg-transparent text-xs md:text-sm pl-2 focus:outline-none w-24 md:w-48 placeholder:opacity-50",
+                viewMode === 'gallery' ? "text-black" : "text-white"
+              )}
               value={searchValue}
               onChange={(e) => onSearchChange(e.target.value)}
             />
           </div>
           
           <div className="flex items-center gap-5">
-            <Bell className="h-5 w-5 text-white/80 cursor-pointer hover:text-white transition-colors" />
+            <Bell className={cn("h-5 w-5 cursor-pointer hover:opacity-100 transition-colors", viewMode === 'gallery' ? "text-black/60" : "text-white/80")} />
             <button 
               onClick={onAddClick}
-              className="hidden sm:flex items-center gap-2 bg-white text-black text-xs font-bold px-4 py-2 rounded-md hover:bg-white/90 transition-all"
+              className={cn(
+                "hidden sm:flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-md transition-all",
+                viewMode === 'gallery' ? "bg-black text-white hover:bg-black/80" : "bg-white text-black hover:bg-white/90"
+              )}
             >
               <Plus className="h-4 w-4" />
               Ajouter
             </button>
-            <div className="h-8 w-8 rounded overflow-hidden cursor-pointer border border-white/20">
-              <div className="h-full w-full bg-primary flex items-center justify-center text-xs font-bold text-white">
+            <div className={cn("h-8 w-8 rounded overflow-hidden cursor-pointer border", viewMode === 'gallery' ? "border-black/10" : "border-white/20")}>
+              <div className={cn("h-full w-full flex items-center justify-center text-xs font-bold text-white", viewMode === 'gallery' ? "bg-black" : "bg-primary")}>
                 <User className="h-4 w-4" />
               </div>
             </div>

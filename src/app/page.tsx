@@ -8,6 +8,7 @@ import Footer from "@/components/layout/footer";
 import ProfileHero from "@/components/profile/profile-hero";
 import ProfileRow from "@/components/profile/profile-row";
 import ProfileFormDialog from "@/components/profile/add-profile-dialog";
+import GalleryMode from "@/components/gallery/gallery-mode";
 import { useSound } from "@/hooks/use-sound";
 import {
   useUser,
@@ -40,6 +41,7 @@ export default function Home() {
   const [profileToEdit, setProfileToEdit] = React.useState<Profile | null>(null);
   const [profileToDelete, setProfileToDelete] = React.useState<Profile | null>(null);
   const [searchTerm, setSearchTerm] = React.useState("");
+  const [viewMode, setViewMode] = React.useState<'netflix' | 'gallery'>('netflix');
 
   const playClickSound = useSound();
 
@@ -142,49 +144,47 @@ export default function Home() {
         onTogglePotential={handleTogglePotential}
         onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
         onDelete={setProfileToDelete}
+        viewMode={viewMode}
+        onViewChange={setViewMode}
       />
 
-      <main className="flex-1 pt-16 md:pt-20 overflow-x-hidden">
-        <ProfileHero 
-           profiles={heroProfiles} 
-           onTogglePotential={handleTogglePotential}
-           onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
-        />
-
-        <div className="relative z-20 mt-10 pb-32 space-y-16">
-          <ProfileRow 
-            title="Ma Liste de Muses" 
-            profiles={potentialProfiles} 
+      {viewMode === 'gallery' ? (
+        <GalleryMode profiles={allProfiles} />
+      ) : (
+        <main className="flex-1 pt-16 md:pt-20 overflow-x-hidden">
+          <ProfileHero 
+            profiles={heroProfiles} 
             onTogglePotential={handleTogglePotential}
-            onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
-            onDelete={setProfileToDelete}
-          />
-          
-          <ProfileRow 
-            title="Récemment Ajoutées" 
-            profiles={recentProfiles} 
-            onTogglePotential={handleTogglePotential}
-            onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
-            onDelete={setProfileToDelete}
+            onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
           />
 
-          <ProfileRow 
-            title="Suggestions pour Vous" 
-            profiles={suggestedProfiles} 
-            onTogglePotential={handleTogglePotential}
-            onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
-            onDelete={setProfileToDelete}
-          />
+          <div className="relative z-20 mt-10 pb-32 space-y-16">
+            <ProfileRow 
+              title="Ma Liste de Muses" 
+              profiles={potentialProfiles} 
+              onTogglePotential={handleTogglePotential}
+              onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+              onDelete={setProfileToDelete}
+            />
+            
+            <ProfileRow 
+              title="Récemment Ajoutées" 
+              profiles={recentProfiles} 
+              onTogglePotential={handleTogglePotential}
+              onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+              onDelete={setProfileToDelete}
+            />
 
-          <ProfileRow 
-            title="Tout le Codex" 
-            profiles={allProfiles} 
-            onTogglePotential={handleTogglePotential}
-            onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
-            onDelete={setProfileToDelete}
-          />
-        </div>
-      </main>
+            <ProfileRow 
+              title="Tout le Codex" 
+              profiles={allProfiles} 
+              onTogglePotential={handleTogglePotential}
+              onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+              onDelete={setProfileToDelete}
+            />
+          </div>
+        </main>
+      )}
 
       <Footer />
 
