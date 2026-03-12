@@ -3,7 +3,7 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, ChevronsUpDown, Check, X, Layout, ArrowRight, Search, Globe } from "lucide-react";
+import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Cropper from "react-easy-crop";
 
@@ -43,14 +43,8 @@ import { suggestAttributes } from "@/ai/ai-attribute-suggestion";
 import { Textarea } from "@/components/ui/textarea";
 import { generateBio } from "@/ai/generate-bio-flow";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Input } from "@/components/ui/input";
-import { COUNTRIES, getCountryByCode, type Country } from "@/lib/countries";
+import { COUNTRIES, getCountryByCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
 type ProfileFormDialogProps = {
@@ -72,8 +66,11 @@ export default function ProfileFormDialog({
   const [pastedBannerImage, setPastedBannerImage] = React.useState<string | null>(null);
   const [isSuggesting, setIsSuggesting] = React.useState(false);
   const [isGeneratingBio, setIsGeneratingBio] = React.useState(false);
-  const [countryPopoverOpen, setCountryPopoverOpen] = React.useState(false);
+  
+  // Custom Country Selector State
+  const [isCountryOpen, setIsCountryOpen] = React.useState(false);
   const [countrySearch, setCountrySearch] = React.useState("");
+  const countryRef = React.useRef<HTMLDivElement>(null);
   
   const [imageToCrop, setImageToCrop] = React.useState<string | null>(null);
   const [cropTarget, setCropTarget] = React.useState<'portrait' | 'banner'>('portrait');
@@ -100,6 +97,17 @@ export default function ProfileFormDialog({
       countryCode: "",
     },
   });
+
+  // Handle outside click for custom country selector
+  React.useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (countryRef.current && !countryRef.current.contains(event.target as Node)) {
+        setIsCountryOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   React.useEffect(() => {
     if (open) {
@@ -169,8 +177,7 @@ export default function ProfileFormDialog({
               form.setValue("attributes", newAttributes);
             })
             .catch(err => {
-              console.error("AI Error (Quota likely):", err);
-              toast({ title: "Note IA", description: "Analyse auto indisponible (quota)." });
+              console.error("AI Error:", err);
             })
             .finally(() => setIsSuggesting(false));
         } else {
@@ -181,7 +188,6 @@ export default function ProfileFormDialog({
       }
     } catch (e) {
       console.error(e);
-      toast({ variant: "destructive", title: "Erreur de traitement", description: "Échec du recadrage." });
     }
   };
 
@@ -234,7 +240,7 @@ export default function ProfileFormDialog({
   };
 
   const filteredCountries = React.useMemo(() => {
-    if (!countrySearch) return COUNTRIES.slice(0, 50); // Show top 50 by default
+    if (!countrySearch) return COUNTRIES.slice(0, 50);
     return COUNTRIES.filter((country) =>
       country.name.toLowerCase().includes(countrySearch.toLowerCase())
     );
@@ -315,7 +321,6 @@ export default function ProfileFormDialog({
             <Form {...form}>
               <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="p-8 md:p-16 max-w-7xl mx-auto space-y-16 pb-40">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-                  {/* Left Column: Basic Info */}
                   <div className="space-y-12">
                     <FormField
                       control={form.control}
@@ -345,45 +350,45 @@ export default function ProfileFormDialog({
                       )}
                     />
 
-                    {/* NEW CUSTOM COUNTRY SELECTOR */}
+                    {/* NEW CUSTOM NATION SELECTOR (REBUILT FROM SCRATCH) */}
                     <FormField
                       control={form.control}
                       name="countryCode"
                       render={({ field }) => {
                         const selectedCountry = getCountryByCode(field.value || "");
                         return (
-                          <FormItem className="flex flex-col">
-                            <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Origine</FormLabel>
-                            <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
-                              <PopoverTrigger asChild>
-                                <div className="relative group cursor-pointer">
-                                  <div className={cn(
-                                    "flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 transition-all hover:border-primary group-focus-within:border-primary",
-                                    !field.value && "text-muted-foreground"
-                                  )}>
-                                    <Globe className="h-5 w-5 text-white/40 group-hover:text-primary transition-colors" />
-                                    <span className="flex-1 text-sm font-semibold truncate">
-                                      {selectedCountry ? `${selectedCountry.flag} ${selectedCountry.name}` : "Sélectionner une nation..."}
-                                    </span>
-                                    <ChevronsUpDown className="h-4 w-4 opacity-50" />
-                                  </div>
-                                </div>
-                              </PopoverTrigger>
-                              <PopoverContent 
-                                className="w-[380px] p-0 bg-card border-white/10 shadow-2xl z-[10001] rounded-xl overflow-hidden" 
-                                align="start"
-                              >
+                          <FormItem className="relative" ref={countryRef}>
+                            <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 block">Origine</FormLabel>
+                            
+                            <div 
+                              onClick={() => setIsCountryOpen(!isCountryOpen)}
+                              className={cn(
+                                "flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 cursor-pointer transition-all hover:border-primary",
+                                isCountryOpen && "border-primary ring-1 ring-primary/20",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              <Globe className="h-5 w-5 text-white/40" />
+                              <span className="flex-1 text-sm font-semibold truncate">
+                                {selectedCountry ? `${selectedCountry.flag} ${selectedCountry.name}` : "Sélectionner une nation..."}
+                              </span>
+                              <ChevronDown className={cn("h-4 w-4 opacity-50 transition-transform", isCountryOpen && "rotate-180")} />
+                            </div>
+
+                            {isCountryOpen && (
+                              <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl overflow-hidden z-[10005] animate-fade-in">
                                 <div className="p-3 bg-white/5 border-b border-white/5 flex items-center gap-3">
                                   <Search className="h-4 w-4 text-white/40" />
                                   <input 
-                                    className="bg-transparent border-none focus:ring-0 text-sm text-white w-full placeholder:text-white/20"
+                                    className="bg-transparent border-none focus:ring-0 text-sm text-white w-full placeholder:text-white/20 outline-none"
                                     placeholder="Chercher un pays..."
                                     value={countrySearch}
                                     onChange={(e) => setCountrySearch(e.target.value)}
+                                    onClick={(e) => e.stopPropagation()}
                                     autoFocus
                                   />
                                 </div>
-                                <ScrollArea className="h-[300px]">
+                                <ScrollArea className="h-[250px]">
                                   <div className="p-2 space-y-1">
                                     {filteredCountries.length > 0 ? (
                                       filteredCountries.map((country) => (
@@ -391,7 +396,7 @@ export default function ProfileFormDialog({
                                           key={country.code}
                                           onClick={() => {
                                             field.onChange(country.code);
-                                            setCountryPopoverOpen(false);
+                                            setIsCountryOpen(false);
                                             setCountrySearch("");
                                           }}
                                           className={cn(
@@ -413,8 +418,8 @@ export default function ProfileFormDialog({
                                     )}
                                   </div>
                                 </ScrollArea>
-                              </PopoverContent>
-                            </Popover>
+                              </div>
+                            )}
                             <FormMessage />
                           </FormItem>
                         );
@@ -443,7 +448,6 @@ export default function ProfileFormDialog({
                     />
                   </div>
 
-                  {/* Right Column: Visuals & Tags */}
                   <div className="space-y-12">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                        <FormItem>

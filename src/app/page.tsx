@@ -115,13 +115,13 @@ export default function Home() {
             (profile.otherPseudos && profile.otherPseudos.toLowerCase().includes(lowerSearch))
         );
     }
-    return shuffleArray(result);
+    return result;
   }, [profiles, searchTerm]);
 
-  // The hero can now contain ANY profile, with favorites prioritized if desired, 
-  // but showing a mix as requested.
+  // Mixed profiles for Hero (favorites prioritized, but showing a mix)
   const heroProfiles = React.useMemo(() => {
-    return [...allProfiles].slice(0, 10);
+    if (!allProfiles.length) return [];
+    return shuffleArray([...allProfiles]).slice(0, 10);
   }, [allProfiles]);
 
   const potentialProfiles = React.useMemo(() => 
@@ -144,16 +144,13 @@ export default function Home() {
         onAddClick={openAddDialog}
       />
 
-      {/* Main content shifted down to clear fixed header */}
       <main className="flex-1 pt-16 md:pt-20 overflow-x-hidden">
-        {/* Hero Section - The immersive billboard */}
         <ProfileHero 
            profiles={heroProfiles} 
            onTogglePotential={handleTogglePotential}
            onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
         />
 
-        {/* Content Rows - Positioned below the hero banner */}
         <div className="relative z-20 mt-10 pb-32 space-y-16">
           <ProfileRow 
             title="Ma Liste de Muses" 
