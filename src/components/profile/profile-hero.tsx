@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from "react";
@@ -101,7 +100,7 @@ export default function ProfileHero({
             ))}
           </div>
 
-          {/* Bio / Description */}
+          {/* Bio / Description - FIXED with line-clamp for stability */}
           <p className="text-base md:text-lg text-white/95 line-clamp-3 font-medium max-w-[600px] leading-relaxed drop-shadow-lg">
             {profile.bio || "Explorez les détails fascinants de cette muse immortalisée dans votre collection privée."}
           </p>
