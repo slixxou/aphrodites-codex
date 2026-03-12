@@ -139,7 +139,8 @@ export default function Home() {
         onAddClick={openAddDialog}
       />
 
-      <main className="flex-1">
+      {/* Added pt-16 md:pt-20 to main to push site content down below the fixed header */}
+      <main className="flex-1 pt-16 md:pt-20">
         {/* Hero Section */}
         <ProfileHero 
            profiles={potentialProfiles.length > 0 ? potentialProfiles.slice(0, 5) : allProfiles.slice(0, 5)} 
@@ -147,7 +148,7 @@ export default function Home() {
            onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
         />
 
-        {/* Content Rows - Adjusted spacing and removed negative margin to prevent overlap */}
+        {/* Content Rows */}
         <div className="relative z-20 mt-12 pb-32 space-y-20">
           <ProfileRow 
             title="Ma Liste de Muses" 

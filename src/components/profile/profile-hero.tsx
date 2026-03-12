@@ -50,7 +50,7 @@ export default function ProfileHero({
   const heroImage = profile.bannerImageUrl || profile.imageUrl;
 
   return (
-    <section className="relative w-full h-[85vh] overflow-hidden bg-black">
+    <section className="relative w-full h-[75vh] md:h-[85vh] overflow-hidden bg-black rounded-xl mx-auto max-w-[98%] mt-4">
       {/* Background Image Layer */}
       <div key={profile.id} className="absolute inset-0 z-0 animate-fade-in">
         <Image
@@ -65,23 +65,23 @@ export default function ProfileHero({
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-black/20" />
       </div>
 
-      {/* Content Column */}
-      <div className="relative z-10 h-full flex flex-col justify-center px-4 md:px-12 max-w-3xl">
+      {/* Content Column - Centered vertically but with safe space */}
+      <div className="relative z-10 h-full flex flex-col justify-center px-4 md:px-16 max-w-4xl">
         <div className="space-y-6 animate-fade-in" style={{ animationDelay: '0.2s' }}>
           <div className="flex items-center gap-3">
             <span className="bg-primary/90 text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-widest">
               Exclusivité Codex
             </span>
-            <span className="text-white/60 text-sm font-medium">Original</span>
+            <span className="text-white/60 text-sm font-medium">En Vedette</span>
           </div>
 
-          <h1 className="text-5xl md:text-8xl font-black text-white leading-tight tracking-tighter drop-shadow-xl uppercase italic">
+          <h1 className="text-5xl md:text-8xl font-black text-white leading-tight tracking-tighter drop-shadow-2xl uppercase italic">
             {profile.name}
           </h1>
 
           <div className="flex flex-wrap gap-2 pt-2">
             {profile.attributes && profile.attributes.slice(0, 4).map((attr) => (
-              <Badge key={attr} variant="secondary" className="bg-white/10 text-white border-white/5 backdrop-blur-md px-3 py-1 text-xs font-semibold">
+              <Badge key={attr} variant="secondary" className="bg-white/10 text-white border-white/10 backdrop-blur-md px-4 py-1.5 text-xs font-bold uppercase tracking-wide">
                 {formatAttribute(attr)}
               </Badge>
             ))}
@@ -91,9 +91,9 @@ export default function ProfileHero({
             {profile.bio || "Explorez les détails fascinants de cette muse immortalisée dans votre collection privée."}
           </p>
 
-          <div className="flex items-center gap-4 pt-6">
+          <div className="flex items-center gap-4 pt-8">
             <button 
-              className="animated-button flex items-center gap-3"
+              className="animated-button flex items-center gap-3 px-8 py-4 text-base"
               onClick={() => {
                 playClickSound();
                 onMoreInfo(profile);
@@ -104,7 +104,7 @@ export default function ProfileHero({
             </button>
 
             <button 
-              className="animated-button secondary flex items-center gap-3"
+              className="animated-button secondary flex items-center gap-3 px-8 py-4 text-base"
               onClick={() => {
                 playClickSound();
                 onTogglePotential(profile.id, profile.potential);
