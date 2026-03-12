@@ -1,9 +1,10 @@
+
 "use client";
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown } from "lucide-react";
+import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Palette } from "lucide-react";
 import Image from "next/image";
 import Cropper from "react-easy-crop";
 
@@ -46,6 +47,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { COUNTRIES, getCountryByCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
+import MoodboardDisplay from "@/components/profile/moodboard-display";
 
 type ProfileFormDialogProps = {
   open: boolean;
@@ -67,7 +69,6 @@ export default function ProfileFormDialog({
   const [isSuggesting, setIsSuggesting] = React.useState(false);
   const [isGeneratingBio, setIsGeneratingBio] = React.useState(false);
   
-  // Custom Country Selector State
   const [isCountryOpen, setIsCountryOpen] = React.useState(false);
   const [countrySearch, setCountrySearch] = React.useState("");
   const countryRef = React.useRef<HTMLDivElement>(null);
@@ -98,7 +99,6 @@ export default function ProfileFormDialog({
     },
   });
 
-  // Handle outside click for custom country selector
   React.useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (countryRef.current && !countryRef.current.contains(event.target as Node)) {
@@ -350,7 +350,6 @@ export default function ProfileFormDialog({
                       )}
                     />
 
-                    {/* NEW CUSTOM NATION SELECTOR (REBUILT FROM SCRATCH) */}
                     <FormField
                       control={form.control}
                       name="countryCode"
@@ -446,6 +445,10 @@ export default function ProfileFormDialog({
                         </FormItem>
                       )}
                     />
+                    
+                    {isEditMode && profileToEdit && (
+                       <MoodboardDisplay profile={profileToEdit} />
+                    )}
                   </div>
 
                   <div className="space-y-12">

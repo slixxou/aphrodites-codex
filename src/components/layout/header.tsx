@@ -2,22 +2,29 @@
 'use client';
 
 import { cn } from "@/lib/utils";
-import { Search, Bell, User, Plus } from "lucide-react";
+import { Search, Bell, User, Plus, Sparkles } from "lucide-react";
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import StudioDialog from "@/components/studio/studio-dialog";
+import type { Profile } from "@/lib/types";
 
 export default function Header({
-  children,
   className,
   searchValue,
   onSearchChange,
   onAddClick,
+  profiles,
+  onTogglePotential,
+  onEdit,
+  onDelete
 }: {
-  children?: React.ReactNode;
   className?: string;
   searchValue: string;
   onSearchChange: (value: string) => void;
   onAddClick?: () => void;
+  profiles: Profile[];
+  onTogglePotential: (id: string, current: boolean) => void;
+  onEdit: (p: Profile) => void;
+  onDelete: (p: Profile) => void;
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -47,7 +54,7 @@ export default function Header({
           
           <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-white/70">
             <a href="#" className="hover:text-white transition-colors">Accueil</a>
-            <a href="#" className="hover:text-white transition-colors">Tendances</a>
+            <StudioDialog profiles={profiles} onTogglePotential={onTogglePotential} onEdit={onEdit} onDelete={onDelete} />
             <a href="#" className="hover:text-white transition-colors">Ma Liste</a>
             <a href="#" className="hover:text-white transition-colors">Parcourir</a>
           </nav>

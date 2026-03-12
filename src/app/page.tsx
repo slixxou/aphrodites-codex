@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -21,9 +22,6 @@ import {
 } from "@/firebase";
 import { collection, query, orderBy, doc, serverTimestamp } from "firebase/firestore";
 
-/**
- * Shuffles an array randomly.
- */
 function shuffleArray<T>(array: T[]): T[] {
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
@@ -105,7 +103,6 @@ export default function Home() {
     playClickSound();
   };
 
-  // Randomized profiles for sections
   const allProfiles = React.useMemo(() => {
     let result = profiles || [];
     if (searchTerm) {
@@ -118,7 +115,6 @@ export default function Home() {
     return result;
   }, [profiles, searchTerm]);
 
-  // Mixed profiles for Hero (favorites prioritized, but showing a mix)
   const heroProfiles = React.useMemo(() => {
     if (!allProfiles.length) return [];
     return shuffleArray([...allProfiles]).slice(0, 10);
@@ -142,6 +138,10 @@ export default function Home() {
         searchValue={searchTerm} 
         onSearchChange={setSearchTerm} 
         onAddClick={openAddDialog}
+        profiles={allProfiles}
+        onTogglePotential={handleTogglePotential}
+        onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+        onDelete={setProfileToDelete}
       />
 
       <main className="flex-1 pt-16 md:pt-20 overflow-x-hidden">
