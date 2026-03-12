@@ -6,23 +6,23 @@
 @layer base {
   :root {
     --background: 0 0% 4%;
-    --foreground: 0 0% 95%;
+    --foreground: 0 0% 98%;
     --card: 0 0% 7%;
-    --card-foreground: 0 0% 95%;
+    --card-foreground: 0 0% 98%;
     --popover: 0 0% 5%;
-    --popover-foreground: 0 0% 95%;
+    --popover-foreground: 0 0% 98%;
     --primary: 0 84% 50%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 15%;
+    --secondary: 0 0% 12%;
     --secondary-foreground: 0 0% 100%;
     --muted: 0 0% 12%;
     --muted-foreground: 0 0% 60%;
-    --accent: 0 0% 20%;
+    --accent: 0 0% 15%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 15%;
-    --input: 0 0% 15%;
+    --border: 0 0% 12%;
+    --input: 0 0% 12%;
     --ring: 0 84% 50%;
     --radius: 0.5rem;
   }
@@ -30,26 +30,28 @@
 
 @layer base {
   * { @apply border-border; }
-  body { @apply bg-background text-foreground font-body antialiased; }
+  body { 
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "ss02", "cv01", "cv11";
+  }
 }
 
-/* Custom Scrollbar for Netflix Style */
+/* Scrollbar Customization */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #141414;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #333;
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #444;
+  background: rgba(255, 255, 255, 0.3);
 }
 
-/* Hide scrollbar for rows but keep functionality */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -58,52 +60,77 @@
   scrollbar-width: none;
 }
 
-/* Netflix Card Animation */
+/* Netflix Style Card Animation */
 .netflix-card {
-  transition: transform 0.3s ease, z-index 0.3s ease;
+  transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), z-index 0.4s;
 }
 .netflix-card:hover {
-  transform: scale(1.1);
+  transform: scale(1.15);
   z-index: 50;
 }
 
-/* Custom Input from Uiverse */
-.input-group { position: relative; }
+/* Professional Inputs */
+.input-group { position: relative; width: 100%; }
 .input-style {
-  border: solid 1.5px hsl(var(--muted));
-  border-radius: 0.5rem;
+  border: solid 1.5px hsl(var(--border));
+  border-radius: 4px;
   background: hsl(var(--card));
-  padding: 1rem;
+  padding: 1.2rem 1rem 0.8rem;
   font-size: 1rem;
-  color: hsl(var(--foreground));
-  transition: border 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  color: white;
+  transition: all 0.2s ease;
   width: 100%;
 }
 .user-label {
-  position: absolute; left: 15px;
+  position: absolute; 
+  left: 1rem;
+  top: 1rem;
   color: hsl(var(--muted-foreground));
-  pointer-events: none; transform: translateY(1rem);
-  transition: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  transition: all 0.2s ease;
 }
-.input-style:focus, .input-style:valid {
-  outline: none; border: 1.5px solid hsl(var(--primary));
+.input-style:focus, .input-style:not(:placeholder-shown) {
+  outline: none; 
+  border-color: hsl(var(--primary));
 }
-.input-style:focus ~ .user-label, .input-style:valid ~ .user-label {
-  transform: translateY(-50%) scale(0.8);
-  background-color: hsl(var(--card));
-  padding: 0 0.2em; color: hsl(var(--primary));
+.input-style:focus ~ .user-label, .input-style:not(:placeholder-shown) ~ .user-label {
+  transform: translateY(-50%) scale(0.75);
+  top: 0.8rem;
+  color: hsl(var(--primary));
 }
 
-/* Animated Button */
+/* Premium Buttons */
 .animated-button {
-  position: relative; display: flex; align-items: center; gap: 8px;
-  padding: 10px 24px; border-radius: 4px; font-weight: 700;
-  cursor: pointer; overflow: hidden; transition: all 0.2s;
-  background-color: white; color: black;
+  position: relative; 
+  display: flex; 
+  align-items: center; 
+  gap: 12px;
+  padding: 12px 28px; 
+  border-radius: 4px; 
+  font-weight: 600;
+  cursor: pointer; 
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  background-color: white; 
+  color: black;
+  border: none;
 }
-.animated-button:hover { background-color: rgba(255, 255, 255, 0.8); }
-.animated-button.secondary { background-color: rgba(109, 109, 110, 0.7); color: white; }
-.animated-button.secondary:hover { background-color: rgba(109, 109, 110, 0.4); }
+.animated-button:hover { 
+  transform: scale(1.05);
+  background-color: rgba(255, 255, 255, 0.85); 
+}
+.animated-button.secondary { 
+  background-color: rgba(109, 109, 110, 0.7); 
+  color: white; 
+}
+.animated-button.secondary:hover { 
+  background-color: rgba(109, 109, 110, 0.4); 
+}
 
-/* Crop Overrides */
-.react-easy-crop_Container { background-color: black !important; }
+/* Fade In Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fadeIn 0.8s ease forwards;
+}

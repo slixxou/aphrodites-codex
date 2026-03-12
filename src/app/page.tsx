@@ -2,10 +2,9 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
 import type { Profile, ProfileFormValues } from "@/lib/types";
 import Header from "@/components/layout/header";
-import { Button } from "@/components/ui/button";
+import Footer from "@/components/layout/footer";
 import ProfileHero from "@/components/profile/profile-hero";
 import ProfileRow from "@/components/profile/profile-row";
 import ProfileFormDialog from "@/components/profile/add-profile-dialog";
@@ -107,7 +106,7 @@ export default function Home() {
     playClickSound();
   };
 
-  // Memoized shuffled profiles to avoid re-shuffling on every minor render
+  // Randomized profiles for sections
   const allProfiles = React.useMemo(() => {
     let result = profiles || [];
     if (searchTerm) {
@@ -124,36 +123,34 @@ export default function Home() {
     shuffleArray(allProfiles.filter(p => p.potential)), 
   [allProfiles]);
 
-  const newProfiles = React.useMemo(() => 
-    [...allProfiles].slice(0, 15), 
+  const recentProfiles = React.useMemo(() => 
+    [...allProfiles].slice(0, 12), 
+  [allProfiles]);
+
+  const suggestedProfiles = React.useMemo(() => 
+    shuffleArray([...allProfiles]), 
   [allProfiles]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#141414]">
-      <Header searchValue={searchTerm} onSearchChange={setSearchTerm}>
-        <Button
-          onClick={openAddDialog}
-          variant="ghost"
-          className="text-white hover:bg-white/10"
-          size="sm"
-        >
-          <Plus className="h-5 w-5 mr-2" />
-          Ajouter
-        </Button>
-      </Header>
+    <div className="flex flex-col min-h-screen bg-background">
+      <Header 
+        searchValue={searchTerm} 
+        onSearchChange={setSearchTerm} 
+        onAddClick={openAddDialog}
+      />
 
-      <main className="flex-1 space-y-[-50px] md:space-y-[-100px]">
+      <main className="flex-1">
         {/* Hero Section */}
         <ProfileHero 
-           profiles={potentialProfiles.length > 0 ? potentialProfiles.slice(0, 5) : newProfiles.slice(0, 5)} 
+           profiles={potentialProfiles.length > 0 ? potentialProfiles.slice(0, 5) : allProfiles.slice(0, 5)} 
            onTogglePotential={handleTogglePotential}
            onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
         />
 
-        {/* Rows Sections */}
-        <div className="relative z-20 space-y-8 md:space-y-12 pb-24">
+        {/* Content Rows */}
+        <div className="relative z-20 -mt-24 pb-24 space-y-4">
           <ProfileRow 
-            title="Vos Muses de Haut Potentiel" 
+            title="Ma Liste de Muses" 
             profiles={potentialProfiles} 
             onTogglePotential={handleTogglePotential}
             onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
@@ -161,15 +158,23 @@ export default function Home() {
           />
           
           <ProfileRow 
-            title="Dernières Découvertes" 
-            profiles={newProfiles} 
+            title="Récemment Ajoutées" 
+            profiles={recentProfiles} 
             onTogglePotential={handleTogglePotential}
             onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
             onDelete={setProfileToDelete}
           />
 
           <ProfileRow 
-            title="Le Codex Aphrodite (Aléatoire)" 
+            title="Suggestions pour Vous" 
+            profiles={suggestedProfiles} 
+            onTogglePotential={handleTogglePotential}
+            onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+            onDelete={setProfileToDelete}
+          />
+
+          <ProfileRow 
+            title="Tout le Codex" 
             profiles={allProfiles} 
             onTogglePotential={handleTogglePotential}
             onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
@@ -177,6 +182,8 @@ export default function Home() {
           />
         </div>
       </main>
+
+      <Footer />
 
       <ProfileFormDialog
         open={isDialogOpen}
@@ -187,13 +194,13 @@ export default function Home() {
       />
 
       {profileToDelete && (
-        <div className="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center animate-in fade-in">
-            <div className="bg-muted p-8 rounded-lg max-w-sm w-full space-y-6 border border-white/10">
-               <h3 className="text-xl font-bold font-headline">Confirmer la suppression</h3>
-               <p className="text-sm text-muted-foreground">Voulez-vous vraiment retirer {profileToDelete.name} du Codex ? Cette action est irréversible.</p>
+        <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center animate-fade-in backdrop-blur-sm">
+            <div className="bg-card p-10 rounded-lg max-w-md w-full space-y-8 border border-white/5 shadow-2xl">
+               <h3 className="text-2xl font-bold tracking-tight">Retirer du Codex ?</h3>
+               <p className="text-sm text-muted-foreground leading-relaxed">Voulez-vous vraiment retirer {profileToDelete.name} de votre collection ? Cette action est définitive.</p>
                <div className="flex gap-4">
-                  <Button variant="outline" className="flex-1" onClick={() => setProfileToDelete(null)}>Annuler</Button>
-                  <Button variant="destructive" className="flex-1" onClick={handleDeleteProfile}>Supprimer</Button>
+                  <button className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded transition-all" onClick={() => setProfileToDelete(null)}>Annuler</button>
+                  <button className="flex-1 bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded transition-all" onClick={handleDeleteProfile}>Supprimer</button>
                </div>
             </div>
         </div>

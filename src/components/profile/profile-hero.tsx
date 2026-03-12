@@ -29,114 +29,101 @@ export default function ProfileHero({
     if (profiles.length <= 1) return;
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % profiles.length);
-    }, 10000);
+    }, 8000);
     return () => clearInterval(timer);
   }, [profiles.length]);
 
   if (profiles.length === 0) return null;
 
   const profile = profiles[currentIndex];
-
-  // Logic to choose the best image for the banner: use bannerImageUrl if available, otherwise fallback to imageUrl
   const heroImage = profile.bannerImageUrl || profile.imageUrl;
 
   return (
-    <div className="relative w-full h-[70vh] md:h-[85vh] lg:h-[95vh] overflow-hidden">
-      {/* Background Image with Netflix Gradient */}
-      <div key={profile.id} className="absolute inset-0 z-0 animate-in fade-in duration-1000">
+    <section className="relative w-full h-[85vh] overflow-hidden bg-black">
+      {/* Background Image Layer */}
+      <div key={profile.id} className="absolute inset-0 z-0 animate-fade-in">
         <Image
           src={heroImage}
           alt={profile.name}
           fill
           className={cn(
             "object-cover transition-opacity duration-1000",
-            !profile.bannerImageUrl && "blur-sm scale-110 opacity-70" // Add a light blur if it's the portrait image in a landscape container
+            !profile.bannerImageUrl && "opacity-50 blur-xl scale-110"
           )}
           priority
-          sizes="100vw"
         />
+        {/* Cinematic Overlays */}
         <div className="absolute inset-0 bg-gradient-to-r from-black via-black/40 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-transparent to-black/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-black/20" />
       </div>
 
-      {/* Content */}
-      <div className="absolute bottom-[15%] left-4 md:left-12 z-10 max-w-2xl space-y-4 md:space-y-6 animate-in slide-in-from-left-8 duration-700">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="text-primary font-bold tracking-widest text-xs uppercase bg-black/60 px-3 py-1 border border-primary/30 rounded-sm">
-              Muse à la Une
+      {/* Content Column */}
+      <div className="relative z-10 h-full flex flex-col justify-center px-4 md:px-12 max-w-3xl">
+        <div className="space-y-6 animate-fade-in" style={{ animationDelay: '0.2s' }}>
+          <div className="flex items-center gap-3">
+            <span className="bg-primary/90 text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-widest">
+              Exclusivité Codex
             </span>
+            <span className="text-white/60 text-sm font-medium">Original</span>
           </div>
-          <h1 className="text-4xl md:text-7xl font-bold font-headline tracking-tight text-white drop-shadow-2xl">
+
+          <h1 className="text-5xl md:text-8xl font-black text-white leading-tight tracking-tighter drop-shadow-xl">
             {profile.name}
           </h1>
-        </div>
 
-        <div className="flex flex-wrap gap-2">
-          {profile.attributes.slice(0, 4).map((attr) => (
-            <Badge key={attr} variant="secondary" className="bg-white/10 hover:bg-white/20 text-white border-white/10 backdrop-blur-md px-3 py-1">
-              {formatAttribute(attr)}
-            </Badge>
-          ))}
-        </div>
+          <div className="flex flex-wrap gap-2 pt-2">
+            {profile.attributes.slice(0, 4).map((attr) => (
+              <Badge key={attr} variant="secondary" className="bg-white/10 text-white border-white/5 backdrop-blur-md px-3 py-1 text-xs font-semibold">
+                {formatAttribute(attr)}
+              </Badge>
+            ))}
+          </div>
 
-        <p className="text-sm md:text-lg text-white/80 line-clamp-3 font-body max-w-lg leading-relaxed drop-shadow-md">
-          {profile.bio || "Une présence captivante immortalisée dans votre Codex, attendant d'être explorée."}
-        </p>
+          <p className="text-base md:text-xl text-white/80 line-clamp-3 font-medium max-w-[550px] leading-relaxed drop-shadow-lg">
+            {profile.bio || "Explorez les détails fascinants de cette muse immortalisée dans votre collection privée."}
+          </p>
 
-        <div className="flex items-center gap-3 pt-4">
-          <Button 
-            className="animated-button bg-white text-black hover:bg-white/90" 
-            size="lg"
-            onClick={() => {
-              playClickSound();
-              onMoreInfo(profile);
-            }}
-          >
-            <Eye className="h-5 w-5 mr-2" />
-            Consulter
-          </Button>
+          <div className="flex items-center gap-4 pt-6">
+            <button 
+              className="animated-button flex items-center gap-3"
+              onClick={() => {
+                playClickSound();
+                onMoreInfo(profile);
+              }}
+            >
+              <Eye className="h-6 w-6" />
+              Consulter
+            </button>
 
-          <Button 
-            variant="ghost" 
-            className="animated-button secondary bg-white/20 text-white hover:bg-white/30" 
-            size="lg"
-            onClick={() => {
-              playClickSound();
-              onTogglePotential(profile.id, profile.potential);
-            }}
-          >
-            {profile.potential ? <Check className="h-5 w-5 mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
-            Favoris
-          </Button>
-
-          <Button 
-            variant="ghost" 
-            className="animated-button secondary hidden sm:flex bg-white/10 text-white" 
-            size="lg"
-            onClick={() => onMoreInfo(profile)}
-          >
-            <Info className="h-5 w-5 mr-2" />
-            Modifier
-          </Button>
+            <button 
+              className="animated-button secondary flex items-center gap-3"
+              onClick={() => {
+                playClickSound();
+                onTogglePotential(profile.id, profile.potential);
+              }}
+            >
+              {profile.potential ? <Check className="h-6 w-6 text-primary" /> : <Plus className="h-6 w-6" />}
+              Ma Liste
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Hero Indicators */}
+      {/* Custom Slider Navigation */}
       {profiles.length > 1 && (
-        <div className="absolute bottom-[15%] right-4 md:right-12 z-10 flex gap-2">
+        <div className="absolute bottom-12 right-12 z-20 flex gap-2">
           {profiles.map((_, i) => (
-            <div
+            <button
               key={i}
               className={cn(
-                "h-1 transition-all duration-300 rounded-full cursor-pointer",
-                i === currentIndex ? "w-8 bg-primary" : "w-4 bg-white/20"
+                "h-1.5 transition-all duration-500 rounded-full",
+                i === currentIndex ? "w-10 bg-primary" : "w-4 bg-white/20 hover:bg-white/40"
               )}
               onClick={() => setCurrentIndex(i)}
             />
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
