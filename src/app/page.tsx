@@ -118,6 +118,12 @@ export default function Home() {
     return shuffleArray(result);
   }, [profiles, searchTerm]);
 
+  // The hero can now contain ANY profile, with favorites prioritized if desired, 
+  // but showing a mix as requested.
+  const heroProfiles = React.useMemo(() => {
+    return [...allProfiles].slice(0, 10);
+  }, [allProfiles]);
+
   const potentialProfiles = React.useMemo(() => 
     shuffleArray(allProfiles.filter(p => p.potential)), 
   [allProfiles]);
@@ -142,7 +148,7 @@ export default function Home() {
       <main className="flex-1 pt-16 md:pt-20 overflow-x-hidden">
         {/* Hero Section - The immersive billboard */}
         <ProfileHero 
-           profiles={potentialProfiles.length > 0 ? potentialProfiles.slice(0, 5) : allProfiles.slice(0, 5)} 
+           profiles={heroProfiles} 
            onTogglePotential={handleTogglePotential}
            onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
         />

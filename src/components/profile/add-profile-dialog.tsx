@@ -1,10 +1,9 @@
-
 "use client";
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, ChevronsUpDown, Check, X, Layout, ArrowRight } from "lucide-react";
+import { Camera, Loader2, Sparkles, ChevronsUpDown, Check, X, Layout, ArrowRight, Search, Globe } from "lucide-react";
 import Image from "next/image";
 import Cropper from "react-easy-crop";
 
@@ -235,7 +234,7 @@ export default function ProfileFormDialog({
   };
 
   const filteredCountries = React.useMemo(() => {
-    if (!countrySearch || countrySearch.length === 0) return [];
+    if (!countrySearch) return COUNTRIES.slice(0, 50); // Show top 50 by default
     return COUNTRIES.filter((country) =>
       country.name.toLowerCase().includes(countrySearch.toLowerCase())
     );
@@ -346,6 +345,7 @@ export default function ProfileFormDialog({
                       )}
                     />
 
+                    {/* NEW CUSTOM COUNTRY SELECTOR */}
                     <FormField
                       control={form.control}
                       name="countryCode"
@@ -356,65 +356,62 @@ export default function ProfileFormDialog({
                             <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Origine</FormLabel>
                             <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
                               <PopoverTrigger asChild>
-                                <FormControl>
-                                  <Button
-                                    variant="outline"
-                                    className={cn("w-full justify-between h-14 bg-card border-white/5 hover:border-white/20 text-lg transition-all", !field.value && "text-muted-foreground")}
-                                  >
-                                    {selectedCountry ? (
-                                      <span className="flex items-center gap-3">
-                                        <span className="text-2xl">{selectedCountry.flag}</span>
-                                        {selectedCountry.name}
-                                      </span>
-                                    ) : (
-                                      "Rechercher un pays..."
-                                    )}
-                                    <ChevronsUpDown className="ml-2 h-5 w-5 opacity-50" />
-                                  </Button>
-                                </FormControl>
+                                <div className="relative group cursor-pointer">
+                                  <div className={cn(
+                                    "flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 transition-all hover:border-primary group-focus-within:border-primary",
+                                    !field.value && "text-muted-foreground"
+                                  )}>
+                                    <Globe className="h-5 w-5 text-white/40 group-hover:text-primary transition-colors" />
+                                    <span className="flex-1 text-sm font-semibold truncate">
+                                      {selectedCountry ? `${selectedCountry.flag} ${selectedCountry.name}` : "Sélectionner une nation..."}
+                                    </span>
+                                    <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                                  </div>
+                                </div>
                               </PopoverTrigger>
                               <PopoverContent 
-                                className="w-[--radix-popover-trigger-width] p-0 bg-card border-white/10 shadow-2xl z-[10001]" 
+                                className="w-[380px] p-0 bg-card border-white/10 shadow-2xl z-[10001] rounded-xl overflow-hidden" 
                                 align="start"
-                                onOpenAutoFocus={(e) => e.preventDefault()}
                               >
-                                <div className="p-4 border-b border-white/5 bg-background sticky top-0">
-                                  <Input
-                                    placeholder="Tapez une lettre..."
-                                    autoFocus
+                                <div className="p-3 bg-white/5 border-b border-white/5 flex items-center gap-3">
+                                  <Search className="h-4 w-4 text-white/40" />
+                                  <input 
+                                    className="bg-transparent border-none focus:ring-0 text-sm text-white w-full placeholder:text-white/20"
+                                    placeholder="Chercher un pays..."
                                     value={countrySearch}
                                     onChange={(e) => setCountrySearch(e.target.value)}
-                                    className="h-12 bg-white/5 border-none"
+                                    autoFocus
                                   />
                                 </div>
-                                <ScrollArea className="max-h-[350px]">
-                                  {countrySearch.length === 0 ? (
-                                    <div className="p-10 text-center text-white/40 italic text-sm">
-                                      Commencez à taper pour explorer les nations...
-                                    </div>
-                                  ) : filteredCountries.length === 0 ? (
-                                    <div className="p-10 text-center text-white/40 italic text-sm">
-                                      Aucune terre correspondante trouvée.
-                                    </div>
-                                  ) : (
-                                    filteredCountries.map((country: Country) => (
-                                      <div
-                                        key={country.code}
-                                        onClick={() => {
-                                          form.setValue("countryCode", country.code);
-                                          setCountrySearch("");
-                                          setCountryPopoverOpen(false);
-                                        }}
-                                        className="p-4 hover:bg-white/5 cursor-pointer flex items-center justify-between border-b border-white/5 transition-colors"
-                                      >
-                                        <span className="flex items-center gap-4 text-base font-medium">
-                                          <span className="text-2xl">{country.flag}</span>
-                                          {country.name}
-                                        </span>
-                                        {field.value === country.code && <Check className="h-5 w-5 text-primary" />}
+                                <ScrollArea className="h-[300px]">
+                                  <div className="p-2 space-y-1">
+                                    {filteredCountries.length > 0 ? (
+                                      filteredCountries.map((country) => (
+                                        <div
+                                          key={country.code}
+                                          onClick={() => {
+                                            field.onChange(country.code);
+                                            setCountryPopoverOpen(false);
+                                            setCountrySearch("");
+                                          }}
+                                          className={cn(
+                                            "flex items-center justify-between p-3 rounded-md cursor-pointer transition-all hover:bg-white/10",
+                                            field.value === country.code && "bg-primary/20"
+                                          )}
+                                        >
+                                          <div className="flex items-center gap-3">
+                                            <span className="text-xl">{country.flag}</span>
+                                            <span className="text-sm font-medium">{country.name}</span>
+                                          </div>
+                                          {field.value === country.code && <Check className="h-4 w-4 text-primary" />}
+                                        </div>
+                                      ))
+                                    ) : (
+                                      <div className="p-8 text-center text-white/40 text-sm italic">
+                                        Aucun territoire trouvé...
                                       </div>
-                                    ))
-                                  )}
+                                    )}
+                                  </div>
                                 </ScrollArea>
                               </PopoverContent>
                             </Popover>
