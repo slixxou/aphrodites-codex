@@ -52,3 +52,16 @@ export type Profile = {
 export function formatAttribute(attribute: string) {
   return attribute.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
 }
+
+export function isProfilePerfect(p: Profile): boolean {
+  return !!(
+    p.name &&
+    p.bio &&
+    p.bio.length > 20 &&
+    p.countryCode &&
+    p.bannerImageUrl &&
+    p.attributes &&
+    p.attributes.length > 0 &&
+    (p.instagram || p.simpcity)
+  );
+}

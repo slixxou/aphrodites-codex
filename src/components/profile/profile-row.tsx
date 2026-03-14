@@ -1,5 +1,4 @@
-
-'use client';
+"use client";
 
 import * as React from "react";
 import type { Profile } from "@/lib/types";
@@ -12,6 +11,7 @@ type ProfileRowProps = {
   onTogglePotential: (id: string, currentPotential: boolean) => void;
   onEdit: (profile: Profile) => void;
   onDelete: (profile: Profile) => void;
+  onHover?: (id: string | null) => void;
 };
 
 export default function ProfileRow({
@@ -20,6 +20,7 @@ export default function ProfileRow({
   onTogglePotential,
   onEdit,
   onDelete,
+  onHover
 }: ProfileRowProps) {
   const rowRef = React.useRef<HTMLDivElement>(null);
   const [showArrows, setShowArrows] = React.useState(false);
@@ -40,7 +41,7 @@ export default function ProfileRow({
       onMouseEnter={() => setShowArrows(true)}
       onMouseLeave={() => setShowArrows(false)}
     >
-      <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white/90">
+      <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white/90 italic">
         {title}
       </h2>
 
@@ -70,9 +71,11 @@ export default function ProfileRow({
             <div key={profile.id} className="min-w-[140px] sm:min-w-[180px] md:min-w-[240px] lg:min-w-[280px]">
               <ProfileCard
                 profile={profile}
+                allProfiles={profiles}
                 onTogglePotential={onTogglePotential}
                 onEdit={onEdit}
                 onDelete={onDelete}
+                onHover={onHover}
               />
             </div>
           ))}

@@ -1,10 +1,9 @@
-
 "use client";
 
 import Image from "next/image";
-import { Eye, Plus, Check, Edit2, Trash2, Radar, Loader2, Copy, Instagram, Link2 } from "lucide-react";
+import { Eye, Plus, Check, Edit2, Trash2, Radar, Loader2, Copy, Instagram, Link2, Diamond } from "lucide-react";
 import type { Profile } from "@/lib/types";
-import { formatAttribute } from "@/lib/types";
+import { formatAttribute, isProfilePerfect } from "@/lib/types";
 import { useSound } from "@/hooks/use-sound";
 import { getCountryByCode } from "@/lib/countries";
 import * as React from "react";
@@ -18,6 +17,7 @@ type ProfileCardProps = {
   onTogglePotential: (id: string, currentPotential: boolean) => void;
   onEdit: (profile: Profile) => void;
   onDelete: (profile: Profile) => void;
+  onHover?: (id: string | null) => void;
 };
 
 export default function ProfileCard({
@@ -26,16 +26,17 @@ export default function ProfileCard({
   onTogglePotential,
   onEdit,
   onDelete,
+  onHover
 }: ProfileCardProps) {
   const playClickSound = useSound();
   const country = profile.countryCode ? getCountryByCode(profile.countryCode) : null;
   const [isRadaring, setIsRadaring] = React.useState(false);
+  const perfect = isProfilePerfect(profile);
 
-  const handleCopyInfo = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    // Only copy the name as requested
+  const handleCopyInfo = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     navigator.clipboard.writeText(profile.name);
-    toast({ title: "Copié !", description: "Nom de la muse copié." });
+    toast({ title: "Copié !", description: `Le nom "${profile.name}" est dans le presse-papier.` });
   };
 
   const handleCopySocial = (e: React.MouseEvent, type: 'instagram' | 'simpcity') => {
@@ -79,16 +80,29 @@ export default function ProfileCard({
   };
 
   return (
-    <div className="relative group cursor-pointer netflix-card">
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-lg">
+    <div 
+      className="relative group cursor-pointer netflix-card"
+      onMouseEnter={() => onHover?.(profile.id)}
+      onMouseLeave={() => onHover?.(null)}
+    >
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-lg border border-white/5">
         <Image src={profile.imageUrl} alt={profile.name} fill className="object-cover" sizes="(max-width: 640px) 160px, (max-width: 1024px) 260px, 300px" />
+        
+        {perfect && (
+          <div className="absolute top-2 right-2 z-30 animate-pulse">
+            <div className="bg-black/60 backdrop-blur-md p-1.5 rounded-full border border-primary/50 shadow-[0_0_10px_rgba(229,9,20,0.5)]">
+              <Diamond className="h-3 w-3 text-primary fill-primary" />
+            </div>
+          </div>
+        )}
+
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="absolute inset-0 p-4 flex flex-col justify-end">
              <div className="flex flex-wrap gap-2 mb-4">
                 <button className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-white/80 transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onEdit(profile); }} title="Voir détails"><Eye className="h-4 w-4" /></button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }} title="Ma Liste">{profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}</button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleStyleRadar} disabled={isRadaring} title="Radar de Style">{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}</button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleCopyInfo} title="Copier le nom"><Copy className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={() => handleCopyInfo()} title="Copier le nom"><Copy className="h-4 w-4" /></button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); onDelete(profile); }} title="Supprimer"><Trash2 className="h-4 w-4" /></button>
              </div>
              <div className="space-y-1">

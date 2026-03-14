@@ -1,8 +1,7 @@
-
-'use client';
+"use client";
 
 import { cn } from "@/lib/utils";
-import { Search, Bell, User, Plus, Sparkles, LayoutGrid, MonitorPlay } from "lucide-react";
+import { Search, Bell, User, Plus, Sparkles, LayoutGrid, MonitorPlay, Table2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import StudioDialog from "@/components/studio/studio-dialog";
 import type { Profile } from "@/lib/types";
@@ -17,7 +16,8 @@ export default function Header({
   onEdit,
   onDelete,
   viewMode,
-  onViewChange
+  onViewChange,
+  extraControls
 }: {
   className?: string;
   searchValue: string;
@@ -27,8 +27,9 @@ export default function Header({
   onTogglePotential: (id: string, current: boolean) => void;
   onEdit: (p: Profile) => void;
   onDelete: (p: Profile) => void;
-  viewMode: 'netflix' | 'gallery';
-  onViewChange: (mode: 'netflix' | 'gallery') => void;
+  viewMode: 'netflix' | 'gallery' | 'table';
+  onViewChange: (mode: 'netflix' | 'gallery' | 'table') => void;
+  extraControls?: React.ReactNode;
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -71,8 +72,9 @@ export default function Header({
               className={cn("flex items-center gap-2 transition-colors", viewMode === 'gallery' ? "text-black" : "hover:text-white")}
             >
               {viewMode === 'netflix' ? <LayoutGrid className="h-4 w-4" /> : <MonitorPlay className="h-4 w-4" />}
-              {viewMode === 'netflix' ? 'Galerie' : 'Mode Streaming'}
+              {viewMode === 'netflix' ? 'Galerie' : 'Streaming'}
             </button>
+            {extraControls}
           </nav>
         </div>
 
@@ -83,8 +85,9 @@ export default function Header({
           )}>
             <Search className={cn("h-4 w-4", viewMode === 'gallery' ? "text-black/40" : "text-white/70")} />
             <input
+              id="global-search"
               type="text"
-              placeholder="Titres, pseudos..."
+              placeholder="Chercher (S)..."
               className={cn(
                 "bg-transparent text-xs md:text-sm pl-2 focus:outline-none w-24 md:w-48 placeholder:opacity-50",
                 viewMode === 'gallery' ? "text-black" : "text-white"
@@ -104,7 +107,7 @@ export default function Header({
               )}
             >
               <Plus className="h-4 w-4" />
-              Ajouter
+              Ajouter (N)
             </button>
             <div className={cn("h-8 w-8 rounded overflow-hidden cursor-pointer border", viewMode === 'gallery' ? "border-black/10" : "border-white/20")}>
               <div className={cn("h-full w-full flex items-center justify-center text-xs font-bold text-white", viewMode === 'gallery' ? "bg-black" : "bg-primary")}>
