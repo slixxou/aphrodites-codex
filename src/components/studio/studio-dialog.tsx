@@ -9,10 +9,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Search, Sparkles, BarChart3, Layout, X } from 'lucide-react';
+import { Search, Sparkles, BarChart3, Layout, X, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import CodexDashboard from '@/components/analytics/codex-dashboard';
 import CompareMuses from '@/components/studio/compare-muses';
+import WorldMap from '@/components/studio/world-map';
 import { semanticSearch } from '@/ai/flows/semantic-search-flow';
 import type { Profile } from '@/lib/types';
 import ProfileCard from '@/components/profile/profile-card';
@@ -23,7 +24,7 @@ export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDe
   onEdit: (p: Profile) => void,
   onDelete: (p: Profile) => void
 }) {
-  const [activeTab, setActiveTab] = React.useState<'search' | 'compare' | 'stats'>('search');
+  const [activeTab, setActiveTab] = React.useState<'search' | 'compare' | 'stats' | 'map'>('search');
   const [searchQuery, setSearchQuery] = React.useState('');
   const [isSearching, setIsSearching] = React.useState(false);
   const [searchResult, setSearchResult] = React.useState<{ matchedIds: string[], explanation: string } | null>(null);
@@ -65,7 +66,7 @@ export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDe
           <div className="flex items-center justify-between">
             <DialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-primary">Codex Studio Lab</DialogTitle>
           </div>
-          <div className="flex gap-8 mt-6">
+          <div className="flex flex-wrap gap-8 mt-6">
             <button 
               onClick={() => setActiveTab('search')}
               className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'search' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}
@@ -77,6 +78,12 @@ export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDe
               className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'compare' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}
             >
               <Layout className="h-4 w-4" /> Comparaison
+            </button>
+            <button 
+              onClick={() => setActiveTab('map')}
+              className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'map' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}
+            >
+              <Globe className="h-4 w-4" /> Carte du Monde
             </button>
             <button 
               onClick={() => setActiveTab('stats')}
@@ -123,6 +130,7 @@ export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDe
           )}
 
           {activeTab === 'compare' && <CompareMuses profiles={profiles} />}
+          {activeTab === 'map' && <WorldMap profiles={profiles} />}
           {activeTab === 'stats' && <CodexDashboard profiles={profiles} />}
         </div>
       </DialogContent>
