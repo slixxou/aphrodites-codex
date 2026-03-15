@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -156,6 +155,7 @@ export default function ProfileFormDialog({
   const handleImageSelect = async (files: FileList | null, target: 'portrait' | 'banner') => {
     if (!files || files.length === 0) return;
 
+    // Batch Import Logic
     if (target === 'portrait' && files.length > 1) {
       toast({
         title: "Importation par lot",
@@ -232,7 +232,7 @@ export default function ProfileFormDialog({
       const currentAttributes = form.getValues("attributes") || [];
       const newAttributes = [...new Set([...currentAttributes, ...validSuggested])];
       form.setValue("attributes", newAttributes);
-      toast({ title: "Analyse terminée", description: `${validSuggested.length} attributs détectés.` });
+      toast({ title: "Analyse terminée", description: `${validSuggested.length} attributs détectés (dont franges/bangs si présentes).` });
     } catch (err) {
       console.error("AI Error:", err);
       toast({ variant: "destructive", title: "Erreur IA", description: "Impossible d'analyser l'image." });
@@ -245,6 +245,7 @@ export default function ProfileFormDialog({
     const value = e.target.value;
     if (!value) return;
 
+    // Duplicate Detection
     if (allMuses && allMuses.length > 0 && !isEditMode) {
       setIsCheckingDuplicate(true);
       try {
@@ -264,13 +265,24 @@ export default function ProfileFormDialog({
       }
     }
 
+    // Magic Split: "Name, Country"
     const parts = value.split(/[,/]/).map(p => p.trim()).filter(p => p !== "");
     if (parts.length > 1) {
-      form.setValue("name", parts[0]);
-      const others = parts.slice(1).join(", ");
-      const currentOthers = form.getValues("otherPseudos");
-      if (!currentOthers) form.setValue("otherPseudos", others);
-      handleGenerateBio(parts[0]);
+        form.setValue("name", parts[0]);
+        const countryCandidate = parts[1];
+        // Check if second part is a country name or code
+        const foundCountry = COUNTRIES.find(c => 
+            c.name.toLowerCase() === countryCandidate.toLowerCase() || 
+            c.code.toLowerCase() === countryCandidate.toLowerCase()
+        );
+        if (foundCountry) {
+            form.setValue("countryCode", foundCountry.code);
+            toast({ title: "Magic Split", description: `Nation détectée: ${foundCountry.name}` });
+        } else {
+            const currentOthers = form.getValues("otherPseudos");
+            if (!currentOthers) form.setValue("otherPseudos", countryCandidate);
+        }
+        handleGenerateBio(parts[0]);
     } else {
       handleGenerateBio(value);
     }
@@ -362,7 +374,7 @@ export default function ProfileFormDialog({
               <div className="p-8 bg-background/95 backdrop-blur-xl border-t z-[10000] flex flex-col gap-6">
                 <div className="flex flex-wrap items-center gap-4">
                   <span className="text-sm font-bold uppercase tracking-widest text-white/50">Format :</span>
-                  <Button variant={aspect === undefined ? "default" : "outline"} size="sm" onClick={() => setAspect(undefined)}>Libre</Button>
+                  <Button variant={aspect === undefined ? "default" : "outline"} size="sm" onClick={() => setAspect(undefined)}>Libre (PowerPoint)</Button>
                   <Button variant={aspect === 16/9 ? "default" : "outline"} size="sm" onClick={() => setAspect(16/9)}>Cinema (16:9)</Button>
                   <Button variant={aspect === 2/3 ? "default" : "outline"} size="sm" onClick={() => setAspect(2/3)}>Portrait (2:3)</Button>
                   <Button variant={aspect === 1 ? "default" : "outline"} size="sm" onClick={() => setAspect(1)}>Carré (1:1)</Button>
@@ -405,7 +417,7 @@ export default function ProfileFormDialog({
                             <div className="input-group">
                               <input {...field} onBlur={handleNameBlur} type="text" className="input-style" placeholder=" " required />
                               <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2">
-                                Nom Principal
+                                Nom Principal (ou "Nom, Pays")
                                 {isCheckingDuplicate && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
                               </label>
                             </div>

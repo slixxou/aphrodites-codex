@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -20,6 +19,7 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
   const [shuffledProfiles, setShuffledProfiles] = React.useState<Profile[]>([]);
 
   React.useEffect(() => {
+    // Shuffle profiles on mount or when profiles change to ensure a random experience
     setShuffledProfiles(shuffleArray([...profiles]));
   }, [profiles]);
 
@@ -28,7 +28,7 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
       <div className="max-w-7xl mx-auto space-y-32">
         <header className="space-y-4 border-b border-[#1A1A1A]/10 pb-12">
           <h1 className="text-6xl font-headline tracking-tight">Exposition Aphrodite</h1>
-          <p className="text-sm uppercase tracking-[0.3em] font-medium opacity-60">Catalogue de l'élégance • Vol. I</p>
+          <p className="text-sm uppercase tracking-[0.3em] font-medium opacity-60">Catalogue de l'élégance • Vol. I (Ordre Aléatoire)</p>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-32">

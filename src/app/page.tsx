@@ -39,7 +39,6 @@ export default function Home() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
 
-  // 1. Database Hooks first to avoid TDZ (Temporal Dead Zone)
   const profilesCollection = useMemoFirebase(() => {
     if (!user) return null;
     return collection(firestore, "users", user.uid, "profiles");
@@ -52,7 +51,6 @@ export default function Home() {
 
   const { data: profiles, isLoading: isLoadingProfiles } = useCollection<Profile>(profilesQuery);
 
-  // 2. UI State
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
   const [profileToEdit, setProfileToEdit] = React.useState<Profile | null>(null);
   const [profileToDelete, setProfileToDelete] = React.useState<Profile | null>(null);
@@ -68,7 +66,6 @@ export default function Home() {
 
   const playClickSound = useSound();
 
-  // 3. Effects that depend on data
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
@@ -112,7 +109,6 @@ export default function Home() {
     }
   }, [user, isUserLoading, auth]);
 
-  // 4. Handlers
   const handleAddProfile = (data: ProfileFormValues) => {
     if (!user || !profilesCollection) return;
     const newProfile = {
@@ -149,7 +145,6 @@ export default function Home() {
     playClickSound();
   };
 
-  // 5. Derived Data
   const allProfiles = React.useMemo(() => {
     let result = profiles || [];
     
@@ -178,7 +173,6 @@ export default function Home() {
 
   const heroProfiles = React.useMemo(() => {
     if (!allProfiles.length) return [];
-    // Requirement: Show a mix of all profiles, not just favorites
     return shuffleArray([...allProfiles]).slice(0, 10);
   }, [allProfiles]);
 
