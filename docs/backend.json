@@ -17,6 +17,7 @@
         "potential": { "type": "boolean" },
         "userId": { "type": "string" },
         "countryCode": { "type": "string" },
+        "secondaryCountryCode": { "type": "string" },
         "instagram": { "type": "string" },
         "simpcity": { "type": "string" },
         "privateNotes": { "type": "string" }

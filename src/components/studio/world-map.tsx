@@ -14,6 +14,9 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
       if (p.countryCode) {
         counts[p.countryCode] = (counts[p.countryCode] || 0) + 1;
       }
+      if (p.secondaryCountryCode) {
+        counts[p.secondaryCountryCode] = (counts[p.secondaryCountryCode] || 0) + 1;
+      }
     });
     return counts;
   }, [profiles]);
@@ -24,6 +27,7 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
         ...getCountryByCode(code),
         count,
       }))
+      .filter(c => c.name)
       .sort((a, b) => b.count - a.count);
   }, [countryCounts]);
 
@@ -37,7 +41,7 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
             <Globe className="h-10 w-10 text-primary animate-pulse" />
             Expansion Géographique
           </h2>
-          <p className="text-sm text-white/40 font-bold uppercase tracking-widest">Répartition des Muses à travers le globe</p>
+          <p className="text-sm text-white/40 font-bold uppercase tracking-widest">Répartition des Muses (Origines Primaires & Secondaires)</p>
         </div>
         <div className="flex gap-4">
           <div className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl flex items-center gap-3">
@@ -49,7 +53,6 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* List of top countries */}
         <div className="lg:col-span-1 space-y-4">
           <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 mb-6 flex items-center gap-2">
             <Trophy className="h-3 w-3" /> Classement des Nations
@@ -68,9 +71,7 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                   <div 
-                    className="h-1 w-12 bg-white/5 rounded-full overflow-hidden"
-                   >
+                   <div className="h-1 w-12 bg-white/5 rounded-full overflow-hidden">
                      <div 
                         className="h-full bg-primary transition-all duration-1000"
                         style={{ width: `${(c.count / maxCount) * 100}%` }}
@@ -82,13 +83,12 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
             ))}
             {sortedCountries.length === 0 && (
               <div className="py-20 text-center text-white/20 italic text-[10px] uppercase tracking-widest">
-                Aucune nation enregistrée dans le Codex
+                Aucune nation enregistrée
               </div>
             )}
           </div>
         </div>
 
-        {/* The "Map" Visualization (Simplified Interactive Grid) */}
         <div className="lg:col-span-2 bg-black/40 border border-white/5 rounded-3xl p-8 relative overflow-hidden group">
           <div className="absolute inset-0 opacity-10 pointer-events-none">
              <div className="h-full w-full bg-[radial-gradient(circle_at_center,_var(--primary)_0%,_transparent_70%)] blur-3xl" />
@@ -102,8 +102,6 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
             <div className="flex-1 grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
               {COUNTRIES.map((c) => {
                 const count = countryCounts[c.code] || 0;
-                const intensity = count / maxCount;
-                
                 return (
                   <div 
                     key={c.code}
@@ -113,25 +111,13 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
                         ? "bg-primary/20 scale-105 border-primary/40 shadow-[0_0_20px_rgba(229,9,20,0.1)]" 
                         : "bg-white/5 opacity-20 hover:opacity-40"
                     )}
-                    title={`${c.name}: ${count} muses`}
+                    title={`${c.name}: ${count} influences`}
                   >
                     <span className={cn("text-xl mb-1", count > 0 ? "animate-bounce" : "")}>{c.flag}</span>
                     {count > 0 && <span className="text-[9px] font-black text-white">{count}</span>}
                   </div>
                 );
               })}
-            </div>
-
-            <div className="mt-8 flex items-center justify-center gap-8 border-t border-white/5 pt-8 text-[9px] font-bold uppercase tracking-widest text-white/20">
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-primary" /> Influence Majeure
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-primary/20" /> Présence
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-white/10" /> Territoire Vierge
-              </div>
             </div>
           </div>
         </div>

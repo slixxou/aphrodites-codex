@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 export const ATTRIBUTE_CATEGORIES = {
@@ -23,6 +24,7 @@ export const ProfileSchema = z.object({
   attributes: z.array(z.enum(ALL_ATTRIBUTES)).optional(),
   bio: z.string().optional(),
   countryCode: z.string().optional(),
+  secondaryCountryCode: z.string().optional(),
   instagram: z.string().optional(),
   simpcity: z.string().optional(),
   privateNotes: z.string().optional(),
@@ -41,6 +43,7 @@ export type Profile = {
   potential: boolean;
   bio?: string;
   countryCode?: string;
+  secondaryCountryCode?: string;
   position: number;
   userId: string;
   instagram?: string;

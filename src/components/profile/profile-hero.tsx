@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatAttribute } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useSound } from "@/hooks/use-sound";
+import { getCountryByCode } from "@/lib/countries";
 
 type ProfileHeroProps = {
   profiles: Profile[];
@@ -42,6 +43,8 @@ export default function ProfileHero({
   if (!profile) return null;
 
   const heroImage = profile.bannerImageUrl || profile.imageUrl;
+  const country = profile.countryCode ? getCountryByCode(profile.countryCode) : null;
+  const secondaryCountry = profile.secondaryCountryCode ? getCountryByCode(profile.secondaryCountryCode) : null;
 
   return (
     <section className="relative w-full h-[85vh] overflow-hidden bg-black">
@@ -53,18 +56,20 @@ export default function ProfileHero({
           className="object-cover"
           priority
         />
-        {/* Netflix style gradients */}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-100" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
       </div>
 
-      {/* Fixed anchor container */}
       <div className="relative z-10 h-full flex flex-col justify-start pt-[12vh] px-6 md:px-16 max-w-7xl mx-auto w-full">
         <div className="space-y-4 animate-fade-in max-w-2xl">
           <div className="flex items-center gap-3">
              <span className="bg-primary text-white text-[10px] font-black px-2 py-0.5 rounded-sm uppercase tracking-widest shadow-xl">
                Exclusivité Codex
              </span>
+             <div className="flex gap-2">
+                {country && <span className="text-xl drop-shadow-lg" title={country.name}>{country.flag}</span>}
+                {secondaryCountry && <span className="text-xl drop-shadow-lg" title={secondaryCountry.name}>{secondaryCountry.flag}</span>}
+             </div>
           </div>
 
           <h1 className="text-4xl md:text-6xl font-black text-white leading-[0.9] tracking-tighter drop-shadow-2xl uppercase italic truncate max-w-full">
@@ -74,7 +79,7 @@ export default function ProfileHero({
           <div className="flex items-center gap-3">
             <div className="bg-primary/95 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-sm shadow-sm">TOP 10</div>
             <span className="text-white text-xs font-bold tracking-tight drop-shadow-md">
-              N° 1 des muses aujourd&apos;hui
+              {country?.name} {secondaryCountry ? `/ ${secondaryCountry.name}` : ''}
             </span>
           </div>
 
@@ -91,7 +96,7 @@ export default function ProfileHero({
           </div>
 
           <p className="text-sm md:text-base text-white/90 line-clamp-3 font-medium max-w-[550px] leading-relaxed drop-shadow-lg italic">
-            {profile.bio || "Découvrez les secrets de cette muse immortalisée dans votre collection privée, un trésor d'élégance et de mystère."}
+            {profile.bio || "Découvrez les secrets de cette muse immortalisée dans votre collection privée."}
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-3">

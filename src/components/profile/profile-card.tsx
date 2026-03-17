@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -30,6 +31,8 @@ export default function ProfileCard({
 }: ProfileCardProps) {
   const playClickSound = useSound();
   const country = profile.countryCode ? getCountryByCode(profile.countryCode) : null;
+  const secondaryCountry = profile.secondaryCountryCode ? getCountryByCode(profile.secondaryCountryCode) : null;
+  
   const [isRadaring, setIsRadaring] = React.useState(false);
   const perfect = isProfilePerfect(profile);
 
@@ -57,7 +60,7 @@ export default function ProfileCard({
       navigator.clipboard.writeText(url);
       toast({ 
         title: "Lien copié !", 
-        description: `Lien ${type === 'instagram' ? 'Instagram' : 'Simpcity'} copié furtivement.` 
+        description: `Lien ${type === 'instagram' ? 'Instagram' : 'Simpcity'} copié.` 
       });
       playClickSound();
     }
@@ -72,7 +75,7 @@ export default function ProfileCard({
         targetMuse: { id: profile.id, name: profile.name, bio: profile.bio || '', attributes: profile.attributes },
         allMuses: allProfiles.map(p => ({ id: p.id, name: p.name, bio: p.bio || '', attributes: p.attributes }))
       });
-      toast({ title: `Radar de Style : ${result.aestheticMatch}`, description: `Muses liées trouvées.` });
+      toast({ title: `Radar : ${result.aestheticMatch}`, description: `Similitudes trouvées.` });
     } catch (error) {
       console.error(error);
     } finally {
@@ -100,39 +103,39 @@ export default function ProfileCard({
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="absolute inset-0 p-4 flex flex-col justify-end">
              <div className="flex flex-wrap gap-2 mb-4">
-                <button className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-white/80 transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onEdit(profile); }} title="Voir détails"><Eye className="h-4 w-4" /></button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }} title="Ma Liste">{profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}</button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleStyleRadar} disabled={isRadaring} title="Radar de Style">{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}</button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={() => handleCopyName()} title="Copier le nom"><Copy className="h-4 w-4" /></button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); onDelete(profile); }} title="Supprimer"><Trash2 className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-white/80 transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onEdit(profile); }}><Eye className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }}>{profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}</button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleStyleRadar} disabled={isRadaring}>{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}</button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={() => handleCopyName()}><Copy className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); onDelete(profile); }}><Trash2 className="h-4 w-4" /></button>
              </div>
              <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="text-white font-bold text-sm truncate">{profile.name}</h3>
                   <div className="flex gap-1">
                     {profile.instagram && (
-                      <button 
-                        onClick={e => handleCopySocial(e, 'instagram')}
-                        className="p-1 hover:bg-white/10 rounded-full transition-colors"
-                        title="Copier le lien Instagram"
-                      >
+                      <button onClick={e => handleCopySocial(e, 'instagram')} className="p-1 hover:bg-white/10 rounded-full transition-colors">
                         <Instagram className="h-3 w-3 text-white/40 hover:text-white" />
                       </button>
                     )}
                     {profile.simpcity && (
-                      <button 
-                        onClick={e => handleCopySocial(e, 'simpcity')}
-                        className="p-1 hover:bg-white/10 rounded-full transition-colors"
-                        title="Copier le lien Simpcity"
-                      >
+                      <button onClick={e => handleCopySocial(e, 'simpcity')} className="p-1 hover:bg-white/10 rounded-full transition-colors">
                         <Link2 className="h-3 w-3 text-white/40 hover:text-white" />
                       </button>
                     )}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 items-center">
+                <div className="flex flex-wrap gap-1.5 items-center">
                    {profile.attributes.slice(0, 1).map(attr => (<span key={attr} className="text-[9px] text-primary font-bold uppercase tracking-wider">{formatAttribute(attr)}</span>))}
-                   {country && (<span className="text-[9px] text-white/60 uppercase">{country.name}</span>)}
+                   <div className="flex items-center gap-1">
+                    {country && (<span className="text-[9px] text-white/60 uppercase">{country.flag} {country.name}</span>)}
+                    {secondaryCountry && (
+                      <>
+                        <span className="text-white/20">/</span>
+                        <span className="text-[9px] text-white/60 uppercase">{secondaryCountry.flag} {secondaryCountry.name}</span>
+                      </>
+                    )}
+                   </div>
                 </div>
              </div>
           </div>

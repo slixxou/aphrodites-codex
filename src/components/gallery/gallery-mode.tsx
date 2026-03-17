@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -19,7 +20,6 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
   const [shuffledProfiles, setShuffledProfiles] = React.useState<Profile[]>([]);
 
   React.useEffect(() => {
-    // Shuffle profiles on mount or when profiles change to ensure a random experience
     setShuffledProfiles(shuffleArray([...profiles]));
   }, [profiles]);
 
@@ -34,6 +34,8 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-32">
           {shuffledProfiles.map((profile, idx) => {
             const country = profile.countryCode ? getCountryByCode(profile.countryCode) : null;
+            const secondaryCountry = profile.secondaryCountryCode ? getCountryByCode(profile.secondaryCountryCode) : null;
+            
             return (
               <div key={profile.id} className={cn("group space-y-8", idx % 2 === 0 ? "pt-0" : "md:pt-24")}>
                 <div className="relative aspect-[3/4] w-full bg-white shadow-sm overflow-hidden border-[16px] border-white transition-all duration-700 group-hover:shadow-2xl">
@@ -42,7 +44,6 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
                     alt={profile.name}
                     fill
                     className="object-cover grayscale hover:grayscale-0 transition-all duration-700 scale-105 group-hover:scale-100"
-                    data-ai-hint="woman portrait"
                   />
                 </div>
                 <div className="space-y-4 px-4">
@@ -51,8 +52,10 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
                     <span className="text-[10px] font-bold uppercase tracking-widest opacity-40">№ {idx + 1}</span>
                   </div>
                   <div className="flex gap-4 items-center opacity-60">
-                    <span className="text-[10px] font-black uppercase tracking-widest">
-                      {country ? country.name : 'Origine Inconnue'}
+                    <span className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                      {country && <span>{country.flag} {country.name}</span>}
+                      {secondaryCountry && <span>• {secondaryCountry.flag} {secondaryCountry.name}</span>}
+                      {!country && !secondaryCountry && 'Origine Inconnue'}
                     </span>
                     <div className="h-px w-8 bg-[#1A1A1A]/20" />
                     <span className="text-[10px] font-medium italic">

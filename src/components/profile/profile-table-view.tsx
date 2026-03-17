@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -45,11 +46,12 @@ export default function ProfileTableView({
             <TableHeader className="bg-white/5">
               <TableRow className="hover:bg-transparent border-white/5">
                 <TableHead className="w-[60px]"></TableHead>
-                <TableHead className="w-[200px] text-[10px] font-black uppercase tracking-widest text-white/40">Nom Principal</TableHead>
-                <TableHead className="w-[200px] text-[10px] font-black uppercase tracking-widest text-white/40">Pseudos</TableHead>
-                <TableHead className="w-[180px] text-[10px] font-black uppercase tracking-widest text-white/40">Nation</TableHead>
-                <TableHead className="w-[200px] text-[10px] font-black uppercase tracking-widest text-white/40">Instagram</TableHead>
-                <TableHead className="w-[200px] text-[10px] font-black uppercase tracking-widest text-white/40">Simpcity</TableHead>
+                <TableHead className="w-[180px] text-[10px] font-black uppercase tracking-widest text-white/40">Nom</TableHead>
+                <TableHead className="w-[140px] text-[10px] font-black uppercase tracking-widest text-white/40">Pseudos</TableHead>
+                <TableHead className="w-[150px] text-[10px] font-black uppercase tracking-widest text-white/40">Nation 1</TableHead>
+                <TableHead className="w-[150px] text-[10px] font-black uppercase tracking-widest text-white/40">Nation 2</TableHead>
+                <TableHead className="w-[150px] text-[10px] font-black uppercase tracking-widest text-white/40">Instagram</TableHead>
+                <TableHead className="w-[150px] text-[10px] font-black uppercase tracking-widest text-white/40">Simpcity</TableHead>
                 <TableHead className="text-[10px] font-black uppercase tracking-widest text-white/40">Notes Privées</TableHead>
               </TableRow>
             </TableHeader>
@@ -85,39 +87,45 @@ export default function ProfileTableView({
                         onChange={(e) => handleUpdate(profile.id, 'countryCode', e.target.value)}
                         className="bg-transparent border-none focus:ring-1 focus:ring-primary/30 h-8 text-sm text-white/60 w-full outline-none cursor-pointer"
                       >
-                        <option value="" className="bg-background">Inconnu</option>
+                        <option value="" className="bg-background">Choisir...</option>
                         {COUNTRIES.map(c => (
                           <option key={c.code} value={c.code} className="bg-background">{c.flag} {c.name}</option>
                         ))}
                       </select>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2 group/input">
-                        <Instagram className="h-3 w-3 text-white/20 group-focus-within/input:text-primary" />
-                        <Input 
-                          defaultValue={profile.instagram} 
-                          onBlur={(e) => handleUpdate(profile.id, 'instagram', e.target.value)}
-                          placeholder="Handle..."
-                          className="bg-transparent border-none focus-visible:ring-1 focus-visible:ring-primary/30 h-8 text-sm text-white/60"
-                        />
-                      </div>
+                      <select 
+                        defaultValue={profile.secondaryCountryCode || ""}
+                        onChange={(e) => handleUpdate(profile.id, 'secondaryCountryCode', e.target.value)}
+                        className="bg-transparent border-none focus:ring-1 focus:ring-primary/30 h-8 text-sm text-white/40 w-full outline-none cursor-pointer"
+                      >
+                        <option value="" className="bg-background">Aucune</option>
+                        {COUNTRIES.map(c => (
+                          <option key={c.code} value={c.code} className="bg-background">{c.flag} {c.name}</option>
+                        ))}
+                      </select>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2 group/input">
-                        <Link2 className="h-3 w-3 text-white/20 group-focus-within/input:text-primary" />
-                        <Input 
-                          defaultValue={profile.simpcity} 
-                          onBlur={(e) => handleUpdate(profile.id, 'simpcity', e.target.value)}
-                          placeholder="URL..."
-                          className="bg-transparent border-none focus-visible:ring-1 focus-visible:ring-primary/30 h-8 text-sm text-white/60"
-                        />
-                      </div>
+                      <Input 
+                        defaultValue={profile.instagram} 
+                        onBlur={(e) => handleUpdate(profile.id, 'instagram', e.target.value)}
+                        placeholder="Handle..."
+                        className="bg-transparent border-none focus-visible:ring-1 focus-visible:ring-primary/30 h-8 text-sm text-white/60"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input 
+                        defaultValue={profile.simpcity} 
+                        onBlur={(e) => handleUpdate(profile.id, 'simpcity', e.target.value)}
+                        placeholder="URL..."
+                        className="bg-transparent border-none focus-visible:ring-1 focus-visible:ring-primary/30 h-8 text-sm text-white/60"
+                      />
                     </TableCell>
                     <TableCell>
                       <Input 
                         defaultValue={profile.privateNotes} 
                         onBlur={(e) => handleUpdate(profile.id, 'privateNotes', e.target.value)}
-                        placeholder="Notes de gestion..."
+                        placeholder="..."
                         className="bg-transparent border-none focus-visible:ring-1 focus-visible:ring-primary/30 h-8 text-sm italic text-primary/40 focus:text-primary/80"
                       />
                     </TableCell>
