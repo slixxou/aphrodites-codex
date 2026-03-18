@@ -59,7 +59,7 @@ function centerAspectCrop(
     makeAspectCrop(
       {
         unit: '%',
-        width: 90,
+        width: 80,
       },
       aspect,
       mediaWidth,
@@ -89,7 +89,17 @@ export default function ImageEditorDialog({
 
   function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
     const { width, height } = e.currentTarget;
-    setCrop(centerAspectCrop(width, height, aspect));
+    const initialCrop = centerAspectCrop(width, height, aspect);
+    setCrop(initialCrop);
+    
+    // Convert percentage crop to pixel crop for initial state
+    setCompletedCrop({
+        unit: 'px',
+        x: (initialCrop.x * width) / 100,
+        y: (initialCrop.y * height) / 100,
+        width: (initialCrop.width * width) / 100,
+        height: (initialCrop.height * height) / 100,
+    });
   }
 
   React.useEffect(() => {
@@ -129,11 +139,9 @@ export default function ImageEditorDialog({
 
       ctx.filter = `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturation}%)`;
       
-      // Save state before rotation/flip
       ctx.save();
       
-      // We don't handle complex rotations in the canvas drawing for this MVP 
-      // but we apply the basic image transformations.
+      // Basic transformations
       ctx.translate(canvas.width / 2, canvas.height / 2);
       ctx.rotate((rotation * Math.PI) / 180);
       ctx.scale(flip.horizontal ? -1 : 1, flip.vertical ? -1 : 1);
@@ -208,7 +216,7 @@ export default function ImageEditorDialog({
           <div className="flex-1 relative overflow-auto p-12 flex items-center justify-center">
             <ReactCrop
               crop={crop}
-              onChange={(_, percentCrop) => setCrop(percentCrop)}
+              onChange={(c) => setCrop(c)}
               onComplete={(c) => setCompletedCrop(c)}
               aspect={aspect}
               className="max-h-full"
@@ -221,7 +229,8 @@ export default function ImageEditorDialog({
                   filter: `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturation}%)`,
                   transform: `rotate(${rotation}deg) scaleX(${flip.horizontal ? -1 : 1}) scaleY(${flip.vertical ? -1 : 1})`,
                   maxHeight: '70vh',
-                  objectFit: 'contain'
+                  objectFit: 'contain',
+                  display: 'block'
                 }}
                 onLoad={onImageLoad}
               />
@@ -251,10 +260,11 @@ export default function ImageEditorDialog({
                   </Button>
                 ))}
               </div>
+              <p className="text-[8px] text-white/20 uppercase tracking-widest text-center mt-2">Cliquez et glissez pour redimensionner ou déplacer</p>
             </section>
 
             <section className="space-y-8">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">Filtres</h4>
+              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">Filtres Directs</h4>
               <div className="space-y-6">
                 <div className="space-y-3">
                   <div className="flex justify-between text-[10px] font-bold uppercase text-white/60">
