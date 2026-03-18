@@ -46,7 +46,7 @@ export default function ImageEditorDialog({
   const [zoom, setZoom] = React.useState(1);
   const [rotation, setRotation] = React.useState(0);
   const [flip, setFlip] = React.useState({ horizontal: false, vertical: false });
-  const [aspect, setAspect] = React.useState<number | undefined>(initialAspect);
+  const [aspect, setAspect] = React.useState<number | undefined>(initialAspect || 2/3);
   const [croppedAreaPixels, setCroppedAreaPixels] = React.useState<any>(null);
   const [filters, setFilters] = React.useState<FilterSettings>({ brightness: 100, contrast: 100, saturation: 100 });
   const [exportFormat, setExportFormat] = React.useState('image/webp');
@@ -143,8 +143,12 @@ export default function ImageEditorDialog({
               onZoomChange={setZoom}
               style={{
                 containerStyle: {
-                  filter: `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturation(${filters.saturation}%)`,
-                  transform: `scaleX(${flip.horizontal ? -1 : 1}) scaleY(${flip.vertical ? -1 : 1})`
+                  backgroundColor: 'rgba(0,0,0,0.5)'
+                },
+                mediaStyle: {
+                  filter: `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturation}%)`,
+                  transform: `scaleX(${flip.horizontal ? -1 : 1}) scaleY(${flip.vertical ? -1 : 1})`,
+                  transition: 'filter 0.2s ease-out'
                 }
               }}
             />
