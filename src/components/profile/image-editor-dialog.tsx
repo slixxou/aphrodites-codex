@@ -1,16 +1,22 @@
+
 "use client";
 
 import * as React from "react";
-import Cropper from "react-easy-crop";
+import ReactCrop, { 
+  type Crop, 
+  type PixelCrop, 
+  centerCrop, 
+  makeAspectCrop 
+} from 'react-image-crop';
+import 'react-image-crop/dist/ReactCrop.css';
 import { 
-  X, Check, RotateCcw, RotateCw, FlipHorizontal, FlipVertical, 
-  Maximize, Minimize, Sun, Contrast, Droplets, Image as ImageIcon,
-  Zap, Wind, Snowflake, Ghost, ArrowRight, RefreshCw, Save
+  X, RotateCcw, RotateCw, FlipHorizontal, FlipVertical, 
+  Sun, Contrast, Droplets, Image as ImageIcon,
+  Zap, Wind, Snowflake, Ghost, RefreshCw, Save
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type FilterSettings = {
@@ -35,6 +41,35 @@ const PRESETS = [
   { id: 'bw', label: 'N&B', icon: Ghost, filters: { brightness: 100, contrast: 130, saturation: 0 } },
 ];
 
+function centerAspectCrop(
+  mediaWidth: number,
+  mediaHeight: number,
+  aspect: number | undefined
+) {
+  if (aspect === undefined) {
+    return {
+      unit: '%',
+      x: 25,
+      y: 25,
+      width: 50,
+      height: 50,
+    } as Crop;
+  }
+  return centerCrop(
+    makeAspectCrop(
+      {
+        unit: '%',
+        width: 90,
+      },
+      aspect,
+      mediaWidth,
+      mediaHeight
+    ),
+    mediaWidth,
+    mediaHeight
+  );
+}
+
 export default function ImageEditorDialog({ 
   image, 
   isOpen, 
@@ -42,26 +77,36 @@ export default function ImageEditorDialog({
   onApply,
   aspectRatio: initialAspect 
 }: ImageEditorProps) {
-  const [crop, setCrop] = React.useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = React.useState(1);
+  const [crop, setCrop] = React.useState<Crop>();
+  const [completedCrop, setCompletedCrop] = React.useState<PixelCrop>();
   const [rotation, setRotation] = React.useState(0);
   const [flip, setFlip] = React.useState({ horizontal: false, vertical: false });
   const [aspect, setAspect] = React.useState<number | undefined>(initialAspect || 2/3);
-  const [croppedAreaPixels, setCroppedAreaPixels] = React.useState<any>(null);
   const [filters, setFilters] = React.useState<FilterSettings>({ brightness: 100, contrast: 100, saturation: 100 });
   const [exportFormat, setExportFormat] = React.useState('image/webp');
   const [isProcessing, setIsProcessing] = React.useState(false);
+  const imgRef = React.useRef<HTMLImageElement>(null);
 
-  const onCropComplete = React.useCallback((_: any, pixels: any) => {
-    setCroppedAreaPixels(pixels);
-  }, []);
+  function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
+    const { width, height } = e.currentTarget;
+    setCrop(centerAspectCrop(width, height, aspect));
+  }
+
+  React.useEffect(() => {
+    if (imgRef.current && isOpen) {
+      const { width, height } = imgRef.current;
+      setCrop(centerAspectCrop(width, height, aspect));
+    }
+  }, [aspect, isOpen]);
 
   const handleReset = () => {
-    setCrop({ x: 0, y: 0 });
-    setZoom(1);
     setRotation(0);
     setFlip({ horizontal: false, vertical: false });
     setFilters({ brightness: 100, contrast: 100, saturation: 100 });
+    if (imgRef.current) {
+      const { width, height } = imgRef.current;
+      setCrop(centerAspectCrop(width, height, aspect));
+    }
   };
 
   const applyPreset = (presetFilters: FilterSettings) => {
@@ -69,23 +114,52 @@ export default function ImageEditorDialog({
   };
 
   const handleApplyChanges = async () => {
-    if (!image || !croppedAreaPixels) return;
+    if (!imgRef.current || !completedCrop) return;
     setIsProcessing(true);
     try {
-      const result = await getProcessedImage(
-        image, 
-        croppedAreaPixels, 
-        rotation, 
-        flip, 
-        filters,
-        exportFormat
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('No 2d context');
+
+      const scaleX = imgRef.current.naturalWidth / imgRef.current.width;
+      const scaleY = imgRef.current.naturalHeight / imgRef.current.height;
+
+      canvas.width = completedCrop.width * scaleX;
+      canvas.height = completedCrop.height * scaleY;
+
+      ctx.filter = `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturation}%)`;
+      
+      // Save state before rotation/flip
+      ctx.save();
+      
+      // We don't handle complex rotations in the canvas drawing for this MVP 
+      // but we apply the basic image transformations.
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.scale(flip.horizontal ? -1 : 1, flip.vertical ? -1 : 1);
+      ctx.translate(-canvas.width / 2, -canvas.height / 2);
+
+      ctx.drawImage(
+        imgRef.current,
+        completedCrop.x * scaleX,
+        completedCrop.y * scaleY,
+        completedCrop.width * scaleX,
+        completedCrop.height * scaleY,
+        0,
+        0,
+        canvas.width,
+        canvas.height
       );
-      if (result) onApply(result);
+
+      ctx.restore();
+
+      const base64Image = canvas.toDataURL(exportFormat, 0.95);
+      onApply(base64Image);
+      onClose();
     } catch (e) {
       console.error("Image Processing Error:", e);
     } finally {
       setIsProcessing(false);
-      onClose();
     }
   };
 
@@ -122,7 +196,7 @@ export default function ImageEditorDialog({
               <Button variant="outline" size="sm" onClick={handleReset} className="text-[10px] font-black uppercase tracking-widest gap-2">
                 <RefreshCw className="h-3 w-3" /> Reset
               </Button>
-              <Button onClick={handleApplyChanges} disabled={isProcessing} className="bg-primary hover:bg-primary/90 text-white text-[10px] font-black uppercase tracking-widest gap-2 px-6">
+              <Button onClick={handleApplyChanges} disabled={isProcessing || !completedCrop} className="bg-primary hover:bg-primary/90 text-white text-[10px] font-black uppercase tracking-widest gap-2 px-6">
                 {isProcessing ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
                 Appliquer
               </Button>
@@ -131,27 +205,27 @@ export default function ImageEditorDialog({
         </DialogHeader>
 
         <div className="flex-1 relative bg-black/50 overflow-hidden flex">
-          <div className="flex-1 relative">
-            <Cropper
-              image={image}
+          <div className="flex-1 relative overflow-auto p-12 flex items-center justify-center">
+            <ReactCrop
               crop={crop}
-              zoom={zoom}
-              rotation={rotation}
+              onChange={(_, percentCrop) => setCrop(percentCrop)}
+              onComplete={(c) => setCompletedCrop(c)}
               aspect={aspect}
-              onCropChange={setCrop}
-              onCropComplete={onCropComplete}
-              onZoomChange={setZoom}
-              style={{
-                containerStyle: {
-                  backgroundColor: 'rgba(0,0,0,0.5)'
-                },
-                mediaStyle: {
+              className="max-h-full"
+            >
+              <img
+                ref={imgRef}
+                alt="Crop me"
+                src={image}
+                style={{
                   filter: `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturation}%)`,
-                  transform: `scaleX(${flip.horizontal ? -1 : 1}) scaleY(${flip.vertical ? -1 : 1})`,
-                  transition: 'filter 0.2s ease-out'
-                }
-              }}
-            />
+                  transform: `rotate(${rotation}deg) scaleX(${flip.horizontal ? -1 : 1}) scaleY(${flip.vertical ? -1 : 1})`,
+                  maxHeight: '70vh',
+                  objectFit: 'contain'
+                }}
+                onLoad={onImageLoad}
+              />
+            </ReactCrop>
           </div>
 
           <div className="w-80 shrink-0 border-l border-white/5 bg-black/40 backdrop-blur-xl p-8 space-y-10 overflow-y-auto no-scrollbar">
@@ -177,16 +251,6 @@ export default function ImageEditorDialog({
                   </Button>
                 ))}
               </div>
-            </section>
-
-            <section className="space-y-6">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">Zoom</h4>
-              <Slider 
-                value={[zoom]} 
-                min={1} max={3} step={0.1} 
-                onValueChange={([v]) => setZoom(v)}
-                className="accent-primary"
-              />
             </section>
 
             <section className="space-y-8">
@@ -238,52 +302,4 @@ export default function ImageEditorDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-async function getProcessedImage(
-  imageSrc: string, 
-  pixelCrop: any, 
-  rotation = 0, 
-  flip = { horizontal: false, vertical: false },
-  filters: FilterSettings,
-  format = 'image/webp'
-): Promise<string | null> {
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = imageSrc;
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-  });
-
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  canvas.width = pixelCrop.width;
-  canvas.height = pixelCrop.height;
-
-  // Appliquer les filtres CSS au contexte canvas
-  ctx.filter = `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturation}%)`;
-
-  // Translation pour la rotation et le flip
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((rotation * Math.PI) / 180);
-  ctx.scale(flip.horizontal ? -1 : 1, flip.vertical ? -1 : 1);
-  ctx.translate(-canvas.width / 2, -canvas.height / 2);
-
-  // Dessiner l'image avec les coordonnées du crop
-  ctx.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    pixelCrop.width,
-    pixelCrop.height
-  );
-
-  return canvas.toDataURL(format, 0.95);
 }
