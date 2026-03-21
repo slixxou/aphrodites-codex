@@ -48,8 +48,8 @@ export default function ProfileTableView({
                 <TableHead className="w-[60px]"></TableHead>
                 <TableHead className="w-[180px] text-[10px] font-black uppercase tracking-widest text-white/40">Nom</TableHead>
                 <TableHead className="w-[140px] text-[10px] font-black uppercase tracking-widest text-white/40">Pseudos</TableHead>
-                <TableHead className="w-[150px] text-[10px] font-black uppercase tracking-widest text-white/40">Nation 1</TableHead>
-                <TableHead className="w-[150px] text-[10px] font-black uppercase tracking-widest text-white/40">Nation 2</TableHead>
+                <TableHead className="w-[180px] text-[10px] font-black uppercase tracking-widest text-white/40">Nation 1</TableHead>
+                <TableHead className="w-[180px] text-[10px] font-black uppercase tracking-widest text-white/40">Nation 2</TableHead>
                 <TableHead className="w-[150px] text-[10px] font-black uppercase tracking-widest text-white/40">Instagram</TableHead>
                 <TableHead className="w-[150px] text-[10px] font-black uppercase tracking-widest text-white/40">Simpcity</TableHead>
                 <TableHead className="text-[10px] font-black uppercase tracking-widest text-white/40">Notes Privées</TableHead>
@@ -58,6 +58,9 @@ export default function ProfileTableView({
             <TableBody>
               {profiles.map((profile) => {
                 const perfect = isProfilePerfect(profile);
+                const country1 = getCountryByCode(profile.countryCode || "");
+                const country2 = getCountryByCode(profile.secondaryCountryCode || "");
+                
                 return (
                   <TableRow key={profile.id} className="border-white/5 hover:bg-white/5 group transition-colors">
                     <TableCell>
@@ -82,28 +85,34 @@ export default function ProfileTableView({
                       />
                     </TableCell>
                     <TableCell>
-                      <select 
-                        defaultValue={profile.countryCode || ""}
-                        onChange={(e) => handleUpdate(profile.id, 'countryCode', e.target.value)}
-                        className="bg-transparent border-none focus:ring-1 focus:ring-primary/30 h-8 text-sm text-white/60 w-full outline-none cursor-pointer"
-                      >
-                        <option value="" className="bg-background">Choisir...</option>
-                        {COUNTRIES.map(c => (
-                          <option key={c.code} value={c.code} className="bg-background">{c.flag} {c.name}</option>
-                        ))}
-                      </select>
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg w-6 text-center">{country1?.flag || '🌐'}</span>
+                        <select 
+                          defaultValue={profile.countryCode || ""}
+                          onChange={(e) => handleUpdate(profile.id, 'countryCode', e.target.value)}
+                          className="bg-transparent border-none focus:ring-1 focus:ring-primary/30 h-8 text-xs text-white/60 w-full outline-none cursor-pointer"
+                        >
+                          <option value="" className="bg-background">Choisir...</option>
+                          {COUNTRIES.map(c => (
+                            <option key={c.code} value={c.code} className="bg-background">{c.flag} {c.name}</option>
+                          ))}
+                        </select>
+                      </div>
                     </TableCell>
                     <TableCell>
-                      <select 
-                        defaultValue={profile.secondaryCountryCode || ""}
-                        onChange={(e) => handleUpdate(profile.id, 'secondaryCountryCode', e.target.value)}
-                        className="bg-transparent border-none focus:ring-1 focus:ring-primary/30 h-8 text-sm text-white/40 w-full outline-none cursor-pointer"
-                      >
-                        <option value="" className="bg-background">Aucune</option>
-                        {COUNTRIES.map(c => (
-                          <option key={c.code} value={c.code} className="bg-background">{c.flag} {c.name}</option>
-                        ))}
-                      </select>
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg w-6 text-center">{country2?.flag || '🌐'}</span>
+                        <select 
+                          defaultValue={profile.secondaryCountryCode || ""}
+                          onChange={(e) => handleUpdate(profile.id, 'secondaryCountryCode', e.target.value)}
+                          className="bg-transparent border-none focus:ring-1 focus:ring-primary/30 h-8 text-xs text-white/40 w-full outline-none cursor-pointer"
+                        >
+                          <option value="" className="bg-background">Aucune</option>
+                          {COUNTRIES.map(c => (
+                            <option key={c.code} value={c.code} className="bg-background">{c.flag} {c.name}</option>
+                          ))}
+                        </select>
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Input 

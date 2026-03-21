@@ -39,7 +39,7 @@ export default function CodexDashboard({ profiles }: { profiles: Profile[] }) {
     profiles.forEach((p) => {
       if (p.countryCode) {
         const country = getCountryByCode(p.countryCode);
-        const name = country ? country.name : p.countryCode;
+        const name = country ? `${country.flag} ${country.name}` : p.countryCode;
         stats[name] = (stats[name] || 0) + 1;
       }
     });

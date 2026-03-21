@@ -78,8 +78,10 @@ export default function ProfileHero({
 
           <div className="flex items-center gap-3">
             <div className="bg-primary/95 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-sm shadow-sm">TOP 10</div>
-            <span className="text-white text-xs font-bold tracking-tight drop-shadow-md">
-              {country?.name} {secondaryCountry ? `/ ${secondaryCountry.name}` : ''}
+            <span className="text-white text-xs font-bold tracking-tight drop-shadow-md flex items-center gap-2">
+              {country?.flag} {country?.name} 
+              {secondaryCountry ? <span className="text-white/40"> / </span> : ''}
+              {secondaryCountry ? `${secondaryCountry.flag} ${secondaryCountry.name}` : ''}
             </span>
           </div>
 
