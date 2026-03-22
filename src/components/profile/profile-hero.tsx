@@ -66,9 +66,9 @@ export default function ProfileHero({
              <span className="bg-primary text-white text-[10px] font-black px-2 py-0.5 rounded-sm uppercase tracking-widest shadow-xl">
                Exclusivité Codex
              </span>
-             <div className="flex gap-2">
-                {country && <span className="text-xl drop-shadow-lg" title={country.name}>{country.flag}</span>}
-                {secondaryCountry && <span className="text-xl drop-shadow-lg" title={secondaryCountry.name}>{secondaryCountry.flag}</span>}
+             <div className="flex gap-3">
+                {country && <img src={`https://flagcdn.com/w40/${country.code.toLowerCase()}.png`} alt={country.name} className="h-5 w-auto rounded-sm shadow-lg" />}
+                {secondaryCountry && <img src={`https://flagcdn.com/w40/${secondaryCountry.code.toLowerCase()}.png`} alt={secondaryCountry.name} className="h-5 w-auto rounded-sm shadow-lg" />}
              </div>
           </div>
 
@@ -78,11 +78,23 @@ export default function ProfileHero({
 
           <div className="flex items-center gap-3">
             <div className="bg-primary/95 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-sm shadow-sm">TOP 10</div>
-            <span className="text-white text-xs font-bold tracking-tight drop-shadow-md flex items-center gap-2">
-              {country?.flag} {country?.name} 
-              {secondaryCountry ? <span className="text-white/40"> / </span> : ''}
-              {secondaryCountry ? `${secondaryCountry.flag} ${secondaryCountry.name}` : ''}
-            </span>
+            <div className="flex items-center gap-2 text-white text-xs font-bold tracking-tight drop-shadow-md">
+              {country && (
+                <div className="flex items-center gap-1.5">
+                  <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" />
+                  <span>{country.name}</span>
+                </div>
+              )}
+              {secondaryCountry && (
+                <>
+                  <span className="text-white/40"> / </span>
+                  <div className="flex items-center gap-1.5">
+                    <img src={`https://flagcdn.com/w20/${secondaryCountry.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" />
+                    <span>{secondaryCountry.name}</span>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-2 pt-1">

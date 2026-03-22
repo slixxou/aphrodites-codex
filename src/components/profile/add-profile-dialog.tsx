@@ -4,7 +4,7 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Instagram, Link2, FileText, AlertTriangle, Layers, UserPlus } from "lucide-react";
+import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Instagram, Link2, FileText, AlertTriangle, Layers, UserPlus, Shield, ShieldAlert } from "lucide-react";
 import Image from "next/image";
 
 import {
@@ -368,14 +368,16 @@ export default function ProfileFormDialog({
                           <FormItem className="relative" ref={countryRef}>
                             <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 block">Nation Primaire</FormLabel>
                             <div onClick={() => setIsCountryOpen(!isCountryOpen)} className={cn("flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 cursor-pointer hover:border-primary transition-all", isCountryOpen && "border-primary ring-1")}>
-                              <Globe className="h-5 w-5 opacity-40" />
-                              <span className="flex-1 text-sm font-semibold truncate">{selected ? `${selected.flag} ${selected.name}` : "Choisir..."}</span>
+                              <div className="w-8 flex justify-center">
+                                {selected ? <img src={`https://flagcdn.com/w40/${selected.code.toLowerCase()}.png`} alt="" className="h-5 w-auto rounded-sm" /> : <Globe className="h-5 w-5 opacity-40" />}
+                              </div>
+                              <span className="flex-1 text-sm font-semibold truncate">{selected ? selected.name : "Choisir..."}</span>
                               <ChevronDown className={cn("h-4 w-4 transition-transform", isCountryOpen && "rotate-180")} />
                             </div>
                             {isCountryOpen && (
                               <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005] animate-fade-in">
                                 <div className="p-3 bg-white/5 border-b border-white/5 flex items-center gap-3"><Search className="h-4 w-4 opacity-40" /><input className="bg-transparent border-none text-sm w-full outline-none" placeholder="Chercher..." value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} onClick={(e) => e.stopPropagation()} autoFocus /></div>
-                                <ScrollArea className="h-[200px]"><div className="p-2">{filteredCountries.map(c => (<div key={c.code} onClick={() => { field.onChange(c.code); setIsCountryOpen(false); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}><div className="flex items-center gap-3"><span>{c.flag}</span><span className="text-sm">{c.name}</span></div>{field.value === c.code && <Check className="h-4 w-4 text-primary" />}</div>))}</div></ScrollArea>
+                                <ScrollArea className="h-[200px]"><div className="p-2">{filteredCountries.map(c => (<div key={c.code} onClick={() => { field.onChange(c.code); setIsCountryOpen(false); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}><div className="flex items-center gap-3"><img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" /><span className="text-sm">{c.name}</span></div>{field.value === c.code && <Check className="h-4 w-4 text-primary" />}</div>))}</div></ScrollArea>
                               </div>
                             )}
                             <FormMessage />
@@ -388,14 +390,16 @@ export default function ProfileFormDialog({
                           <FormItem className="relative" ref={secondaryCountryRef}>
                             <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 block">Nation Secondaire</FormLabel>
                             <div onClick={() => setIsSecondaryCountryOpen(!isSecondaryCountryOpen)} className={cn("flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 cursor-pointer hover:border-primary transition-all", isSecondaryCountryOpen && "border-primary ring-1")}>
-                              <Globe className="h-5 w-5 opacity-40" />
-                              <span className="flex-1 text-sm font-semibold truncate">{selected ? `${selected.flag} ${selected.name}` : "Optionnel..."}</span>
+                              <div className="w-8 flex justify-center">
+                                {selected ? <img src={`https://flagcdn.com/w40/${selected.code.toLowerCase()}.png`} alt="" className="h-5 w-auto rounded-sm" /> : <Globe className="h-5 w-5 opacity-40" />}
+                              </div>
+                              <span className="flex-1 text-sm font-semibold truncate">{selected ? selected.name : "Optionnel..."}</span>
                               <ChevronDown className={cn("h-4 w-4 transition-transform", isSecondaryCountryOpen && "rotate-180")} />
                             </div>
                             {isSecondaryCountryOpen && (
                               <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005] animate-fade-in">
                                 <div className="p-3 bg-white/5 flex items-center gap-3"><Search className="h-4 w-4 opacity-40" /><input className="bg-transparent border-none text-sm w-full outline-none" placeholder="Chercher..." value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} onClick={(e) => e.stopPropagation()} autoFocus /></div>
-                                <ScrollArea className="h-[200px]"><div className="p-2"><div onClick={() => { field.onChange(""); setIsSecondaryCountryOpen(false); }} className="p-3 cursor-pointer hover:bg-white/10 text-white/30 text-sm italic">Aucune</div>{filteredCountries.map(c => (<div key={c.code} onClick={() => { field.onChange(c.code); setIsSecondaryCountryOpen(false); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}><div className="flex items-center gap-3"><span>{c.flag}</span><span className="text-sm">{c.name}</span></div>{field.value === c.code && <Check className="h-4 w-4 text-primary" />}</div>))}</div></ScrollArea>
+                                <ScrollArea className="h-[200px]"><div className="p-2"><div onClick={() => { field.onChange(""); setIsSecondaryCountryOpen(false); }} className="p-3 cursor-pointer hover:bg-white/10 text-white/30 text-sm italic">Aucune</div>{filteredCountries.map(c => (<div key={c.code} onClick={() => { field.onChange(c.code); setIsSecondaryCountryOpen(false); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}><div className="flex items-center gap-3"><img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" /><span className="text-sm">{c.name}</span></div>{field.value === c.code && <Check className="h-4 w-4 text-primary" />}</div>))}</div></ScrollArea>
                               </div>
                             )}
                             <FormMessage />

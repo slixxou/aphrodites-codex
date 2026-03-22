@@ -64,7 +64,7 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
                 className="group flex items-center justify-between p-4 bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 hover:border-primary/30 transition-all cursor-default"
               >
                 <div className="flex items-center gap-4">
-                  <span className="text-2xl">{c.flag}</span>
+                  {c.code && <img src={`https://flagcdn.com/w40/${c.code.toLowerCase()}.png`} alt="" className="h-5 w-auto rounded-sm" />}
                   <div className="flex flex-col">
                     <span className="text-xs font-black uppercase tracking-widest">{c.name}</span>
                     <span className="text-[9px] text-white/30 font-bold uppercase italic">Zone {idx + 1}</span>
@@ -99,21 +99,21 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
               Cartographie d'Influence
             </h3>
             
-            <div className="flex-1 grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
+            <div className="flex-1 grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4 overflow-y-auto max-h-[60vh] pr-4">
               {COUNTRIES.map((c) => {
                 const count = countryCounts[c.code] || 0;
                 return (
                   <div 
                     key={c.code}
                     className={cn(
-                      "aspect-square rounded-lg flex flex-col items-center justify-center transition-all duration-500 border border-white/5",
+                      "aspect-square rounded-lg flex flex-col items-center justify-center transition-all duration-500 border border-white/5 p-2",
                       count > 0 
                         ? "bg-primary/20 scale-105 border-primary/40 shadow-[0_0_20px_rgba(229,9,20,0.1)]" 
                         : "bg-white/5 opacity-20 hover:opacity-40"
                     )}
                     title={`${c.name}: ${count} influences`}
                   >
-                    <span className={cn("text-xl mb-1", count > 0 ? "animate-bounce" : "")}>{c.flag}</span>
+                    <img src={`https://flagcdn.com/w40/${c.code.toLowerCase()}.png`} alt="" className={cn("h-6 w-auto mb-1 rounded-sm", count > 0 ? "animate-bounce" : "")} />
                     {count > 0 && <span className="text-[9px] font-black text-white">{count}</span>}
                   </div>
                 );

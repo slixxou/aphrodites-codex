@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { Eye, Plus, Check, Edit2, Trash2, Radar, Loader2, Copy, Instagram, Link2, Diamond } from "lucide-react";
+import { Eye, Plus, Check, Edit2, Trash2, ScanSearch, Loader2, Copy, Instagram, Link2, Diamond } from "lucide-react";
 import type { Profile } from "@/lib/types";
 import { formatAttribute, isProfilePerfect } from "@/lib/types";
 import { useSound } from "@/hooks/use-sound";
@@ -105,7 +105,7 @@ export default function ProfileCard({
              <div className="flex flex-wrap gap-2 mb-4">
                 <button className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-white/80 transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onEdit(profile); }}><Eye className="h-4 w-4" /></button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }}>{profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}</button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleStyleRadar} disabled={isRadaring}>{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}</button>
+                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleStyleRadar} disabled={isRadaring}>{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}</button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={() => handleCopyName()}><Copy className="h-4 w-4" /></button>
                 <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); onDelete(profile); }}><Trash2 className="h-4 w-4" /></button>
              </div>
@@ -128,11 +128,19 @@ export default function ProfileCard({
                 <div className="flex flex-wrap gap-1.5 items-center">
                    {profile.attributes.slice(0, 1).map(attr => (<span key={attr} className="text-[9px] text-primary font-bold uppercase tracking-wider">{formatAttribute(attr)}</span>))}
                    <div className="flex items-center gap-1">
-                    {country && (<span className="text-[9px] text-white/60 uppercase">{country.flag} {country.name}</span>)}
+                    {country && (
+                      <div className="flex items-center gap-1">
+                        <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-2 w-auto" />
+                        <span className="text-[9px] text-white/60 uppercase">{country.name}</span>
+                      </div>
+                    )}
                     {secondaryCountry && (
                       <>
                         <span className="text-white/20">/</span>
-                        <span className="text-[9px] text-white/60 uppercase">{secondaryCountry.flag} {secondaryCountry.name}</span>
+                        <div className="flex items-center gap-1">
+                          <img src={`https://flagcdn.com/w20/${secondaryCountry.code.toLowerCase()}.png`} alt="" className="h-2 w-auto" />
+                          <span className="text-[9px] text-white/60 uppercase">{secondaryCountry.name}</span>
+                        </div>
                       </>
                     )}
                    </div>

@@ -86,7 +86,9 @@ export default function ProfileTableView({
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <span className="text-lg w-6 text-center">{country1?.flag || '🌐'}</span>
+                        <div className="w-6 flex justify-center">
+                          {country1 ? <img src={`https://flagcdn.com/w20/${country1.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" /> : <Globe className="h-4 w-4 opacity-20" />}
+                        </div>
                         <select 
                           defaultValue={profile.countryCode || ""}
                           onChange={(e) => handleUpdate(profile.id, 'countryCode', e.target.value)}
@@ -94,14 +96,16 @@ export default function ProfileTableView({
                         >
                           <option value="" className="bg-background">Choisir...</option>
                           {COUNTRIES.map(c => (
-                            <option key={c.code} value={c.code} className="bg-background">{c.flag} {c.name}</option>
+                            <option key={c.code} value={c.code} className="bg-background">{c.name}</option>
                           ))}
                         </select>
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <span className="text-lg w-6 text-center">{country2?.flag || '🌐'}</span>
+                        <div className="w-6 flex justify-center">
+                          {country2 ? <img src={`https://flagcdn.com/w20/${country2.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" /> : <Globe className="h-4 w-4 opacity-20" />}
+                        </div>
                         <select 
                           defaultValue={profile.secondaryCountryCode || ""}
                           onChange={(e) => handleUpdate(profile.id, 'secondaryCountryCode', e.target.value)}
@@ -109,7 +113,7 @@ export default function ProfileTableView({
                         >
                           <option value="" className="bg-background">Aucune</option>
                           {COUNTRIES.map(c => (
-                            <option key={c.code} value={c.code} className="bg-background">{c.flag} {c.name}</option>
+                            <option key={c.code} value={c.code} className="bg-background">{c.name}</option>
                           ))}
                         </select>
                       </div>

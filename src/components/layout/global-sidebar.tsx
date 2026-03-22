@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -139,7 +140,7 @@ export default function GlobalSidebar({
                     )}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-xl">{c.flag}</span>
+                      <img src={`https://flagcdn.com/w40/${c.code.toLowerCase()}.png`} alt="" className="h-4 w-auto rounded-sm" />
                       <span className="text-xs font-bold uppercase tracking-widest">{c.name}</span>
                     </div>
                     {filters.countries.has(c.code) && <Check className="h-3 w-3 text-primary" />}
