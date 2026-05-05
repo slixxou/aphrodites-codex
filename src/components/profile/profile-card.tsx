@@ -1,8 +1,7 @@
-
 "use client";
 
 import Image from "next/image";
-import { Eye, Plus, Check, Edit2, Trash2, ScanSearch, Loader2, Copy, Instagram, Link2, Diamond } from "lucide-react";
+import { Eye, Plus, Check, Edit2, Trash2, ScanSearch, Loader2, Copy, Instagram, Link2, Diamond, Shield } from "lucide-react";
 import type { Profile } from "@/lib/types";
 import { formatAttribute, isProfilePerfect } from "@/lib/types";
 import { useSound } from "@/hooks/use-sound";
@@ -11,6 +10,7 @@ import * as React from "react";
 import { findSimilarMuses } from "@/ai/flows/style-radar-flow";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { decryptData } from "@/lib/crypto-vault";
 
 type ProfileCardProps = {
   profile: Profile;
@@ -30,16 +30,40 @@ export default function ProfileCard({
   onHover
 }: ProfileCardProps) {
   const playClickSound = useSound();
+  const [isRadaring, setIsRadaring] = React.useState(false);
+  const [decryptedName, setDecryptedName] = React.useState(profile.name);
+  const [isShadow, setIsShadow] = React.useState(false);
+  
+  const perfect = isProfilePerfect(profile);
   const country = profile.countryCode ? getCountryByCode(profile.countryCode) : null;
   const secondaryCountry = profile.secondaryCountryCode ? getCountryByCode(profile.secondaryCountryCode) : null;
-  
-  const [isRadaring, setIsRadaring] = React.useState(false);
-  const perfect = isProfilePerfect(profile);
+
+  React.useEffect(() => {
+    const checkShadow = async () => {
+      const isEncrypted = profile.name.length > 20 && !profile.name.includes(" ");
+      setIsShadow(isEncrypted);
+      
+      if (isEncrypted) {
+        const key = localStorage.getItem('shadow_vault_key');
+        if (key) {
+          const dec = await decryptData(profile.name, key);
+          setDecryptedName(dec);
+        } else {
+          setDecryptedName("••••••••");
+        }
+      } else {
+        setDecryptedName(profile.name);
+      }
+    };
+    checkShadow();
+    window.addEventListener('vault-status-change', checkShadow);
+    return () => window.removeEventListener('vault-status-change', checkShadow);
+  }, [profile.name]);
 
   const handleCopyName = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    navigator.clipboard.writeText(profile.name);
-    toast({ title: "Copié !", description: `Le nom "${profile.name}" est dans le presse-papier.` });
+    navigator.clipboard.writeText(decryptedName);
+    toast({ title: "Copié !", description: `Le nom "${decryptedName}" est dans le presse-papier.` });
     playClickSound();
   };
 
@@ -47,21 +71,13 @@ export default function ProfileCard({
     e.stopPropagation();
     let url = "";
     if (type === 'instagram' && profile.instagram) {
-      url = profile.instagram.startsWith('http') 
-        ? profile.instagram 
-        : `https://instagram.com/${profile.instagram.replace('@', '')}`;
+      url = profile.instagram.startsWith('http') ? profile.instagram : `https://instagram.com/${profile.instagram.replace('@', '')}`;
     } else if (type === 'simpcity' && profile.simpcity) {
-      url = profile.simpcity.startsWith('http') 
-        ? profile.simpcity 
-        : `https://${profile.simpcity}`;
+      url = profile.simpcity.startsWith('http') ? profile.simpcity : `https://${profile.simpcity}`;
     }
-
     if (url) {
       navigator.clipboard.writeText(url);
-      toast({ 
-        title: "Lien copié !", 
-        description: `Lien ${type === 'instagram' ? 'Instagram' : 'Simpcity'} copié.` 
-      });
+      toast({ title: "Lien copié !", description: `Lien ${type === 'instagram' ? 'Instagram' : 'Simpcity'} copié.` });
       playClickSound();
     }
   };
@@ -89,13 +105,28 @@ export default function ProfileCard({
       onMouseEnter={() => onHover?.(profile.id)}
       onMouseLeave={() => onHover?.(null)}
     >
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-lg border border-white/5">
-        <Image src={profile.imageUrl} alt={profile.name} fill className="object-cover" sizes="(max-width: 640px) 160px, (max-width: 1024px) 260px, 300px" />
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-lg border border-white/5 bg-black">
+        <Image 
+          src={profile.imageUrl} 
+          alt={decryptedName} 
+          fill 
+          className="object-cover transition-all duration-700" 
+          style={{ filter: 'url(#argentique-grain) url(#halation)' }}
+          sizes="(max-width: 640px) 160px, (max-width: 1024px) 260px, 300px" 
+        />
         
         {perfect && (
           <div className="absolute top-2 right-2 z-30 animate-pulse">
             <div className="bg-black/60 backdrop-blur-md p-1.5 rounded-full border border-primary/50 shadow-[0_0_10px_rgba(229,9,20,0.5)]">
               <Diamond className="h-3 w-3 text-primary fill-primary" />
+            </div>
+          </div>
+        )}
+
+        {isShadow && (
+          <div className="absolute top-2 left-2 z-30">
+            <div className="bg-emerald-500/20 backdrop-blur-md p-1 rounded-full border border-emerald-500/50">
+              <Shield className="h-2 w-2 text-emerald-500" />
             </div>
           </div>
         )}
@@ -111,7 +142,7 @@ export default function ProfileCard({
              </div>
              <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-white font-bold text-sm truncate">{profile.name}</h3>
+                  <h3 className="text-white font-bold text-sm truncate">{decryptedName}</h3>
                   <div className="flex gap-1">
                     {profile.instagram && (
                       <button onClick={e => handleCopySocial(e, 'instagram')} className="p-1 hover:bg-white/10 rounded-full transition-colors">
@@ -130,7 +161,7 @@ export default function ProfileCard({
                    <div className="flex items-center gap-1">
                     {country && (
                       <div className="flex items-center gap-1">
-                        <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-2 w-auto" />
+                        <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-2 w-auto rounded-[1px]" />
                         <span className="text-[9px] text-white/60 uppercase">{country.name}</span>
                       </div>
                     )}
@@ -138,7 +169,7 @@ export default function ProfileCard({
                       <>
                         <span className="text-white/20">/</span>
                         <div className="flex items-center gap-1">
-                          <img src={`https://flagcdn.com/w20/${secondaryCountry.code.toLowerCase()}.png`} alt="" className="h-2 w-auto" />
+                          <img src={`https://flagcdn.com/w20/${secondaryCountry.code.toLowerCase()}.png`} alt="" className="h-2 w-auto rounded-[1px]" />
                           <span className="text-[9px] text-white/60 uppercase">{secondaryCountry.name}</span>
                         </div>
                       </>

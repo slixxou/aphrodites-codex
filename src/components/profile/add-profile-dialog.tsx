@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -25,6 +24,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import {
   Accordion,
   AccordionContent,
@@ -51,6 +51,7 @@ import { detectDuplicate } from "@/ai/flows/duplicate-detection-flow";
 import { useCollection, useMemoFirebase, useFirestore, useUser } from "@/firebase";
 import { collection, query } from "firebase/firestore";
 import ImageEditorDialog from "@/components/profile/image-editor-dialog";
+import { encryptData, decryptData } from "@/lib/crypto-vault";
 
 type ProfileFormDialogProps = {
   open: boolean;
@@ -75,6 +76,7 @@ export default function ProfileFormDialog({
   const [isGeneratingBio, setIsGeneratingBio] = React.useState(false);
   const [isCheckingDuplicate, setIsCheckingDuplicate] = React.useState(false);
   const [duplicateAlert, setDuplicateAlert] = React.useState<string | null>(null);
+  const [isShadowMode, setIsShadowMode] = React.useState(false);
   
   const [isCountryOpen, setIsCountryOpen] = React.useState(false);
   const [isSecondaryCountryOpen, setIsSecondaryCountryOpen] = React.useState(false);
@@ -117,66 +119,42 @@ export default function ProfileFormDialog({
   });
 
   React.useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (countryRef.current && !countryRef.current.contains(event.target as Node)) {
-        setIsCountryOpen(false);
-      }
-      if (secondaryCountryRef.current && !secondaryCountryRef.current.contains(event.target as Node)) {
-        setIsSecondaryCountryOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    const handleLoad = async () => {
+      if (open && profileToEdit) {
+        const key = localStorage.getItem('shadow_vault_key');
+        const isEncrypted = profileToEdit.name.length > 20 && !profileToEdit.name.includes(" ");
+        setIsShadowMode(isEncrypted);
 
-  React.useEffect(() => {
-    if (open) {
-      if (profileToEdit) {
+        let name = profileToEdit.name;
+        let pseudos = profileToEdit.otherPseudos || "";
+        let notes = profileToEdit.privateNotes || "";
+
+        if (isEncrypted && key) {
+          name = await decryptData(name, key);
+          pseudos = await decryptData(pseudos, key);
+          notes = await decryptData(notes, key);
+        }
+
         form.reset({
-          name: profileToEdit.name,
-          otherPseudos: profileToEdit.otherPseudos || "",
-          imageUrl: profileToEdit.imageUrl,
-          bannerImageUrl: profileToEdit.bannerImageUrl || "",
-          attributes: profileToEdit.attributes,
-          bio: profileToEdit.bio || "",
-          countryCode: profileToEdit.countryCode || "",
-          secondaryCountryCode: profileToEdit.secondaryCountryCode || "",
-          instagram: profileToEdit.instagram || "",
-          simpcity: profileToEdit.simpcity || "",
-          privateNotes: profileToEdit.privateNotes || "",
+          ...profileToEdit,
+          name,
+          otherPseudos: pseudos,
+          privateNotes: notes,
         });
         setPastedImage(profileToEdit.imageUrl);
         setPastedBannerImage(profileToEdit.bannerImageUrl || null);
-        setDuplicateAlert(null);
-      } else {
+      } else if (open) {
         form.reset({ name: "", otherPseudos: "", imageUrl: "", bannerImageUrl: "", attributes: [], bio: "", countryCode: "", secondaryCountryCode: "", instagram: "", simpcity: "", privateNotes: "" });
         setPastedImage(null);
         setPastedBannerImage(null);
-        setDuplicateAlert(null);
+        setIsShadowMode(false);
       }
-    }
-  }, [profileToEdit, form, open]);
+    };
+    handleLoad();
+  }, [profileToEdit, open]);
 
   const handleImageSelect = async (files: FileList | null, target: 'portrait' | 'banner') => {
     if (!files || files.length === 0) return;
-
-    if (target === 'portrait' && files.length > 1) {
-      toast({ title: "Importation par lot", description: `Importation de ${files.length} muses...` });
-      for (let i = 0; i < files.length; i++) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          onAddProfile({
-            name: `Muse Importée ${new Date().getTime() + i}`,
-            imageUrl: e.target?.result as string,
-            attributes: [],
-            bio: "Importé par lot.",
-          });
-        };
-        reader.readAsDataURL(files[i]);
-      }
-      return;
-    }
-
     const file = files[0];
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -207,10 +185,8 @@ export default function ProfileFormDialog({
       const currentAttributes = form.getValues("attributes") || [];
       const newAttributes = [...new Set([...currentAttributes, ...result.suggestedAttributes.filter(a => (ALL_ATTRIBUTES as readonly string[]).includes(a)) as Attribute[]])];
       form.setValue("attributes", newAttributes);
-      toast({ title: "Analyse terminée", description: `${result.suggestedAttributes.length} attributs détectés.` });
     } catch (err) {
       console.error(err);
-      toast({ variant: "destructive", title: "Erreur IA", description: "Impossible d'analyser l'image." });
     } finally {
       setIsSuggesting(false);
     }
@@ -223,20 +199,11 @@ export default function ProfileFormDialog({
     if (allMuses && allMuses.length > 0 && !isEditMode) {
       setIsCheckingDuplicate(true);
       try {
-        const res = await detectDuplicate({
-          newName: value,
-          existingMuses: allMuses.map(p => ({ id: p.id, name: p.name }))
-        });
-        if (res.isPotentialDuplicate) {
-          setDuplicateAlert(`Doublon possible : une muse nommée "${res.matchingId}" existe déjà.`);
-        } else {
-          setDuplicateAlert(null);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setIsCheckingDuplicate(false);
-      }
+        const res = await detectDuplicate({ newName: value, existingMuses: allMuses.map(p => ({ id: p.id, name: p.name })) });
+        if (res.isPotentialDuplicate) setDuplicateAlert(`Doublon possible : "${res.matchingId}" existe déjà.`);
+        else setDuplicateAlert(null);
+      } catch (err) { console.error(err); }
+      finally { setIsCheckingDuplicate(false); }
     }
 
     const parts = value.split(/[,/]/).map(p => p.trim());
@@ -256,19 +223,25 @@ export default function ProfileFormDialog({
       try {
         const result = await generateBio({ name });
         if (result.bio) form.setValue("bio", result.bio);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setIsGeneratingBio(false);
-      }
+      } catch (error) { console.error(error); }
+      finally { setIsGeneratingBio(false); }
     }
   };
 
-  const onSubmit = (data: ProfileFormValues) => {
+  const handleSubmitInternal = async (values: ProfileFormValues) => {
+    const key = localStorage.getItem('shadow_vault_key');
+    let finalValues = { ...values };
+
+    if (isShadowMode && key) {
+      finalValues.name = await encryptData(values.name, key);
+      if (values.otherPseudos) finalValues.otherPseudos = await encryptData(values.otherPseudos, key);
+      if (values.privateNotes) finalValues.privateNotes = await encryptData(values.privateNotes, key);
+    }
+
     if (isEditMode) {
-      onUpdateProfile({ ...profileToEdit!, ...data });
+      onUpdateProfile({ ...profileToEdit!, ...finalValues });
     } else {
-      onAddProfile(data);
+      onAddProfile(finalValues);
     }
     onOpenChange(false);
   };
@@ -280,18 +253,7 @@ export default function ProfileFormDialog({
 
   return (
     <>
-      <Dialog
-        open={open}
-        onOpenChange={(isOpen) => {
-          onOpenChange(isOpen);
-          if (!isOpen) {
-            form.reset();
-            setPastedImage(null);
-            setPastedBannerImage(null);
-            setDuplicateAlert(null);
-          }
-        }}
-      >
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="w-screen h-screen max-w-none rounded-none flex flex-col p-0 z-[9999] top-0 left-0 translate-x-0 translate-y-0 border-none bg-background overflow-hidden">
           <DialogHeader className="p-8 border-b flex-shrink-0 bg-background/95 backdrop-blur-xl z-20 sticky top-0">
             <div className="flex items-center justify-between max-w-7xl mx-auto w-full">
@@ -299,7 +261,13 @@ export default function ProfileFormDialog({
                 <DialogTitle className="text-4xl font-black tracking-tighter uppercase italic">
                   {isEditMode ? "Éditer la Muse" : "Nouvelle Muse"}
                 </DialogTitle>
-                <DialogDescription className="text-lg text-white/60 font-medium">Enregistrez l'élégance dans votre Codex.</DialogDescription>
+                <div className="flex items-center gap-4 mt-2">
+                   <div className="flex items-center gap-2 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+                      <Shield className={cn("h-4 w-4", isShadowMode ? "text-emerald-500" : "text-white/20")} />
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-500/80">Shadow Codex</span>
+                      <Switch checked={isShadowMode} onCheckedChange={setIsShadowMode} className="scale-75 data-[state=checked]:bg-emerald-500" />
+                   </div>
+                </div>
               </div>
               <DialogClose className="p-3 hover:bg-white/10 rounded-full transition-colors"><X className="h-8 w-8" /></DialogClose>
             </div>
@@ -307,11 +275,11 @@ export default function ProfileFormDialog({
 
           <div className="flex-1 overflow-y-auto bg-[#0a0a0a]">
             <Form {...form}>
-              <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="p-8 md:p-16 max-w-7xl mx-auto space-y-16 pb-40">
+              <form id={formId} onSubmit={form.handleSubmit(handleSubmitInternal)} className="p-8 md:p-16 max-w-7xl mx-auto space-y-16 pb-40">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
                   <div className="space-y-12">
                     {duplicateAlert && (
-                      <div className="p-4 bg-primary/10 border border-primary/20 rounded-xl flex items-center gap-4 animate-fade-in">
+                      <div className="p-4 bg-primary/10 border border-primary/20 rounded-xl flex items-center gap-4">
                         <AlertTriangle className="h-6 w-6 text-primary" />
                         <span className="text-sm font-bold text-primary">{duplicateAlert}</span>
                       </div>
@@ -326,7 +294,6 @@ export default function ProfileFormDialog({
                               Nom Principal {isCheckingDuplicate && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
                             </label>
                           </div>
-                          <FormMessage />
                         </FormItem>
                       )} />
                       <FormField control={form.control} name="otherPseudos" render={({ field }) => (
@@ -335,7 +302,6 @@ export default function ProfileFormDialog({
                             <input {...field} type="text" className="input-style" placeholder=" " />
                             <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2"><UserPlus className="h-3 w-3" /> Pseudos</label>
                           </div>
-                          <FormMessage />
                         </FormItem>
                       )} />
                     </div>
@@ -347,7 +313,6 @@ export default function ProfileFormDialog({
                             <input {...field} type="text" className="input-style" placeholder=" " />
                             <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2"><Instagram className="h-3 w-3" /> Instagram</label>
                           </div>
-                          <FormMessage />
                         </FormItem>
                       )} />
                       <FormField control={form.control} name="simpcity" render={({ field }) => (
@@ -356,7 +321,6 @@ export default function ProfileFormDialog({
                             <input {...field} type="text" className="input-style" placeholder=" " />
                             <label className="user-label font-bold uppercase text-[10px] tracking-widest flex items-center gap-2"><Link2 className="h-3 w-3" /> Simpcity</label>
                           </div>
-                          <FormMessage />
                         </FormItem>
                       )} />
                     </div>
@@ -365,9 +329,9 @@ export default function ProfileFormDialog({
                       <FormField control={form.control} name="countryCode" render={({ field }) => {
                         const selected = getCountryByCode(field.value || "");
                         return (
-                          <FormItem className="relative" ref={countryRef}>
+                          <FormItem className="relative">
                             <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 block">Nation Primaire</FormLabel>
-                            <div onClick={() => setIsCountryOpen(!isCountryOpen)} className={cn("flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 cursor-pointer hover:border-primary transition-all", isCountryOpen && "border-primary ring-1")}>
+                            <div onClick={() => setIsCountryOpen(!isCountryOpen)} className={cn("flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 cursor-pointer hover:border-primary transition-all", isCountryOpen && "border-primary")}>
                               <div className="w-8 flex justify-center">
                                 {selected ? <img src={`https://flagcdn.com/w40/${selected.code.toLowerCase()}.png`} alt="" className="h-5 w-auto rounded-sm" /> : <Globe className="h-5 w-5 opacity-40" />}
                               </div>
@@ -375,21 +339,19 @@ export default function ProfileFormDialog({
                               <ChevronDown className={cn("h-4 w-4 transition-transform", isCountryOpen && "rotate-180")} />
                             </div>
                             {isCountryOpen && (
-                              <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005] animate-fade-in">
-                                <div className="p-3 bg-white/5 border-b border-white/5 flex items-center gap-3"><Search className="h-4 w-4 opacity-40" /><input className="bg-transparent border-none text-sm w-full outline-none" placeholder="Chercher..." value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} onClick={(e) => e.stopPropagation()} autoFocus /></div>
+                              <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005]">
                                 <ScrollArea className="h-[200px]"><div className="p-2">{filteredCountries.map(c => (<div key={c.code} onClick={() => { field.onChange(c.code); setIsCountryOpen(false); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}><div className="flex items-center gap-3"><img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" /><span className="text-sm">{c.name}</span></div>{field.value === c.code && <Check className="h-4 w-4 text-primary" />}</div>))}</div></ScrollArea>
                               </div>
                             )}
-                            <FormMessage />
                           </FormItem>
                         );
                       }} />
                       <FormField control={form.control} name="secondaryCountryCode" render={({ field }) => {
                         const selected = getCountryByCode(field.value || "");
                         return (
-                          <FormItem className="relative" ref={secondaryCountryRef}>
+                          <FormItem className="relative">
                             <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2 block">Nation Secondaire</FormLabel>
-                            <div onClick={() => setIsSecondaryCountryOpen(!isSecondaryCountryOpen)} className={cn("flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 cursor-pointer hover:border-primary transition-all", isSecondaryCountryOpen && "border-primary ring-1")}>
+                            <div onClick={() => setIsSecondaryCountryOpen(!isSecondaryCountryOpen)} className={cn("flex items-center gap-4 h-14 w-full bg-card border-[1.5px] border-border rounded-md px-4 cursor-pointer hover:border-primary transition-all", isSecondaryCountryOpen && "border-primary")}>
                               <div className="w-8 flex justify-center">
                                 {selected ? <img src={`https://flagcdn.com/w40/${selected.code.toLowerCase()}.png`} alt="" className="h-5 w-auto rounded-sm" /> : <Globe className="h-5 w-5 opacity-40" />}
                               </div>
@@ -397,12 +359,10 @@ export default function ProfileFormDialog({
                               <ChevronDown className={cn("h-4 w-4 transition-transform", isSecondaryCountryOpen && "rotate-180")} />
                             </div>
                             {isSecondaryCountryOpen && (
-                              <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005] animate-fade-in">
-                                <div className="p-3 bg-white/5 flex items-center gap-3"><Search className="h-4 w-4 opacity-40" /><input className="bg-transparent border-none text-sm w-full outline-none" placeholder="Chercher..." value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} onClick={(e) => e.stopPropagation()} autoFocus /></div>
-                                <ScrollArea className="h-[200px]"><div className="p-2"><div onClick={() => { field.onChange(""); setIsSecondaryCountryOpen(false); }} className="p-3 cursor-pointer hover:bg-white/10 text-white/30 text-sm italic">Aucune</div>{filteredCountries.map(c => (<div key={c.code} onClick={() => { field.onChange(c.code); setIsSecondaryCountryOpen(false); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}><div className="flex items-center gap-3"><img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" /><span className="text-sm">{c.name}</span></div>{field.value === c.code && <Check className="h-4 w-4 text-primary" />}</div>))}</div></ScrollArea>
+                              <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005]">
+                                <ScrollArea className="h-[200px]"><div className="p-2">{filteredCountries.map(c => (<div key={c.code} onClick={() => { field.onChange(c.code); setIsSecondaryCountryOpen(false); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}><div className="flex items-center gap-3"><img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" /><span className="text-sm">{c.name}</span></div>{field.value === c.code && <Check className="h-4 w-4 text-primary" />}</div>))}</div></ScrollArea>
                               </div>
                             )}
-                            <FormMessage />
                           </FormItem>
                         );
                       }} />
@@ -412,7 +372,6 @@ export default function ProfileFormDialog({
                       <FormItem>
                         <FormLabel className="flex items-center gap-2 font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Biographie {isGeneratingBio && <Sparkles className="h-3 w-3 animate-pulse text-primary" />}</FormLabel>
                         <FormControl><Textarea placeholder="L'essence d'une muse..." className="min-h-[150px] text-lg bg-white/5 border-white/5 focus:border-primary/50 transition-all" {...field} /></FormControl>
-                        <FormMessage />
                       </FormItem>
                     )} />
 
@@ -420,41 +379,34 @@ export default function ProfileFormDialog({
                       <FormItem>
                         <FormLabel className="flex items-center gap-2 font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2"><FileText className="h-3 w-3" /> Notes Privées</FormLabel>
                         <FormControl><Textarea placeholder="..." className="min-h-[100px] text-sm bg-primary/5 border-primary/10 italic" {...field} /></FormControl>
-                        <FormMessage />
                       </FormItem>
                     )} />
-                    
-                    {isEditMode && profileToEdit && <MoodboardDisplay profile={profileToEdit} />}
                   </div>
 
                   <div className="space-y-12">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                        <FormItem>
                           <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Portrait</FormLabel>
-                          <FormControl>
-                            <div className="relative aspect-[2/3] w-full max-w-[300px] mx-auto rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5" onClick={() => portraitInputRef.current?.click()}>
-                              {pastedImage ? (
-                                <><Image src={pastedImage} alt="Portrait" fill className="object-cover" /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Camera className="text-white h-10 w-10" /></div></>
-                              ) : (
-                                <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Camera className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Photo Obligatoire</p></div>
-                              )}
-                              <input ref={portraitInputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleImageSelect(e.target.files, 'portrait')} />
-                            </div>
-                          </FormControl>
+                          <div className="relative aspect-[2/3] w-full max-w-[300px] mx-auto rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5" onClick={() => portraitInputRef.current?.click()}>
+                            {pastedImage ? (
+                              <><Image src={pastedImage} alt="Portrait" fill className="object-cover" style={{ filter: 'url(#argentique-grain)' }} /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Camera className="text-white h-10 w-10" /></div></>
+                            ) : (
+                              <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Camera className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Photo Obligatoire</p></div>
+                            )}
+                            <input ref={portraitInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageSelect(e.target.files, 'portrait')} />
+                          </div>
                         </FormItem>
 
                         <FormItem>
                           <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Bannière Hero</FormLabel>
-                          <FormControl>
-                            <div className="relative aspect-[16/9] w-full rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5" onClick={() => bannerInputRef.current?.click()}>
-                              {pastedBannerImage ? (
-                                <><Image src={pastedBannerImage} alt="Banner" fill className="object-cover" /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Layout className="text-white h-10 w-10" /></div></>
-                              ) : (
-                                <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Layout className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Paysage (16:9)</p></div>
-                              )}
-                              <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageSelect(e.target.files, 'banner')} />
-                            </div>
-                          </FormControl>
+                          <div className="relative aspect-[16/9] w-full rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5" onClick={() => bannerInputRef.current?.click()}>
+                            {pastedBannerImage ? (
+                              <><Image src={pastedBannerImage} alt="Banner" fill className="object-cover" style={{ filter: 'url(#argentique-grain)' }} /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Layout className="text-white h-10 w-10" /></div></>
+                            ) : (
+                              <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Layout className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Paysage (16:9)</p></div>
+                            )}
+                            <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageSelect(e.target.files, 'banner')} />
+                          </div>
                         </FormItem>
                     </div>
 

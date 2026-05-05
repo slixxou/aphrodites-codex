@@ -1,10 +1,11 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Search, Bell, User, Plus, Sparkles, LayoutGrid, MonitorPlay, Table2 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Search, Bell, User, Plus, Sparkles, LayoutGrid, MonitorPlay, Shield, ShieldCheck } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import StudioDialog from "@/components/studio/studio-dialog";
 import type { Profile } from "@/lib/types";
+import { toast } from "@/hooks/use-toast";
 
 export default function Header({
   className,
@@ -32,6 +33,8 @@ export default function Header({
   extraControls?: React.ReactNode;
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [vaultUnlocked, setVaultUnlocked] = useState(false);
+  const pressTimer = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -39,6 +42,27 @@ export default function Header({
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const handleVaultStart = () => {
+    pressTimer.current = setTimeout(() => {
+      const password = window.prompt("Mot de passe du Shadow Codex :");
+      if (password) {
+        localStorage.setItem('shadow_vault_key', password);
+        setVaultUnlocked(true);
+        window.dispatchEvent(new Event('vault-status-change'));
+        toast({ title: "Shadow Codex Déverrouillé", description: "Les données chiffrées sont maintenant lisibles." });
+      }
+    }, 2000);
+  };
+
+  const handleVaultEnd = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+  };
+
+  useEffect(() => {
+    const key = localStorage.getItem('shadow_vault_key');
+    if (key) setVaultUnlocked(true);
   }, []);
 
   return (
@@ -52,14 +76,23 @@ export default function Header({
     >
       <div className="container h-full flex items-center justify-between px-4 md:px-12 max-w-none">
         <div className="flex items-center gap-6 md:gap-12">
-          <a href="/" className="flex items-center">
+          <div 
+            className="flex items-center cursor-pointer select-none"
+            onMouseDown={handleVaultStart}
+            onMouseUp={handleVaultEnd}
+            onMouseLeave={handleVaultEnd}
+            onTouchStart={handleVaultStart}
+            onTouchEnd={handleVaultEnd}
+          >
             <span className={cn(
-              "font-black text-2xl md:text-3xl tracking-tighter uppercase italic",
-              viewMode === 'gallery' ? "text-black" : "text-primary"
+              "font-black text-2xl md:text-3xl tracking-tighter uppercase italic transition-all active:scale-95",
+              viewMode === 'gallery' ? "text-black" : "text-primary",
+              vaultUnlocked && "text-emerald-500"
             )}>
               Aphrodite
             </span>
-          </a>
+            {vaultUnlocked && <ShieldCheck className="h-4 w-4 ml-2 text-emerald-500 animate-pulse" />}
+          </div>
           
           <nav className={cn(
             "hidden lg:flex items-center gap-6 text-sm font-semibold",
