@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview A bio generation AI agent focused on factual and informative content.
+ * @fileOverview A bio generation AI agent focused on factual, technical and informative content.
  * 
  * - generateBio - A function that handles the bio generation process.
  * - GenerateBioInput - The input type for the generateBio function.
@@ -29,15 +29,23 @@ const prompt = ai.definePrompt({
   name: 'generateBioPrompt',
   input: {schema: GenerateBioInputSchema},
   output: {schema: GenerateBioOutputSchema},
-  prompt: `Generate an informative, factual, and professional biography for {{{name}}}.
+  prompt: `You are a high-end data analyst for a prestigious photography and talent codex.
+Generate a strictly INFORMATIVE, FACTUAL, and TECHNICAL biography for "{{{name}}}".
 
-Prioritize real, verifiable information found in public records, official websites, and recognized social media profiles. The biography should focus on career milestones, professional achievements, and public persona details.
+The output must avoid all poetic, flowery, or admiring language. Use the style of professional databases like FamousBirthdays or Babepedia.
 
-The tone must be neutral and informative, reading like a professional resume summary or a Wikipedia introduction. Avoid poetic, flowery, or overly admiring language. 
+STRUCTURE OF THE OUTPUT:
+1. Summary: Start with a clear identification (Age, profession, physical attributes like eye color, hair type, and distinctive features).
+2. Career & Impact: Detail their professional path, milestones, and platforms where they are active.
+3. Social Reach: Mention follower counts and social media presence (TikTok, Twitter, Instagram, Snapchat, etc.) if available.
+4. Geography: State their origin (Nationality, State, City).
+5. Categories: List the themes or niches they are associated with (e.g., Cosplay, Lifestyle, Petite, Fashion, etc.).
+6. Links: Include public social media links if they can be reliably identified.
 
-If the person is a recognized public figure or model, provide accurate data regarding their career and impact. If the name is not specifically recognized, create a plausible and professional biography based on industry standards for someone in that field. 
-
-The biography should be at least two paragraphs long and well-structured. Do not mention that the information might be fictional if data is scarce.
+INSTRUCTIONS:
+- Prioritize real, verifiable information from public records and official profiles.
+- If data is scarce, provide a professional summary based on industry standards for their specific niche.
+- Ensure the tone remains neutral and encyclopedia-like.
 `,
 });
 
