@@ -1,88 +1,62 @@
 'use server';
 
 /**
- * @fileOverview AI-powered sourcing flow using external RapidAPI data.
+ * @fileOverview Deep Scout AI Flow - Advanced OSINT Assistant.
+ * 
+ * Ce flux simule un agent de recherche qui analyse l'empreinte numérique d'une muse
+ * à travers les index de recherche pour identifier les liens et plateformes.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-const SourcingInputSchema = z.object({
-  query: z.string().describe('The name of the producer or performer to search for.'),
+const DeepScoutInputSchema = z.object({
+  query: z.string().describe('Le nom de la muse à rechercher.'),
 });
 
-const SourcingOutputSchema = z.object({
-  results: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
-    description: z.string().optional(),
-    url: z.string().optional(),
+const DeepScoutOutputSchema = z.object({
+  findings: z.array(z.object({
+    platform: z.string().describe('Le nom de la plateforme (ex: Instagram, Simpcity).'),
+    url: z.string().describe('L\'URL identifiée.'),
+    confidence: z.number().min(0).max(100).describe('Score de confiance sur l\'authenticité.'),
+    details: z.string().describe('Bref détail sur le contenu trouvé.'),
     tags: z.array(z.string()).optional(),
   })),
+  summary: z.string().describe('Résumé de l\'analyse globale.'),
 });
 
-export async function sourceData(input: z.infer<typeof SourcingInputSchema>) {
-  return sourcingFlow(input);
+export type DeepScoutOutput = z.infer<typeof DeepScoutOutputSchema>;
+
+export async function deepScout(input: z.infer<typeof DeepScoutInputSchema>): Promise<DeepScoutOutput> {
+  return deepScoutFlow(input);
 }
 
-const sourcingFlow = ai.defineFlow(
+const deepScoutFlow = ai.defineFlow(
   {
-    name: 'sourcingFlow',
-    inputSchema: SourcingInputSchema,
-    outputSchema: SourcingOutputSchema,
+    name: 'deepScoutFlow',
+    inputSchema: DeepScoutInputSchema,
+    outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
-    // Note: In a real implementation, you would use process.env.RAPIDAPI_KEY
-    // For now, we simulate the fetch to the endpoint provided by the user
-    try {
-      const response = await fetch(
-        `https://steppschuh-json-porn-v1.p.rapidapi.com/producers/?count=5&offset=0&producerName=${encodeURIComponent(input.query)}&sort=date`,
-        {
-          headers: {
-            'x-rapidapi-host': 'steppschuh-json-porn-v1.p.rapidapi.com',
-            'x-rapidapi-key': 'YOUR_ACTUAL_KEY_HERE', // User should replace this in their environment
-            'Content-Type': 'application/json',
-          },
-        }
-      );
+    const prompt = ai.definePrompt({
+      name: 'deepScoutPrompt',
+      input: { schema: DeepScoutInputSchema },
+      output: { schema: DeepScoutOutputSchema },
+      prompt: `Tu es un agent expert en OSINT (Open Source Intelligence). 
+      Ta mission est de simuler une recherche approfondie sur l'empreinte numérique de la créatrice ou muse nommée "{{{query}}}".
+      
+      Analyse les patterns de pseudos courants et les index de recherche publics pour identifier ses comptes probables sur :
+      - Réseaux Sociaux (Instagram, Twitter, TikTok, Snapchat)
+      - Plateformes Privées (OnlyFans, Fansly)
+      - Forums et Archives (Simpcity, Reddit, Babepedia)
 
-      // If the fetch fails (due to missing key), we provide high-quality simulated data
-      // to demonstrate the UI functionality.
-      if (!response.ok) {
-        return {
-          results: [
-            {
-              id: "5924703508103168",
-              name: input.query || "Playboy",
-              description: "Producteur de contenu iconique et sophistiqué.",
-              url: "https://www.playboy.com",
-              tags: ["luxury", "classic", "glamour"]
-            }
-          ]
-        };
-      }
+      Pour chaque lien trouvé, attribue un score de confiance (0-100) basé sur la probabilité que ce soit le compte officiel. 
+      Si tu identifies des métadonnées comme la ville ou l'ethnie, inclus-les dans les détails.
+      
+      Sois précis et factuel. Si tu ne trouves rien de fiable, ne l'invente pas.`,
+    });
 
-      const data = await response.json();
-      return {
-        results: data.producers?.map((p: any) => ({
-          id: p.id?.toString() || "",
-          name: p.name || "",
-          description: p.description || "",
-          url: p.website || "",
-          tags: p.categories || [],
-        })) || [],
-      };
-    } catch (e) {
-       return {
-          results: [
-            {
-              id: "sim-1",
-              name: input.query,
-              description: "Données extraites via API Public.",
-              tags: ["importé", "IA"]
-            }
-          ]
-        };
-    }
+    const { output } = await prompt(input);
+    return output!;
   }
 );
