@@ -105,7 +105,7 @@ export default function ProfileCard({
       onMouseEnter={() => onHover?.(profile.id)}
       onMouseLeave={() => onHover?.(null)}
     >
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-lg border border-white/5 bg-black">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-lg border border-white/5 bg-background">
         <Image 
           src={profile.imageUrl} 
           alt={decryptedName} 
