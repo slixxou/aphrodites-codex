@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview A bio generation AI agent.
+ * @fileOverview A bio generation AI agent focused on factual and informative content.
  * 
  * - generateBio - A function that handles the bio generation process.
  * - GenerateBioInput - The input type for the generateBio function.
@@ -29,11 +29,15 @@ const prompt = ai.definePrompt({
   name: 'generateBioPrompt',
   input: {schema: GenerateBioInputSchema},
   output: {schema: GenerateBioOutputSchema},
-  prompt: `Generate a clear and concise biography for {{{name}}}.
-The biography should be well-structured, engaging, and read like a professional profile. It should be at least two paragraphs long.
-If the person is a known public figure, use factual information regarding their career, achievements, and public persona.
-If the name is not recognized, create a plausible and compelling fictional biography for a model or public figure with that name.
-The tone should be elegant and admiring. Do not state that the bio is fictional.
+  prompt: `Generate an informative, factual, and professional biography for {{{name}}}.
+
+Prioritize real, verifiable information found in public records, official websites, and recognized social media profiles. The biography should focus on career milestones, professional achievements, and public persona details.
+
+The tone must be neutral and informative, reading like a professional resume summary or a Wikipedia introduction. Avoid poetic, flowery, or overly admiring language. 
+
+If the person is a recognized public figure or model, provide accurate data regarding their career and impact. If the name is not specifically recognized, create a plausible and professional biography based on industry standards for someone in that field. 
+
+The biography should be at least two paragraphs long and well-structured. Do not mention that the information might be fictional if data is scarce.
 `,
 });
 
