@@ -1,15 +1,15 @@
+
 "use client";
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Instagram, Link2, FileText, AlertTriangle, Layers, UserPlus, Shield, ShieldAlert } from "lucide-react";
+import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Instagram, Link2, FileText, AlertTriangle, Layers, UserPlus, Shield, Edit2 } from "lucide-react";
 import Image from "next/image";
 
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -21,7 +21,6 @@ import {
   FormField,
   FormItem,
   FormLabel,
-  FormMessage,
 } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
@@ -31,6 +30,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "@/hooks/use-toast";
 import type { Attribute, Profile, ProfileFormValues } from "@/lib/types";
 import {
@@ -40,13 +43,9 @@ import {
   formatAttribute,
 } from "@/lib/types";
 import { suggestAttributes } from "@/ai/ai-attribute-suggestion";
-import { Textarea } from "@/components/ui/textarea";
 import { generateBio } from "@/ai/generate-bio-flow";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { COUNTRIES, getCountryByCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
-import MoodboardDisplay from "@/components/profile/moodboard-display";
 import { detectDuplicate } from "@/ai/flows/duplicate-detection-flow";
 import { useCollection, useMemoFirebase, useFirestore, useUser } from "@/firebase";
 import { collection, query } from "firebase/firestore";
@@ -81,8 +80,6 @@ export default function ProfileFormDialog({
   const [isCountryOpen, setIsCountryOpen] = React.useState(false);
   const [isSecondaryCountryOpen, setIsSecondaryCountryOpen] = React.useState(false);
   const [countrySearch, setCountrySearch] = React.useState("");
-  const countryRef = React.useRef<HTMLDivElement>(null);
-  const secondaryCountryRef = React.useRef<HTMLDivElement>(null);
   
   const [imageToEdit, setImageToEdit] = React.useState<string | null>(null);
   const [editTarget, setEditTarget] = React.useState<'portrait' | 'banner'>('portrait');
@@ -148,10 +145,11 @@ export default function ProfileFormDialog({
         setPastedImage(null);
         setPastedBannerImage(null);
         setIsShadowMode(false);
+        setCountrySearch("");
       }
     };
     handleLoad();
-  }, [profileToEdit, open]);
+  }, [profileToEdit, open, form]);
 
   const handleImageSelect = async (files: FileList | null, target: 'portrait' | 'banner') => {
     if (!files || files.length === 0) return;
@@ -247,7 +245,7 @@ export default function ProfileFormDialog({
   };
 
   const filteredCountries = React.useMemo(() => {
-    if (!countrySearch) return COUNTRIES.slice(0, 50);
+    if (!countrySearch) return COUNTRIES;
     return COUNTRIES.filter(c => c.name.toLowerCase().includes(countrySearch.toLowerCase()));
   }, [countrySearch]);
 
@@ -339,8 +337,36 @@ export default function ProfileFormDialog({
                               <ChevronDown className={cn("h-4 w-4 transition-transform", isCountryOpen && "rotate-180")} />
                             </div>
                             {isCountryOpen && (
-                              <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005]">
-                                <ScrollArea className="h-[200px]"><div className="p-2">{filteredCountries.map(c => (<div key={c.code} onClick={() => { field.onChange(c.code); setIsCountryOpen(false); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}><div className="flex items-center gap-3"><img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" /><span className="text-sm">{c.name}</span></div>{field.value === c.code && <Check className="h-4 w-4 text-primary" />}</div>))}</div></ScrollArea>
+                              <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005] overflow-hidden">
+                                <div className="p-3 border-b border-white/5 bg-white/5">
+                                  <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3 w-3 text-white/40" />
+                                    <Input 
+                                      placeholder="Chercher un pays..." 
+                                      className="h-9 pl-9 text-xs bg-black/40 border-white/10 focus:ring-1 focus:ring-primary/50"
+                                      value={countrySearch}
+                                      onChange={(e) => setCountrySearch(e.target.value)}
+                                      onClick={(e) => e.stopPropagation()}
+                                      autoFocus
+                                    />
+                                  </div>
+                                </div>
+                                <ScrollArea className="h-[300px]">
+                                  <div className="p-2">
+                                    {filteredCountries.map(c => (
+                                      <div key={c.code} onClick={() => { field.onChange(c.code); setIsCountryOpen(false); setCountrySearch(""); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}>
+                                        <div className="flex items-center gap-3">
+                                          <img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" />
+                                          <span className="text-sm">{c.name}</span>
+                                        </div>
+                                        {field.value === c.code && <Check className="h-4 w-4 text-primary" />}
+                                      </div>
+                                    ))}
+                                    {filteredCountries.length === 0 && (
+                                      <div className="p-8 text-center text-xs text-white/20 uppercase font-bold">Aucun pays trouvé</div>
+                                    )}
+                                  </div>
+                                </ScrollArea>
                               </div>
                             )}
                           </FormItem>
@@ -359,8 +385,36 @@ export default function ProfileFormDialog({
                               <ChevronDown className={cn("h-4 w-4 transition-transform", isSecondaryCountryOpen && "rotate-180")} />
                             </div>
                             {isSecondaryCountryOpen && (
-                              <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005]">
-                                <ScrollArea className="h-[200px]"><div className="p-2">{filteredCountries.map(c => (<div key={c.code} onClick={() => { field.onChange(c.code); setIsSecondaryCountryOpen(false); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}><div className="flex items-center gap-3"><img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" /><span className="text-sm">{c.name}</span></div>{field.value === c.code && <Check className="h-4 w-4 text-primary" />}</div>))}</div></ScrollArea>
+                              <div className="absolute top-full left-0 w-full mt-2 bg-card border border-white/10 shadow-2xl rounded-xl z-[10005] overflow-hidden">
+                                <div className="p-3 border-b border-white/5 bg-white/5">
+                                  <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3 w-3 text-white/40" />
+                                    <Input 
+                                      placeholder="Chercher un pays..." 
+                                      className="h-9 pl-9 text-xs bg-black/40 border-white/10 focus:ring-1 focus:ring-primary/50"
+                                      value={countrySearch}
+                                      onChange={(e) => setCountrySearch(e.target.value)}
+                                      onClick={(e) => e.stopPropagation()}
+                                      autoFocus
+                                    />
+                                  </div>
+                                </div>
+                                <ScrollArea className="h-[300px]">
+                                  <div className="p-2">
+                                    {filteredCountries.map(c => (
+                                      <div key={c.code} onClick={() => { field.onChange(c.code); setIsSecondaryCountryOpen(false); setCountrySearch(""); }} className={cn("flex items-center justify-between p-3 rounded-md cursor-pointer hover:bg-white/10", field.value === c.code && "bg-primary/20")}>
+                                        <div className="flex items-center gap-3">
+                                          <img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" />
+                                          <span className="text-sm">{c.name}</span>
+                                        </div>
+                                        {field.value === c.code && <Check className="h-4 w-4 text-primary" />}
+                                      </div>
+                                    ))}
+                                    {filteredCountries.length === 0 && (
+                                      <div className="p-8 text-center text-xs text-white/20 uppercase font-bold">Aucun pays trouvé</div>
+                                    )}
+                                  </div>
+                                </ScrollArea>
                               </div>
                             )}
                           </FormItem>
@@ -387,11 +441,36 @@ export default function ProfileFormDialog({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                        <FormItem>
                           <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Portrait</FormLabel>
-                          <div className="relative aspect-[2/3] w-full max-w-[300px] mx-auto rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5" onClick={() => portraitInputRef.current?.click()}>
+                          <div className="relative aspect-[2/3] w-full max-w-[300px] mx-auto rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5">
                             {pastedImage ? (
-                              <><Image src={pastedImage} alt="Portrait" fill className="object-cover" /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Camera className="text-white h-10 w-10" /></div></>
+                              <>
+                                <Image src={pastedImage} alt="Portrait" fill className="object-cover" />
+                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all gap-4">
+                                  <Button 
+                                    type="button" 
+                                    variant="secondary" 
+                                    size="icon" 
+                                    className="h-10 w-10 rounded-full" 
+                                    onClick={(e) => { e.stopPropagation(); setImageToEdit(pastedImage); setEditTarget('portrait'); setIsEditorOpen(true); }}
+                                  >
+                                    <Edit2 className="h-5 w-5" />
+                                  </Button>
+                                  <Button 
+                                    type="button" 
+                                    variant="secondary" 
+                                    size="icon" 
+                                    className="h-10 w-10 rounded-full" 
+                                    onClick={(e) => { e.stopPropagation(); portraitInputRef.current?.click(); }}
+                                  >
+                                    <Camera className="h-5 w-5" />
+                                  </Button>
+                                </div>
+                              </>
                             ) : (
-                              <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Camera className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Photo Obligatoire</p></div>
+                              <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center" onClick={() => portraitInputRef.current?.click()}>
+                                <Camera className="h-14 w-14" />
+                                <p className="text-xs font-bold uppercase tracking-tighter">Photo Obligatoire</p>
+                              </div>
                             )}
                             <input ref={portraitInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageSelect(e.target.files, 'portrait')} />
                           </div>
@@ -399,11 +478,36 @@ export default function ProfileFormDialog({
 
                         <FormItem>
                           <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Bannière Hero</FormLabel>
-                          <div className="relative aspect-[16/9] w-full rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5" onClick={() => bannerInputRef.current?.click()}>
+                          <div className="relative aspect-[16/9] w-full rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5">
                             {pastedBannerImage ? (
-                              <><Image src={pastedBannerImage} alt="Banner" fill className="object-cover" /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Layout className="text-white h-10 w-10" /></div></>
+                              <>
+                                <Image src={pastedBannerImage} alt="Banner" fill className="object-cover" />
+                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all gap-4">
+                                  <Button 
+                                    type="button" 
+                                    variant="secondary" 
+                                    size="icon" 
+                                    className="h-10 w-10 rounded-full" 
+                                    onClick={(e) => { e.stopPropagation(); setImageToEdit(pastedBannerImage); setEditTarget('banner'); setIsEditorOpen(true); }}
+                                  >
+                                    <Edit2 className="h-5 w-5" />
+                                  </Button>
+                                  <Button 
+                                    type="button" 
+                                    variant="secondary" 
+                                    size="icon" 
+                                    className="h-10 w-10 rounded-full" 
+                                    onClick={(e) => { e.stopPropagation(); bannerInputRef.current?.click(); }}
+                                  >
+                                    <Layout className="h-5 w-5" />
+                                  </Button>
+                                </div>
+                              </>
                             ) : (
-                              <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Layout className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Paysage (16:9)</p></div>
+                              <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center" onClick={() => bannerInputRef.current?.click()}>
+                                <Layout className="h-14 w-14" />
+                                <p className="text-xs font-bold uppercase tracking-tighter">Paysage (16:9)</p>
+                              </div>
                             )}
                             <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageSelect(e.target.files, 'banner')} />
                           </div>

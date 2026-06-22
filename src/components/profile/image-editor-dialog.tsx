@@ -92,7 +92,6 @@ export default function ImageEditorDialog({
     const initialCrop = centerAspectCrop(width, height, aspect);
     setCrop(initialCrop);
     
-    // Convert percentage crop to pixel crop for initial state
     setCompletedCrop({
         unit: 'px',
         x: (initialCrop.x * width) / 100,
@@ -141,7 +140,6 @@ export default function ImageEditorDialog({
       
       ctx.save();
       
-      // Basic transformations
       ctx.translate(canvas.width / 2, canvas.height / 2);
       ctx.rotate((rotation * Math.PI) / 180);
       ctx.scale(flip.horizontal ? -1 : 1, flip.vertical ? -1 : 1);
