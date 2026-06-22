@@ -15,16 +15,23 @@ import CompareMuses from '@/components/studio/compare-muses';
 import WorldMap from '@/components/studio/world-map';
 import { semanticSearch } from '@/ai/flows/semantic-search-flow';
 import { deepScout, type DeepScoutOutput } from '@/ai/flows/sourcing-flow';
-import type { Profile } from '@/lib/types';
+import type { Profile, ProfileFormValues } from '@/lib/types';
 import ProfileCard from '@/components/profile/profile-card';
 import { toast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDelete }: { 
+export default function StudioDialog({ 
+  profiles, 
+  onTogglePotential, 
+  onEdit, 
+  onDelete,
+  onImportScout
+}: { 
   profiles: Profile[],
   onTogglePotential: (id: string, current: boolean) => void,
   onEdit: (p: Profile) => void,
-  onDelete: (p: Profile) => void
+  onDelete: (p: Profile) => void,
+  onImportScout?: (data: Partial<ProfileFormValues>) => void
 }) {
   const [activeTab, setActiveTab] = React.useState<'search' | 'compare' | 'stats' | 'map' | 'scout'>('search');
   
@@ -75,6 +82,23 @@ export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDe
     } finally {
       setIsScouting(false);
     }
+  };
+
+  const handleImport = (finding: any) => {
+    if (!onImportScout) return;
+    
+    const importData: Partial<ProfileFormValues> = {
+      name: scoutQuery,
+      bio: scoutResult?.suggestedBio || "",
+      attributes: (scoutResult?.suggestedAttributes as any) || [],
+    };
+
+    // Map platform to specific fields
+    if (finding.platform.toLowerCase().includes('instagram')) importData.instagram = finding.url;
+    if (finding.platform.toLowerCase().includes('simpcity')) importData.simpcity = finding.url;
+
+    onImportScout(importData);
+    toast({ title: "Données Importées", description: "Le formulaire a été pré-rempli." });
   };
 
   const matchedProfiles = profiles.filter(p => searchResult?.matchedIds.includes(p.id));
@@ -169,7 +193,7 @@ export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDe
                        <Target className="h-6 w-6 text-primary" />
                        Assistant Scout OSINT
                     </h3>
-                    <p className="text-sm text-white/40 max-w-2xl">L'IA va scanner l'empreinte numérique de la muse à travers les index de recherche pour compiler ses liens et plateformes officiels.</p>
+                    <p className="text-sm text-white/40 max-w-2xl">L'IA analyse l'empreinte numérique via des patterns prédictifs et sa connaissance du web pour compiler les points d'entrée officiels.</p>
                  </div>
 
                  <form onSubmit={handleDeepScout} className="relative group">
@@ -192,7 +216,7 @@ export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDe
                 {isScouting && (
                   <div className="flex flex-col items-center justify-center py-20 gap-4 animate-pulse">
                      <Loader2 className="h-12 w-12 text-primary animate-spin" />
-                     <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Analyse de l'empreinte numérique en cours...</p>
+                     <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Analyse prédictive en cours...</p>
                   </div>
                 )}
 
@@ -218,7 +242,7 @@ export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDe
                                 "px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border",
                                 finding.confidence > 80 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500" : "bg-primary/10 border-primary/30 text-primary"
                               )}>
-                                 {finding.confidence}% Match
+                                 {finding.confidence}% Certitude
                               </div>
                            </div>
 
@@ -234,9 +258,14 @@ export default function StudioDialog({ profiles, onTogglePotential, onEdit, onDe
                               <a href={finding.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/20 hover:text-white transition-colors">
                                  Lien Direct <ExternalLink className="h-3 w-3" />
                               </a>
-                              <button className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-[9px] font-black uppercase tracking-widest rounded-md hover:scale-105 transition-all">
-                                 <Plus className="h-3 w-3" /> Importer
-                              </button>
+                              <DialogClose asChild>
+                                <button 
+                                  onClick={() => handleImport(finding)}
+                                  className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-[9px] font-black uppercase tracking-widest rounded-md hover:scale-105 transition-all"
+                                >
+                                  <Plus className="h-3 w-3" /> Importer
+                                </button>
+                              </DialogClose>
                            </div>
                         </div>
                       ))}

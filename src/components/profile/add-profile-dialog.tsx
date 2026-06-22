@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -58,6 +57,7 @@ type ProfileFormDialogProps = {
   onAddProfile: (profile: ProfileFormValues) => void;
   onUpdateProfile: (profile: Profile) => void;
   profileToEdit: Profile | null;
+  importData?: Partial<ProfileFormValues> | null;
 };
 
 export default function ProfileFormDialog({
@@ -66,6 +66,7 @@ export default function ProfileFormDialog({
   onAddProfile,
   onUpdateProfile,
   profileToEdit,
+  importData,
 }: ProfileFormDialogProps) {
   const firestore = useFirestore();
   const { user } = useUser();
@@ -140,6 +141,22 @@ export default function ProfileFormDialog({
         });
         setPastedImage(profileToEdit.imageUrl);
         setPastedBannerImage(profileToEdit.bannerImageUrl || null);
+      } else if (open && importData) {
+        form.reset({
+          name: importData.name || "",
+          otherPseudos: importData.otherPseudos || "",
+          imageUrl: importData.imageUrl || "",
+          bannerImageUrl: importData.bannerImageUrl || "",
+          attributes: importData.attributes || [],
+          bio: importData.bio || "",
+          countryCode: importData.countryCode || "",
+          secondaryCountryCode: importData.secondaryCountryCode || "",
+          instagram: importData.instagram || "",
+          simpcity: importData.simpcity || "",
+          privateNotes: importData.privateNotes || "",
+        });
+        setPastedImage(importData.imageUrl || null);
+        setPastedBannerImage(importData.bannerImageUrl || null);
       } else if (open) {
         form.reset({ name: "", otherPseudos: "", imageUrl: "", bannerImageUrl: "", attributes: [], bio: "", countryCode: "", secondaryCountryCode: "", instagram: "", simpcity: "", privateNotes: "" });
         setPastedImage(null);
@@ -149,7 +166,7 @@ export default function ProfileFormDialog({
       }
     };
     handleLoad();
-  }, [profileToEdit, open, form]);
+  }, [profileToEdit, importData, open, form]);
 
   const handleImageSelect = async (files: FileList | null, target: 'portrait' | 'banner') => {
     if (!files || files.length === 0) return;
@@ -211,12 +228,12 @@ export default function ProfileFormDialog({
         if (found) form.setValue("countryCode", found.code);
         handleGenerateBio(parts[0]);
     } else {
-      handleGenerateBio(value);
+      if (!form.getValues("bio")) handleGenerateBio(value);
     }
   };
 
   const handleGenerateBio = async (name: string) => {
-    if (name && name.length > 1 && !form.getValues("bio")) {
+    if (name && name.length > 1) {
       setIsGeneratingBio(true);
       try {
         const result = await generateBio({ name });

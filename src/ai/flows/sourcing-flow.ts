@@ -4,7 +4,7 @@
  * @fileOverview Deep Scout AI Flow - Advanced OSINT Assistant.
  * 
  * Ce flux simule un agent de recherche qui analyse l'empreinte numérique d'une muse
- * à travers les index de recherche pour identifier les liens et plateformes.
+ * à travers les patterns de pseudos et sa connaissance du web pour identifier les liens.
  */
 
 import { ai } from '@/ai/genkit';
@@ -23,6 +23,8 @@ const DeepScoutOutputSchema = z.object({
     tags: z.array(z.string()).optional(),
   })),
   summary: z.string().describe('Résumé de l\'analyse globale.'),
+  suggestedBio: z.string().optional().describe('Une bio courte générée à partir des trouvailles.'),
+  suggestedAttributes: z.array(z.string()).optional().describe('Attributs détectés durant le scan.'),
 });
 
 export type DeepScoutOutput = z.infer<typeof DeepScoutOutputSchema>;
@@ -43,17 +45,25 @@ const deepScoutFlow = ai.defineFlow(
       input: { schema: DeepScoutInputSchema },
       output: { schema: DeepScoutOutputSchema },
       prompt: `Tu es un agent expert en OSINT (Open Source Intelligence). 
-      Ta mission est de simuler une recherche approfondie sur l'empreinte numérique de la créatrice ou muse nommée "{{{query}}}".
+      Ta mission est de reconstituer l'empreinte numérique de la créatrice nommée "{{{query}}}".
       
-      Analyse les patterns de pseudos courants et les index de recherche publics pour identifier ses comptes probables sur :
-      - Réseaux Sociaux (Instagram, Twitter, TikTok, Snapchat)
-      - Plateformes Privées (OnlyFans, Fansly)
-      - Forums et Archives (Simpcity, Reddit, Babepedia)
+      Utilise ta connaissance approfondie du web pour identifier ses comptes probables. 
+      Ne te contente pas d'ajouter le nom au bout d'une URL. Réfléchis aux pseudos alternatifs (ex: doubler une lettre, ajouter 'real', etc.) souvent utilisés dans cette industrie.
 
-      Pour chaque lien trouvé, attribue un score de confiance (0-100) basé sur la probabilité que ce soit le compte officiel. 
-      Si tu identifies des métadonnées comme la ville ou l'ethnie, inclus-les dans les détails.
-      
-      Sois précis et factuel. Si tu ne trouves rien de fiable, ne l'invente pas.`,
+      Cibles prioritaires :
+      - Réseaux Sociaux : Instagram, Twitter (X), TikTok, Snapchat.
+      - Plateformes Spécialisées : OnlyFans, Fansly, Babepedia, FamousBirthdays.
+      - Forums : Simpcity (recherche les threads spécifiques), Reddit.
+
+      Pour chaque résultat :
+      1. Donne l'URL exacte.
+      2. Attribue un score de confiance (0-100).
+      3. Explique POURQUOI ce lien est pertinent dans les détails.
+
+      Inclus également :
+      - Un résumé analytique.
+      - Une courte bio factuelle basée sur tes trouvailles.
+      - Une liste d'attributs visuels (blonde, brunette, etc.) que tu as identifiés.`,
     });
 
     const { output } = await prompt(input);

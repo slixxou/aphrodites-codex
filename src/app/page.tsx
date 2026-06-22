@@ -53,6 +53,7 @@ export default function Home() {
 
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
   const [profileToEdit, setProfileToEdit] = React.useState<Profile | null>(null);
+  const [importData, setImportData] = React.useState<Partial<ProfileFormValues> | null>(null);
   const [profileToDelete, setProfileToDelete] = React.useState<Profile | null>(null);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [viewMode, setViewMode] = React.useState<'netflix' | 'gallery' | 'table'>('netflix');
@@ -73,6 +74,7 @@ export default function Home() {
       if (e.key.toLowerCase() === 'n') {
         e.preventDefault();
         setProfileToEdit(null);
+        setImportData(null);
         setIsDialogOpen(true);
       }
       if (e.key.toLowerCase() === 's') {
@@ -86,16 +88,6 @@ export default function Home() {
       if (e.key.toLowerCase() === 't') {
         e.preventDefault();
         setViewMode(prev => prev === 'table' ? 'netflix' : 'table');
-      }
-      if (e.key.toLowerCase() === 'c') {
-        if (hoveredProfileId) {
-          const profile = profiles?.find(p => p.id === hoveredProfileId);
-          if (profile) {
-            navigator.clipboard.writeText(profile.name);
-            toast({ title: "Copié !", description: `Le nom "${profile.name}" est dans le presse-papier.` });
-            playClickSound();
-          }
-        }
       }
     };
 
@@ -145,6 +137,12 @@ export default function Home() {
     playClickSound();
   };
 
+  const handleImportScout = (data: Partial<ProfileFormValues>) => {
+    setProfileToEdit(null);
+    setImportData(data);
+    setIsDialogOpen(true);
+  };
+
   const allProfiles = React.useMemo(() => {
     let result = profiles || [];
     
@@ -189,11 +187,12 @@ export default function Home() {
       <Header 
         searchValue={searchTerm} 
         onSearchChange={setSearchTerm} 
-        onAddClick={() => { setProfileToEdit(null); setIsDialogOpen(true); playClickSound(); }}
+        onAddClick={() => { setProfileToEdit(null); setImportData(null); setIsDialogOpen(true); playClickSound(); }}
         profiles={profiles || []}
         onTogglePotential={handleTogglePotential}
-        onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+        onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
         onDelete={setProfileToDelete}
+        onImportScout={handleImportScout}
         viewMode={viewMode === 'table' ? 'netflix' : viewMode}
         onViewChange={(m) => setViewMode(m)}
         extraControls={
@@ -218,7 +217,7 @@ export default function Home() {
           <ProfileHero 
             profiles={heroProfiles} 
             onTogglePotential={handleTogglePotential}
-            onMoreInfo={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+            onMoreInfo={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
           />
 
           <div className="relative z-20 mt-10 pb-32 space-y-16">
@@ -226,7 +225,7 @@ export default function Home() {
               title="Ma Liste de Muses" 
               profiles={potentialProfiles} 
               onTogglePotential={handleTogglePotential}
-              onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+              onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
               onDelete={setProfileToDelete}
               onHover={setHoveredProfileId}
             />
@@ -235,7 +234,7 @@ export default function Home() {
               title="Récemment Ajoutées" 
               profiles={recentProfiles} 
               onTogglePotential={handleTogglePotential}
-              onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+              onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
               onDelete={setProfileToDelete}
               onHover={setHoveredProfileId}
             />
@@ -244,7 +243,7 @@ export default function Home() {
               title="Tout le Codex" 
               profiles={allProfiles} 
               onTogglePotential={handleTogglePotential}
-              onEdit={(p) => { setProfileToEdit(p); setIsDialogOpen(true); }}
+              onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
               onDelete={setProfileToDelete}
               onHover={setHoveredProfileId}
             />
@@ -260,6 +259,7 @@ export default function Home() {
         onAddProfile={handleAddProfile}
         onUpdateProfile={handleUpdateProfile}
         profileToEdit={profileToEdit}
+        importData={importData}
       />
 
       {profileToDelete && (
