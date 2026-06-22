@@ -111,7 +111,6 @@ export default function ProfileCard({
           alt={decryptedName} 
           fill 
           className="object-cover transition-all duration-700" 
-          style={{ filter: 'url(#argentique-grain) url(#halation)' }}
           sizes="(max-width: 640px) 160px, (max-width: 1024px) 260px, 300px" 
         />
         

@@ -389,7 +389,7 @@ export default function ProfileFormDialog({
                           <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Portrait</FormLabel>
                           <div className="relative aspect-[2/3] w-full max-w-[300px] mx-auto rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5" onClick={() => portraitInputRef.current?.click()}>
                             {pastedImage ? (
-                              <><Image src={pastedImage} alt="Portrait" fill className="object-cover" style={{ filter: 'url(#argentique-grain)' }} /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Camera className="text-white h-10 w-10" /></div></>
+                              <><Image src={pastedImage} alt="Portrait" fill className="object-cover" /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Camera className="text-white h-10 w-10" /></div></>
                             ) : (
                               <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Camera className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Photo Obligatoire</p></div>
                             )}
@@ -401,7 +401,7 @@ export default function ProfileFormDialog({
                           <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-white/50 mb-2">Bannière Hero</FormLabel>
                           <div className="relative aspect-[16/9] w-full rounded-lg border-2 border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary transition-all overflow-hidden group bg-white/5" onClick={() => bannerInputRef.current?.click()}>
                             {pastedBannerImage ? (
-                              <><Image src={pastedBannerImage} alt="Banner" fill className="object-cover" style={{ filter: 'url(#argentique-grain)' }} /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Layout className="text-white h-10 w-10" /></div></>
+                              <><Image src={pastedBannerImage} alt="Banner" fill className="object-cover" /><div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all"><Layout className="text-white h-10 w-10" /></div></>
                             ) : (
                               <div className="flex flex-col items-center gap-4 text-white/20 p-8 text-center"><Layout className="h-14 w-14" /><p className="text-xs font-bold uppercase tracking-tighter">Paysage (16:9)</p></div>
                             )}
