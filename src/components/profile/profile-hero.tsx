@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from "react";
@@ -48,7 +47,7 @@ export default function ProfileHero({
 
   return (
     <section className="relative w-full h-[85vh] overflow-hidden bg-black">
-      <div key={profile.id} className="absolute inset-0 z-0 animate-fade-in">
+      <div key={profile.id} className="absolute inset-0 z-0">
         <Image
           src={heroImage}
           alt={profile.name}
@@ -56,43 +55,32 @@ export default function ProfileHero({
           className="object-cover"
           priority
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-100" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-black/20 to-transparent" />
       </div>
 
-      <div className="relative z-10 h-full flex flex-col justify-start pt-[12vh] px-6 md:px-16 max-w-7xl mx-auto w-full">
-        <div className="space-y-4 animate-fade-in max-w-2xl">
+      <div className="relative z-10 h-full flex flex-col justify-start pt-[15vh] px-6 md:px-16 max-w-7xl mx-auto w-full">
+        <div className="space-y-4 max-w-2xl">
           <div className="flex items-center gap-3">
-             <span className="bg-primary text-white text-[10px] font-black px-2 py-0.5 rounded-sm uppercase tracking-widest shadow-xl">
+             <span className="bg-primary text-white text-[10px] font-black px-2 py-0.5 rounded-sm uppercase tracking-widest">
                Exclusivité Codex
              </span>
-             <div className="flex gap-3">
-                {country && <img src={`https://flagcdn.com/w40/${country.code.toLowerCase()}.png`} alt={country.name} className="h-5 w-auto rounded-sm shadow-lg" />}
-                {secondaryCountry && <img src={`https://flagcdn.com/w40/${secondaryCountry.code.toLowerCase()}.png`} alt={secondaryCountry.name} className="h-5 w-auto rounded-sm shadow-lg" />}
+             <div className="flex gap-2">
+                {country && <img src={`https://flagcdn.com/w40/${country.code.toLowerCase()}.png`} alt={country.name} className="h-5 w-auto rounded-sm" />}
              </div>
           </div>
 
-          <h1 className="text-4xl md:text-6xl font-black text-white leading-[0.9] tracking-tighter drop-shadow-2xl uppercase italic truncate max-w-full">
+          <h1 className="text-4xl md:text-6xl font-black text-white leading-[0.9] tracking-tighter uppercase italic truncate max-w-full">
             {profile.name}
           </h1>
 
           <div className="flex items-center gap-3">
-            <div className="bg-primary/95 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-sm shadow-sm">TOP 10</div>
-            <div className="flex items-center gap-2 text-white text-xs font-bold tracking-tight drop-shadow-md">
+            <div className="bg-primary/95 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-sm">TOP 10</div>
+            <div className="flex items-center gap-2 text-white text-xs font-bold tracking-tight">
               {country && (
                 <div className="flex items-center gap-1.5">
                   <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" />
                   <span>{country.name}</span>
                 </div>
-              )}
-              {secondaryCountry && (
-                <>
-                  <span className="text-white/40"> / </span>
-                  <div className="flex items-center gap-1.5">
-                    <img src={`https://flagcdn.com/w20/${secondaryCountry.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" />
-                    <span>{secondaryCountry.name}</span>
-                  </div>
-                </>
               )}
             </div>
           </div>
@@ -102,20 +90,20 @@ export default function ProfileHero({
               <Badge 
                 key={attr} 
                 variant="outline" 
-                className="bg-black/40 text-white/90 border-white/20 px-3 py-0.5 text-[9px] font-bold uppercase tracking-widest backdrop-blur-sm"
+                className="bg-black/40 text-white/90 border-white/20 px-3 py-0.5 text-[9px] font-bold uppercase tracking-widest"
               >
                 {formatAttribute(attr)}
               </Badge>
             ))}
           </div>
 
-          <p className="text-sm md:text-base text-white/90 line-clamp-3 font-medium max-w-[550px] leading-relaxed drop-shadow-lg italic">
+          <p className="text-sm md:text-base text-white/90 line-clamp-3 font-medium max-w-[550px] leading-relaxed italic">
             {profile.bio || "Découvrez les secrets de cette muse immortalisée dans votre collection privée."}
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-3">
+          <div className="flex flex-wrap items-center gap-4 pt-4">
             <button 
-              className="bg-white text-black hover:bg-white/90 font-bold px-8 py-2.5 rounded flex items-center gap-3 transition-transform hover:scale-105 shadow-2xl"
+              className="bg-white text-black hover:bg-white/90 font-bold px-8 py-2.5 rounded flex items-center gap-3 transition-transform hover:scale-105"
               onClick={() => {
                 playClickSound();
                 onMoreInfo(profile);
@@ -126,7 +114,7 @@ export default function ProfileHero({
             </button>
 
             <button 
-              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-md font-bold px-8 py-2.5 rounded flex items-center gap-3 transition-transform hover:scale-105 shadow-2xl"
+              className="bg-black/50 text-white hover:bg-black/70 backdrop-blur-md border border-white/20 font-bold px-8 py-2.5 rounded flex items-center gap-3 transition-transform hover:scale-105"
               onClick={() => {
                 playClickSound();
                 onTogglePotential(profile.id, profile.potential);
@@ -145,8 +133,8 @@ export default function ProfileHero({
             <button
               key={i}
               className={cn(
-                "h-1 transition-all duration-700 rounded-full",
-                i === currentIndex ? "w-10 bg-primary" : "w-3 bg-white/30 hover:bg-white/50"
+                "h-1 transition-all duration-300 rounded-full",
+                i === currentIndex ? "w-10 bg-primary" : "w-3 bg-white/30"
               )}
               onClick={() => setCurrentIndex(i)}
             />

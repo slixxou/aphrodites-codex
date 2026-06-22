@@ -110,13 +110,13 @@ export default function ProfileCard({
           src={profile.imageUrl} 
           alt={decryptedName} 
           fill 
-          className="object-cover transition-all duration-700" 
+          className="object-cover" 
           sizes="(max-width: 640px) 160px, (max-width: 1024px) 260px, 300px" 
         />
         
         {perfect && (
-          <div className="absolute top-2 right-2 z-30 animate-pulse">
-            <div className="bg-black/60 backdrop-blur-md p-1.5 rounded-full border border-primary/50 shadow-[0_0_10px_rgba(229,9,20,0.5)]">
+          <div className="absolute top-2 right-2 z-30">
+            <div className="bg-black/60 backdrop-blur-md p-1.5 rounded-full border border-primary/50">
               <Diamond className="h-3 w-3 text-primary fill-primary" />
             </div>
           </div>
@@ -130,16 +130,16 @@ export default function ProfileCard({
           </div>
         )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="absolute inset-0 p-4 flex flex-col justify-end">
-             <div className="flex flex-wrap gap-2 mb-4">
-                <button className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-white/80 transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onEdit(profile); }}><Eye className="h-4 w-4" /></button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }}>{profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}</button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={handleStyleRadar} disabled={isRadaring}>{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}</button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={() => handleCopyName()}><Copy className="h-4 w-4" /></button>
-                <button className="h-8 w-8 rounded-full bg-[#2a2a2a] border border-white/20 flex items-center justify-center text-white hover:border-white transition-all scale-90 group-hover:scale-100" onClick={(e) => { e.stopPropagation(); onDelete(profile); }}><Trash2 className="h-4 w-4" /></button>
+             <div className="flex flex-wrap gap-2 mb-3">
+                <button className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-white/80 transition-all" onClick={(e) => { e.stopPropagation(); playClickSound(); onEdit(profile); }}><Eye className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white hover:border-white transition-all" onClick={(e) => { e.stopPropagation(); playClickSound(); onTogglePotential(profile.id, profile.potential); }}>{profile.potential ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}</button>
+                <button className="h-8 w-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white hover:border-white transition-all" onClick={handleStyleRadar} disabled={isRadaring}>{isRadaring ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}</button>
+                <button className="h-8 w-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white hover:border-white transition-all" onClick={() => handleCopyName()}><Copy className="h-4 w-4" /></button>
+                <button className="h-8 w-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white hover:border-white transition-all" onClick={(e) => { e.stopPropagation(); onDelete(profile); }}><Trash2 className="h-4 w-4" /></button>
              </div>
-             <div className="space-y-1">
+             <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <h3 className="text-white font-bold text-sm truncate">{decryptedName}</h3>
                   <div className="flex gap-1">
@@ -163,15 +163,6 @@ export default function ProfileCard({
                         <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-2 w-auto rounded-[1px]" />
                         <span className="text-[9px] text-white/60 uppercase">{country.name}</span>
                       </div>
-                    )}
-                    {secondaryCountry && (
-                      <>
-                        <span className="text-white/20">/</span>
-                        <div className="flex items-center gap-1">
-                          <img src={`https://flagcdn.com/w20/${secondaryCountry.code.toLowerCase()}.png`} alt="" className="h-2 w-auto rounded-[1px]" />
-                          <span className="text-[9px] text-white/60 uppercase">{secondaryCountry.name}</span>
-                        </div>
-                      </>
                     )}
                    </div>
                 </div>
