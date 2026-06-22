@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -43,7 +42,7 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
                     src={profile.imageUrl}
                     alt={profile.name}
                     fill
-                    className="object-cover grayscale hover:grayscale-0 transition-all duration-700 scale-105 group-hover:scale-100"
+                    className="object-cover transition-all duration-700 scale-105 group-hover:scale-100"
                   />
                 </div>
                 <div className="space-y-4 px-4">
@@ -53,8 +52,21 @@ export default function GalleryMode({ profiles }: { profiles: Profile[] }) {
                   </div>
                   <div className="flex gap-4 items-center opacity-60">
                     <span className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                      {country && <span>{country.flag} {country.name}</span>}
-                      {secondaryCountry && <span>• {secondaryCountry.flag} {secondaryCountry.name}</span>}
+                      {country && (
+                        <div className="flex items-center gap-1.5">
+                          <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-3 w-auto rounded-[1px]" />
+                          <span>{country.name}</span>
+                        </div>
+                      )}
+                      {secondaryCountry && (
+                        <>
+                          <span>•</span>
+                          <div className="flex items-center gap-1.5">
+                            <img src={`https://flagcdn.com/w20/${secondaryCountry.code.toLowerCase()}.png`} alt="" className="h-3 w-auto rounded-[1px]" />
+                            <span>{secondaryCountry.name}</span>
+                          </div>
+                        </>
+                      )}
                       {!country && !secondaryCountry && 'Origine Inconnue'}
                     </span>
                     <div className="h-px w-8 bg-[#1A1A1A]/20" />
