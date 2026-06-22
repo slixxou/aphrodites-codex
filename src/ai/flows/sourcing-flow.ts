@@ -3,8 +3,8 @@
 /**
  * @fileOverview Deep Scout AI Flow - Advanced OSINT Assistant.
  * 
- * Ce flux simule un agent de recherche qui analyse l'empreinte numérique d'une muse
- * à travers les patterns de pseudos et sa connaissance du web pour identifier les liens.
+ * Ce flux utilise désormais un outil de recherche web réel (Tool Calling) 
+ * pour identifier l'empreinte numérique d'une muse en temps réel.
  */
 
 import { ai } from '@/ai/genkit';
@@ -29,6 +29,43 @@ const DeepScoutOutputSchema = z.object({
 
 export type DeepScoutOutput = z.infer<typeof DeepScoutOutputSchema>;
 
+/**
+ * Outil de recherche web via l'API Serper.dev
+ */
+const searchWeb = ai.defineTool(
+  {
+    name: 'searchWeb',
+    description: 'Recherche des informations réelles et à jour sur le web via Google Search.',
+    inputSchema: z.object({ query: z.string() }),
+    outputSchema: z.any(),
+  },
+  async (input) => {
+    const apiKey = process.env.SERPER_API_KEY;
+    if (!apiKey) {
+      return { 
+        error: "La clé API 'SERPER_API_KEY' est manquante dans le fichier .env. L'IA doit simuler les résultats basés sur ses connaissances.",
+        status: "disconnected"
+      };
+    }
+
+    try {
+      const response = await fetch('https://google.serper.dev/search', {
+        method: 'POST',
+        headers: {
+          'X-API-KEY': apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ q: input.query }),
+      });
+      
+      if (!response.ok) throw new Error('Erreur réseau Serper');
+      return await response.json();
+    } catch (error) {
+      return { error: "Impossible de joindre le service de recherche.", status: "error" };
+    }
+  }
+);
+
 export async function deepScout(input: z.infer<typeof DeepScoutInputSchema>): Promise<DeepScoutOutput> {
   return deepScoutFlow(input);
 }
@@ -40,33 +77,31 @@ const deepScoutFlow = ai.defineFlow(
     outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
-    const prompt = ai.definePrompt({
-      name: 'deepScoutPrompt',
-      input: { schema: DeepScoutInputSchema },
-      output: { schema: DeepScoutOutputSchema },
-      prompt: `Tu es un agent expert en OSINT (Open Source Intelligence). 
-      Ta mission est de reconstituer l'empreinte numérique de la créatrice nommée "{{{query}}}".
+    // Utilisation de ai.generate pour permettre l'utilisation des outils (Tool Calling)
+    const { output } = await ai.generate({
+      model: 'googleai/gemini-1.5-flash', // Utilisation de 1.5 pour la stabilité du Tool Calling
+      tools: [searchWeb],
+      system: `Tu es un agent expert en OSINT (Open Source Intelligence). 
+      Ta mission est de reconstituer l'empreinte numérique d'une créatrice.
       
-      Utilise ta connaissance approfondie du web pour identifier ses comptes probables. 
-      Ne te contente pas d'ajouter le nom au bout d'une URL. Réfléchis aux pseudos alternatifs (ex: doubler une lettre, ajouter 'real', etc.) souvent utilisés dans cette industrie.
-
-      Cibles prioritaires :
-      - Réseaux Sociaux : Instagram, Twitter (X), TikTok, Snapchat.
-      - Plateformes Spécialisées : OnlyFans, Fansly, Babepedia, FamousBirthdays.
-      - Forums : Simpcity (recherche les threads spécifiques), Reddit.
-
-      Pour chaque résultat :
-      1. Donne l'URL exacte.
-      2. Attribue un score de confiance (0-100).
-      3. Explique POURQUOI ce lien est pertinent dans les détails.
-
-      Inclus également :
-      - Un résumé analytique.
-      - Une courte bio factuelle basée sur tes trouvailles.
-      - Une liste d'attributs visuels (blonde, brunette, etc.) que tu as identifiés.`,
+      INSTRUCTIONS :
+      1. Utilise l'outil 'searchWeb' pour chercher le nom de la muse sur différentes plateformes (Instagram, Twitter, Simpcity, Babepedia, etc.).
+      2. Analyse les résultats réels fournis par l'outil. Ne te contente pas de deviner.
+      3. Si l'outil retourne une erreur de clé manquante, préviens l'utilisateur dans le résumé mais fournis une analyse basée sur tes connaissances.
+      4. Identifie les liens probables, les pseudos alternatifs et calcule un score de confiance.
+      
+      PLATEFORMES CIBLES :
+      - Réseaux Sociaux : Instagram, Twitter (X), TikTok.
+      - Forums/Sites Spécialisés : Simpcity, Babepedia, Reddit.
+      - Plateformes Privées : OnlyFans, Fansly.`,
+      prompt: `Effectue une recherche approfondie pour la muse : "${input.query}"`,
+      output: { schema: DeepScoutOutputSchema }
     });
 
-    const { output } = await prompt(input);
-    return output!;
+    if (!output) {
+      throw new Error("L'IA n'a pas pu générer de rapport.");
+    }
+
+    return output;
   }
 );
