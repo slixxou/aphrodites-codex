@@ -134,9 +134,16 @@ export default function ProfileFormDialog({
         }
 
         form.reset({
-          ...profileToEdit,
           name,
           otherPseudos: pseudos,
+          imageUrl: profileToEdit.imageUrl,
+          bannerImageUrl: profileToEdit.bannerImageUrl || "",
+          attributes: profileToEdit.attributes || [],
+          bio: profileToEdit.bio || "",
+          countryCode: profileToEdit.countryCode || "",
+          secondaryCountryCode: profileToEdit.secondaryCountryCode || "",
+          instagram: profileToEdit.instagram || "",
+          simpcity: profileToEdit.simpcity || "",
           privateNotes: notes,
         });
         setPastedImage(profileToEdit.imageUrl);
@@ -158,7 +165,19 @@ export default function ProfileFormDialog({
         setPastedImage(importData.imageUrl || null);
         setPastedBannerImage(importData.bannerImageUrl || null);
       } else if (open) {
-        form.reset({ name: "", otherPseudos: "", imageUrl: "", bannerImageUrl: "", attributes: [], bio: "", countryCode: "", secondaryCountryCode: "", instagram: "", simpcity: "", privateNotes: "" });
+        form.reset({ 
+          name: "", 
+          otherPseudos: "", 
+          imageUrl: "", 
+          bannerImageUrl: "", 
+          attributes: [], 
+          bio: "", 
+          countryCode: "", 
+          secondaryCountryCode: "", 
+          instagram: "", 
+          simpcity: "", 
+          privateNotes: "" 
+        });
         setPastedImage(null);
         setPastedBannerImage(null);
         setIsShadowMode(false);
@@ -246,6 +265,14 @@ export default function ProfileFormDialog({
   const handleSubmitInternal = async (values: ProfileFormValues) => {
     const key = localStorage.getItem('shadow_vault_key');
     let finalValues = { ...values };
+
+    // Nettoyer les valeurs undefined en chaînes vides ou null pour Firestore
+    Object.keys(finalValues).forEach(k => {
+      const key = k as keyof ProfileFormValues;
+      if (finalValues[key] === undefined) {
+        (finalValues as any)[key] = "";
+      }
+    });
 
     if (isShadowMode && key) {
       finalValues.name = await encryptData(values.name, key);
