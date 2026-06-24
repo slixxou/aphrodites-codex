@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "max-width: 640px) 160px, (max-width: 1024px) 260px, 300px";
 import { Eye, Plus, Check, Edit2, Trash2, ScanSearch, Loader2, Copy, Instagram, Link2, Diamond, Shield } from "lucide-react";
 import type { Profile } from "@/lib/types";
 import { formatAttribute, isProfilePerfect } from "@/lib/types";
@@ -11,6 +11,7 @@ import { findSimilarMuses } from "@/ai/flows/style-radar-flow";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { decryptData } from "@/lib/crypto-vault";
+import NextImage from "next/image";
 
 type ProfileCardProps = {
   profile: Profile;
@@ -106,7 +107,7 @@ export default function ProfileCard({
       onMouseLeave={() => onHover?.(null)}
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-lg border border-white/5 bg-background">
-        <Image 
+        <NextImage 
           src={profile.imageUrl} 
           alt={decryptedName} 
           fill 
@@ -155,15 +156,23 @@ export default function ProfileCard({
                     )}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5 items-center">
-                   {profile.attributes.slice(0, 1).map(attr => (<span key={attr} className="text-[9px] text-primary font-bold uppercase tracking-wider">{formatAttribute(attr)}</span>))}
-                   <div className="flex items-center gap-1">
-                    {country && (
-                      <div className="flex items-center gap-1">
-                        <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-2 w-auto rounded-[1px]" />
-                        <span className="text-[9px] text-white/60 uppercase">{country.name}</span>
-                      </div>
-                    )}
+                <div className="flex flex-col gap-1.5">
+                   <div className="flex flex-wrap gap-1.5 items-center">
+                    {profile.attributes.slice(0, 1).map(attr => (<span key={attr} className="text-[9px] text-primary font-bold uppercase tracking-wider">{formatAttribute(attr)}</span>))}
+                    <div className="flex items-center gap-2">
+                      {country && (
+                        <div className="flex items-center gap-1">
+                          <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-2.5 w-auto rounded-[1px]" />
+                          <span className="text-[9px] text-white/60 uppercase">{country.name}</span>
+                        </div>
+                      )}
+                      {secondaryCountry && (
+                        <div className="flex items-center gap-1 border-l border-white/10 pl-2">
+                          <img src={`https://flagcdn.com/w20/${secondaryCountry.code.toLowerCase()}.png`} alt="" className="h-2.5 w-auto rounded-[1px]" />
+                          <span className="text-[9px] text-white/60 uppercase">{secondaryCountry.name}</span>
+                        </div>
+                      )}
+                    </div>
                    </div>
                 </div>
              </div>

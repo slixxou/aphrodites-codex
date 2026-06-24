@@ -65,7 +65,8 @@ export default function ProfileHero({
                Exclusivité Codex
              </span>
              <div className="flex gap-2">
-                {country && <img src={`https://flagcdn.com/w40/${country.code.toLowerCase()}.png`} alt={country.name} className="h-5 w-auto rounded-sm" />}
+                {country && <img src={`https://flagcdn.com/w40/${country.code.toLowerCase()}.png`} alt={country.name} className="h-5 w-auto rounded-sm border border-white/10" />}
+                {secondaryCountry && <img src={`https://flagcdn.com/w40/${secondaryCountry.code.toLowerCase()}.png`} alt={secondaryCountry.name} className="h-5 w-auto rounded-sm border border-white/10" />}
              </div>
           </div>
 
@@ -75,11 +76,17 @@ export default function ProfileHero({
 
           <div className="flex items-center gap-3">
             <div className="bg-primary/95 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-sm">TOP 10</div>
-            <div className="flex items-center gap-2 text-white text-xs font-bold tracking-tight">
+            <div className="flex flex-wrap items-center gap-4 text-white text-xs font-bold tracking-tight">
               {country && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" />
                   <span>{country.name}</span>
+                </div>
+              )}
+              {secondaryCountry && (
+                <div className="flex items-center gap-2 border-l border-white/20 pl-4">
+                  <img src={`https://flagcdn.com/w20/${secondaryCountry.code.toLowerCase()}.png`} alt="" className="h-3 w-auto" />
+                  <span>{secondaryCountry.name}</span>
                 </div>
               )}
             </div>

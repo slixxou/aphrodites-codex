@@ -3,7 +3,7 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Instagram, Link2, FileText, AlertTriangle, Layers, UserPlus, Shield, Edit2 } from "lucide-react";
+import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Instagram, Link2, FileText, AlertTriangle, Layers, UserPlus, Shield, Edit2, RotateCcw } from "lucide-react";
 import Image from "next/image";
 
 import {
@@ -60,6 +60,8 @@ type ProfileFormDialogProps = {
   importData?: Partial<ProfileFormValues> | null;
 };
 
+const DRAFT_KEY = "aphrodite_profile_draft";
+
 export default function ProfileFormDialog({
   open,
   onOpenChange,
@@ -77,6 +79,7 @@ export default function ProfileFormDialog({
   const [isCheckingDuplicate, setIsCheckingDuplicate] = React.useState(false);
   const [duplicateAlert, setDuplicateAlert] = React.useState<string | null>(null);
   const [isShadowMode, setIsShadowMode] = React.useState(false);
+  const [hasDraft, setHasDraft] = React.useState(false);
   
   const [isCountryOpen, setIsCountryOpen] = React.useState(false);
   const [isSecondaryCountryOpen, setIsSecondaryCountryOpen] = React.useState(false);
@@ -116,10 +119,11 @@ export default function ProfileFormDialog({
     },
   });
 
+  // Load draft or initial data
   React.useEffect(() => {
     const handleLoad = async () => {
       if (open && profileToEdit) {
-        const key = localStorage.getItem('shadow_vault_key');
+        const key = typeof window !== 'undefined' ? localStorage.getItem('shadow_vault_key') : null;
         const isEncrypted = profileToEdit.name.length > 20 && !profileToEdit.name.includes(" ");
         setIsShadowMode(isEncrypted);
 
@@ -165,27 +169,62 @@ export default function ProfileFormDialog({
         setPastedImage(importData.imageUrl || null);
         setPastedBannerImage(importData.bannerImageUrl || null);
       } else if (open) {
-        form.reset({ 
-          name: "", 
-          otherPseudos: "", 
-          imageUrl: "", 
-          bannerImageUrl: "", 
-          attributes: [], 
-          bio: "", 
-          countryCode: "", 
-          secondaryCountryCode: "", 
-          instagram: "", 
-          simpcity: "", 
-          privateNotes: "" 
-        });
-        setPastedImage(null);
-        setPastedBannerImage(null);
+        // Try to load draft for NEW profile
+        const draft = typeof window !== 'undefined' ? localStorage.getItem(DRAFT_KEY) : null;
+        setHasDraft(!!draft);
+        if (draft) {
+          try {
+            const parsed = JSON.parse(draft);
+            form.reset(parsed);
+            setPastedImage(parsed.imageUrl || null);
+            setPastedBannerImage(parsed.bannerImageUrl || null);
+            toast({ title: "Brouillon Restauré", description: "Vous avez repris votre saisie précédente." });
+          } catch (e) {
+            console.error("Failed to parse draft", e);
+          }
+        } else {
+          form.reset({ 
+            name: "", 
+            otherPseudos: "", 
+            imageUrl: "", 
+            bannerImageUrl: "", 
+            attributes: [], 
+            bio: "", 
+            countryCode: "", 
+            secondaryCountryCode: "", 
+            instagram: "", 
+            simpcity: "", 
+            privateNotes: "" 
+          });
+          setPastedImage(null);
+          setPastedBannerImage(null);
+        }
         setIsShadowMode(false);
         setCountrySearch("");
       }
     };
     handleLoad();
   }, [profileToEdit, importData, open, form]);
+
+  // Auto-save draft
+  React.useEffect(() => {
+    if (open && !isEditMode && !importData) {
+      const subscription = form.watch((value) => {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(value));
+          setHasDraft(true);
+        }
+      });
+      return () => subscription.unsubscribe();
+    }
+  }, [open, isEditMode, importData, form]);
+
+  const clearDraft = () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(DRAFT_KEY);
+      setHasDraft(false);
+    }
+  };
 
   const handleImageSelect = async (files: FileList | null, target: 'portrait' | 'banner') => {
     if (!files || files.length === 0) return;
@@ -263,16 +302,8 @@ export default function ProfileFormDialog({
   };
 
   const handleSubmitInternal = async (values: ProfileFormValues) => {
-    const key = localStorage.getItem('shadow_vault_key');
+    const key = typeof window !== 'undefined' ? localStorage.getItem('shadow_vault_key') : null;
     let finalValues = { ...values };
-
-    // Nettoyer les valeurs undefined en chaînes vides ou null pour Firestore
-    Object.keys(finalValues).forEach(k => {
-      const key = k as keyof ProfileFormValues;
-      if (finalValues[key] === undefined) {
-        (finalValues as any)[key] = "";
-      }
-    });
 
     if (isShadowMode && key) {
       finalValues.name = await encryptData(values.name, key);
@@ -284,6 +315,7 @@ export default function ProfileFormDialog({
       onUpdateProfile({ ...profileToEdit!, ...finalValues });
     } else {
       onAddProfile(finalValues);
+      clearDraft(); 
     }
     onOpenChange(false);
   };
@@ -296,7 +328,10 @@ export default function ProfileFormDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="w-screen h-screen max-w-none rounded-none flex flex-col p-0 z-[9999] top-0 left-0 translate-x-0 translate-y-0 border-none bg-background overflow-hidden">
+        <DialogContent 
+          className="w-screen h-screen max-w-none rounded-none flex flex-col p-0 z-[9999] top-0 left-0 translate-x-0 translate-y-0 border-none bg-background overflow-hidden"
+          onInteractOutside={(e) => e.preventDefault()} 
+        >
           <DialogHeader className="p-8 border-b flex-shrink-0 bg-background/95 backdrop-blur-xl z-20 sticky top-0">
             <div className="flex items-center justify-between max-w-7xl mx-auto w-full">
               <div className="space-y-1">
@@ -309,6 +344,16 @@ export default function ProfileFormDialog({
                       <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-500/80">Shadow Codex</span>
                       <Switch checked={isShadowMode} onCheckedChange={setIsShadowMode} className="scale-75 data-[state=checked]:bg-emerald-500" />
                    </div>
+                   {!isEditMode && hasDraft && (
+                     <Button 
+                       variant="ghost" 
+                       size="sm" 
+                       onClick={() => { clearDraft(); form.reset(); setPastedImage(null); setPastedBannerImage(null); }}
+                       className="text-[9px] font-bold uppercase tracking-widest text-white/40 hover:text-primary"
+                     >
+                       <RotateCcw className="h-3 w-3 mr-2" /> Effacer le brouillon
+                     </Button>
+                   )}
                 </div>
               </div>
               <DialogClose className="p-3 hover:bg-white/10 rounded-full transition-colors"><X className="h-8 w-8" /></DialogClose>
