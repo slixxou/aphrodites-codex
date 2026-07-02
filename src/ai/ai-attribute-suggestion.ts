@@ -1,19 +1,18 @@
+
 'use server';
 
 /**
- * @fileOverview AI-powered attribute suggestion flow with enhanced visual detection.
- * 
- * - suggestAttributes - A function that suggests attributes based on a profile picture.
+ * @fileOverview Suggestion d'attributs via Groq Llama 3.2 Vision.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
 
 const SuggestAttributesInputSchema = z.object({
   photoDataUri: z
     .string()
     .describe(
-      "A photo of a woman's face, as a data URI that must include a MIME type and use Base64 encoding."
+      "A photo as a data URI."
     ),
 });
 export type SuggestAttributesInput = z.infer<typeof SuggestAttributesInputSchema>;
@@ -36,15 +35,12 @@ const suggestAttributesFlow = ai.defineFlow(
     outputSchema: SuggestAttributesOutputSchema,
   },
   async input => {
-    const {output} = await ai.generate({
-      model: 'googleai/gemini-1.5-flash-8b',
+    // Utilisation de Llama 3.2 Vision sur Groq pour l'analyse d'image ultra-rapide
+    const { output } = await ai.generate({
+      model: 'groq/llama-3.2-11b-vision-preview',
       input: input,
       output: { schema: SuggestAttributesOutputSchema },
-      prompt: `You are an AI assistant specialized in analyzing images to identify specific visual characteristics.
-      Your task is to analyze the provided photo and return a list of applicable attributes from the predefined list below.
-      You must only return attributes from this list, using the exact lowercase, snake_case format.
-
-      Predefined Attributes List:
+      prompt: `Analyse cette photo et retourne les attributs visuels correspondants parmi cette liste :
       - Hair: blonde, brunette, redhead, ginger, black_hair
       - Hairstyles: bangs, long_hair, short_hair, curly_hair, straight_hair, ponytail
       - Eyes: blue_eyes, green_eyes, brown_eyes, hazel_eyes
@@ -53,17 +49,7 @@ const suggestAttributesFlow = ai.defineFlow(
       - Ethnicity: caucasian, asian, latina, black, middle_eastern, indian
       - Features: freckles, glasses, tattoos, piercings
 
-      Analyze the following photo and return the list of attributes.
-
       Photo: {{media url=photoDataUri}}`,
-      config: {
-        safetySettings: [
-          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' }
-        ]
-      }
     });
     return output!;
   }

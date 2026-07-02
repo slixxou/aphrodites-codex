@@ -1,3 +1,4 @@
+
 'use server';
 
 import { ai } from '@/ai/genkit';
@@ -8,17 +9,15 @@ const MoodboardInputSchema = z.object({
   attributes: z.array(z.string()),
   bio: z.string(),
 });
-export type MoodboardInput = z.infer<typeof MoodboardInputSchema>;
 
 const MoodboardOutputSchema = z.object({
-  colors: z.array(z.string()).describe('A list of 5 hex color codes.'),
-  moodWords: z.array(z.string()).describe('3-5 evocative mood words.'),
-  suggestedMusic: z.string().describe('Musical vibe.'),
-  description: z.string().describe('Short atmospheric description.'),
+  colors: z.array(z.string()),
+  moodWords: z.array(z.string()),
+  suggestedMusic: z.string(),
+  description: z.string(),
 });
-export type MoodboardOutput = z.infer<typeof MoodboardOutputSchema>;
 
-export async function generateMoodboard(input: MoodboardInput): Promise<MoodboardOutput> {
+export async function generateMoodboard(input: z.infer<typeof MoodboardInputSchema>) {
   return moodboardFlow(input);
 }
 
@@ -30,10 +29,10 @@ const moodboardFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      model: 'googleai/gemini-1.5-flash-8b',
+      model: 'groq/llama-3.3-70b-versatile',
       input: input,
       output: { schema: MoodboardOutputSchema },
-      prompt: `Analyze the following muse profile and create a high-end moodboard.
+      prompt: `Crée un moodboard haut de gamme pour cette muse :
       Name: {{{name}}}
       Attributes: {{#each attributes}}{{this}}, {{/each}}
       Bio: {{{bio}}}`,

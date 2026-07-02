@@ -1,31 +1,25 @@
 
 'use server';
 
-/**
- * @fileOverview Semantic search agent for finding muses based on vibe.
- */
-
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const SemanticSearchInputSchema = z.object({
-  query: z.string().describe('The user search query (e.g. "mysterious eyes").'),
+  query: z.string().describe('The user search query.'),
   muses: z.array(z.object({
     id: z.string(),
     name: z.string(),
     bio: z.string(),
     attributes: z.array(z.string()),
-  })).describe('The list of muses to search through.'),
+  })),
 });
-export type SemanticSearchInput = z.infer<typeof SemanticSearchInputSchema>;
 
 const SemanticSearchOutputSchema = z.object({
-  matchedIds: z.array(z.string()).describe('The IDs of the muses that match the query.'),
-  explanation: z.string().describe('A brief explanation of why these matches were chosen.'),
+  matchedIds: z.array(z.string()),
+  explanation: z.string(),
 });
-export type SemanticSearchOutput = z.infer<typeof SemanticSearchOutputSchema>;
 
-export async function semanticSearch(input: SemanticSearchInput): Promise<SemanticSearchOutput> {
+export async function semanticSearch(input: z.infer<typeof SemanticSearchInputSchema>) {
   return semanticSearchFlow(input);
 }
 
@@ -36,22 +30,20 @@ const semanticSearchFlow = ai.defineFlow(
     outputSchema: SemanticSearchOutputSchema,
   },
   async (input) => {
-    const prompt = ai.definePrompt({
-      name: 'semanticSearchPrompt',
-      input: { schema: SemanticSearchInputSchema },
+    const { output } = await ai.generate({
+      model: 'groq/llama-3.3-70b-versatile',
+      input: input,
       output: { schema: SemanticSearchOutputSchema },
-      prompt: `You are an AI specialized in understanding "vibes" and artistic descriptions. 
-      Analyze the query: "{{{query}}}" and find the muses from the list that best match this description based on their names, bios, and attributes.
+      prompt: `Analyse la requête : "{{{query}}}" et trouve les muses qui correspondent le mieux dans la collection fournie.
       
-      Muses:
+      Muses disponibles :
       {{#each muses}}
       - ID: {{this.id}}, Name: {{this.name}}, Bio: {{this.bio}}, Attributes: {{#each this.attributes}}{{this}}, {{/each}}
       {{/each}}
       
-      Return the IDs of the best matches (up to 5) and a short elegant explanation in French.`,
+      Retourne uniquement les IDs des muses les plus pertinentes et une explication élégante en français justifiant ce choix.`,
     });
 
-    const { output } = await prompt(input);
     return output!;
   }
 );

@@ -1,10 +1,10 @@
+
 'use server';
 
 /**
- * @fileOverview Deep Scout AI Flow - Advanced OSINT Assistant.
+ * @fileOverview Deep Scout AI Flow - Assistant OSINT Avancé avec Groq.
  * 
- * Ce flux utilise désormais un outil de recherche web réel (Tool Calling) 
- * pour identifier l'empreinte numérique d'une muse en temps réel.
+ * Ce flux utilise Groq pour une meilleure stabilité du Tool Calling.
  */
 
 import { ai } from '@/ai/genkit';
@@ -29,9 +29,6 @@ const DeepScoutOutputSchema = z.object({
 
 export type DeepScoutOutput = z.infer<typeof DeepScoutOutputSchema>;
 
-/**
- * Outil de recherche web via l'API Serper.dev
- */
 const searchWeb = ai.defineTool(
   {
     name: 'searchWeb',
@@ -43,7 +40,7 @@ const searchWeb = ai.defineTool(
     const apiKey = process.env.SERPER_API_KEY;
     if (!apiKey) {
       return { 
-        error: "La clé API 'SERPER_API_KEY' est manquante dans le fichier .env. L'IA doit simuler les résultats basés sur ses connaissances.",
+        error: "Clé SERPER_API_KEY manquante.",
         status: "disconnected"
       };
     }
@@ -77,23 +74,17 @@ const deepScoutFlow = ai.defineFlow(
     outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
-    // Utilisation de Gemini 1.5 Flash-8B pour une stabilité et une rapidité maximale
+    // Utilisation de Groq Llama 3.3 pour la stabilité maximale du Tool Calling
     const { output } = await ai.generate({
-      model: 'googleai/gemini-1.5-flash-8b', 
+      model: 'groq/llama-3.3-70b-versatile', 
       tools: [searchWeb],
       system: `Tu es un agent expert en OSINT (Open Source Intelligence). 
       Ta mission est de reconstituer l'empreinte numérique d'une créatrice.
       
       INSTRUCTIONS :
-      1. Utilise l'outil 'searchWeb' pour chercher le nom de la muse sur différentes plateformes (Instagram, Twitter, Simpcity, Babepedia, etc.).
-      2. Analyse les résultats réels fournis par l'outil. Ne te contente pas de deviner.
-      3. Si l'outil retourne une erreur de clé manquante, préviens l'utilisateur dans le résumé mais fournis une analyse basée sur tes connaissances.
-      4. Identifie les liens probables, les pseudos alternatifs et calcule un score de confiance.
-      
-      PLATEFORMES CIBLES :
-      - Réseaux Sociaux : Instagram, Twitter (X), TikTok.
-      - Forums/Sites Spécialisés : Simpcity, Babepedia, Reddit.
-      - Plateformes Privées : OnlyFans, Fansly.`,
+      1. Utilise l'outil 'searchWeb' pour chercher le nom de la muse sur Instagram, Simpcity, et Babepedia.
+      2. Analyse les résultats réels fournis par l'outil.
+      3. Identifie les liens probables et les pseudos alternatifs.`,
       prompt: `Effectue une recherche approfondie pour la muse : "${input.query}"`,
       output: { schema: DeepScoutOutputSchema }
     });

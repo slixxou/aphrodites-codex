@@ -1,7 +1,8 @@
+
 'use server';
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
 
 const GenerateBioInputSchema = z.object({
   name: z.string().describe('The name of the person to generate a bio for.'),
@@ -24,21 +25,13 @@ const generateBioFlow = ai.defineFlow(
     outputSchema: GenerateBioOutputSchema,
   },
   async input => {
-    const {output} = await ai.generate({
-      model: 'googleai/gemini-1.5-flash-8b',
+    // Utilisation de Llama 3.3 70B via Groq pour une génération textuelle factuelle et élégante
+    const { output } = await ai.generate({
+      model: 'groq/llama-3.3-70b-versatile',
       input: input,
       output: { schema: GenerateBioOutputSchema },
-      prompt: `You are a high-end data analyst for a prestigious photography and talent codex.
-      Generate a strictly INFORMATIVE, FACTUAL, and TECHNICAL biography for "{{{name}}}".
-
-      The output must avoid all poetic, flowery, or admiring language.
-
-      STRUCTURE:
-      1. Summary: Age, physical attributes, distinctive features.
-      2. Career: Details on platforms and professional path.
-      3. Social Reach: Follower counts and presence.
-      4. Geography: Origin and nationality.
-      5. Categories: Associated themes.`,
+      prompt: `Génère une biographie technique et factuelle pour la muse "{{{name}}}". 
+      Évite tout langage poétique. Concentre-toi sur le physique, la carrière et l'influence sociale.`,
     });
     return output!;
   }
