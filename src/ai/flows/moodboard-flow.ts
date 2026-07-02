@@ -1,9 +1,4 @@
-
 'use server';
-
-/**
- * @fileOverview Moodboard generation agent.
- */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
@@ -16,10 +11,10 @@ const MoodboardInputSchema = z.object({
 export type MoodboardInput = z.infer<typeof MoodboardInputSchema>;
 
 const MoodboardOutputSchema = z.object({
-  colors: z.array(z.string()).describe('A list of 5 hex color codes representing the palette.'),
+  colors: z.array(z.string()).describe('A list of 5 hex color codes.'),
   moodWords: z.array(z.string()).describe('3-5 evocative mood words.'),
-  suggestedMusic: z.string().describe('A musical style or specific instrument suggestion.'),
-  description: z.string().describe('A short atmospheric description of the vibe.'),
+  suggestedMusic: z.string().describe('Musical vibe.'),
+  description: z.string().describe('Short atmospheric description.'),
 });
 export type MoodboardOutput = z.infer<typeof MoodboardOutputSchema>;
 
@@ -34,19 +29,15 @@ const moodboardFlow = ai.defineFlow(
     outputSchema: MoodboardOutputSchema,
   },
   async (input) => {
-    const prompt = ai.definePrompt({
-      name: 'moodboardPrompt',
-      input: { schema: MoodboardInputSchema },
+    const { output } = await ai.generate({
+      model: 'googleai/gemini-1.5-flash-8b',
+      input: input,
       output: { schema: MoodboardOutputSchema },
       prompt: `Analyze the following muse profile and create a high-end moodboard.
       Name: {{{name}}}
       Attributes: {{#each attributes}}{{this}}, {{/each}}
-      Bio: {{{bio}}}
-      
-      Provide a sophisticated color palette (hex codes), evocative words, a musical vibe, and a cinematic description.`,
+      Bio: {{{bio}}}`,
     });
-
-    const { output } = await prompt(input);
     return output!;
   }
 );

@@ -77,9 +77,9 @@ const deepScoutFlow = ai.defineFlow(
     outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
-    // Utilisation de Gemini 1.5 Flash pour une stabilité maximale (évite les erreurs 503/Surcharge)
+    // Utilisation de Gemini 1.5 Flash-8B pour une stabilité et une rapidité maximale
     const { output } = await ai.generate({
-      model: 'googleai/gemini-1.5-flash', 
+      model: 'googleai/gemini-1.5-flash-8b', 
       tools: [searchWeb],
       system: `Tu es un agent expert en OSINT (Open Source Intelligence). 
       Ta mission est de reconstituer l'empreinte numérique d'une créatrice.
