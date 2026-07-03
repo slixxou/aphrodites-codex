@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview Deep Scout AI Flow - Assistant OSINT Avancé via Groq.
+ * @fileOverview Deep Scout AI Flow - Assistant OSINT avec recherche Web réelle via Serper.dev.
  */
 
 import { ai, groqClient } from '@/ai/genkit';
@@ -26,6 +26,34 @@ const DeepScoutOutputSchema = z.object({
 
 export type DeepScoutOutput = z.infer<typeof DeepScoutOutputSchema>;
 
+/**
+ * Effectue une recherche réelle sur Google via Serper.dev
+ */
+async function searchWeb(query: string) {
+  const apiKey = process.env.SERPER_API_KEY;
+  if (!apiKey) {
+    console.error("SERPER_API_KEY is missing");
+    return [];
+  }
+
+  try {
+    const response = await fetch('https://google.serper.dev/search', {
+      method: 'POST',
+      headers: {
+        'X-API-KEY': apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ q: query, num: 10 }),
+    });
+
+    const data = await response.json();
+    return data.organic || [];
+  } catch (error) {
+    console.error("Serper search failed:", error);
+    return [];
+  }
+}
+
 export async function deepScout(input: z.infer<typeof DeepScoutInputSchema>): Promise<DeepScoutOutput> {
   return deepScoutFlow(input);
 }
@@ -37,21 +65,28 @@ const deepScoutFlow = ai.defineFlow(
     outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
+    // Étape 1 : Récupérer des données réelles du Web
+    const searchResults = await searchWeb(input.query);
+    const searchContext = JSON.stringify(searchResults);
+
+    // Étape 2 : Faire analyser ces données par l'IA
     const chatCompletion = await groqClient.chat.completions.create({
       messages: [
         { 
           role: 'system', 
-          content: `Tu es un agent expert en OSINT (Open Source Intelligence). 
-          Ta mission est de reconstituer l'empreinte numérique d'une créatrice.
-          Analyse le web pour trouver Instagram, Simpcity, et Babepedia.
+          content: `Tu es un agent expert en OSINT. Ta mission est d'analyser les résultats de recherche fournis pour reconstituer l'empreinte numérique d'une créatrice.
           
+          DONNÉES RÉELLES DU WEB :
+          ${searchContext}
+
           CONSIGNES STRICTES :
-          1. Retourne un objet JSON avec les clés : "findings", "summary", "suggestedBio", "suggestedAttributes".
-          2. Pour chaque item dans "findings", "url" doit être une chaîne (ou null si non trouvé).
-          3. "confidence" doit être un nombre entre 0 et 100 (ex: 85, pas 0.85).
-          4. "details" doit expliquer pourquoi tu penses que c'est le bon profil.`
+          1. Ne te base QUE sur les données fournies ci-dessus. Si une plateforme n'apparaît pas dans les liens, ne l'invente pas.
+          2. Cherche en priorité : Instagram, Simpcity, Babepedia, Twitter/X, Linktree.
+          3. Retourne un JSON strict avec les clés : "findings" (tableau), "summary", "suggestedBio", "suggestedAttributes".
+          4. "confidence" est un score de 0 à 100 basé sur la certitude que le lien appartient bien à la personne.
+          5. Si tu ne trouves rien pour une plateforme, mets l'url à null.`
         },
-        { role: 'user', content: `Effectue une recherche approfondie pour la muse : "${input.query}"` }
+        { role: 'user', content: `Analyse l'empreinte numérique de : "${input.query}"` }
       ],
       model: 'llama-3.3-70b-versatile',
       response_format: { type: 'json_object' },
@@ -64,22 +99,21 @@ const deepScoutFlow = ai.defineFlow(
 
     const rawResult = JSON.parse(content);
 
-    // Normalisation et Patch de sécurité pour la validation Genkit
-    const sanitizedFindings = (rawResult.findings || rawResult.trouvailles || []).map((f: any) => ({
-      platform: f.platform || f.plateforme || "Inconnue",
-      url: f.url || null,
-      // Si l'IA renvoie 0.9 au lieu de 90, on multiplie par 100
+    // Normalisation pour la sécurité et la validation
+    const sanitizedFindings = (rawResult.findings || []).map((f: any) => ({
+      platform: f.platform || "Inconnue",
+      url: typeof f.url === 'string' ? f.url : null,
       confidence: typeof f.confidence === 'number' 
         ? (f.confidence <= 1 && f.confidence > 0 ? f.confidence * 100 : f.confidence) 
         : 50,
-      details: f.details || f.description || "Aucun détail fourni.",
+      details: f.details || "Détails non fournis.",
       tags: Array.isArray(f.tags) ? f.tags : []
     }));
 
     return {
       findings: sanitizedFindings,
-      summary: rawResult.summary || rawResult.resume || "Analyse terminée.",
-      suggestedBio: rawResult.suggestedBio || rawResult.bio || "",
+      summary: rawResult.summary || "Analyse terminée.",
+      suggestedBio: rawResult.suggestedBio || "",
       suggestedAttributes: Array.isArray(rawResult.suggestedAttributes) ? rawResult.suggestedAttributes : []
     } as DeepScoutOutput;
   }
