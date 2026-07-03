@@ -14,8 +14,8 @@ const DeepScoutInputSchema = z.object({
 const DeepScoutOutputSchema = z.object({
   findings: z.array(z.object({
     platform: z.string().describe('Le nom de la plateforme (ex: Instagram, Simpcity).'),
-    url: z.string().describe('L\'URL identifiée.'),
-    confidence: z.number().min(0).max(100).describe('Score de confiance sur l\'authenticité.'),
+    url: z.string().nullable().describe('L\'URL identifiée.'),
+    confidence: z.number().min(0).max(100).describe('Score de confiance sur l\'authenticité (0-100).'),
     details: z.string().describe('Bref détail sur le contenu trouvé.'),
     tags: z.array(z.string()).optional(),
   })).describe('Liste des trouvailles numériques.'),
@@ -37,22 +37,19 @@ const deepScoutFlow = ai.defineFlow(
     outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
-    // Appel direct à Groq via le client OpenAI pour une stabilité maximale
     const chatCompletion = await groqClient.chat.completions.create({
       messages: [
         { 
           role: 'system', 
           content: `Tu es un agent expert en OSINT (Open Source Intelligence). 
           Ta mission est de reconstituer l'empreinte numérique d'une créatrice.
-          Analyse le web (virtuellement) pour trouver Instagram, Simpcity, et Babepedia.
+          Analyse le web pour trouver Instagram, Simpcity, et Babepedia.
           
-          IMPORTANT: Tu DOIS retourner un objet JSON avec EXACTEMENT ces clés (en anglais):
-          - "findings": (tableau d'objets avec platform, url, confidence, details)
-          - "summary": (string)
-          - "suggestedBio": (string, optionnel)
-          - "suggestedAttributes": (tableau de strings, optionnel)
-          
-          Ne traduis JAMAIS les clés "findings" ou "summary".`
+          CONSIGNES STRICTES :
+          1. Retourne un objet JSON avec les clés : "findings", "summary", "suggestedBio", "suggestedAttributes".
+          2. Pour chaque item dans "findings", "url" doit être une chaîne (ou null si non trouvé).
+          3. "confidence" doit être un nombre entre 0 et 100 (ex: 85, pas 0.85).
+          4. "details" doit expliquer pourquoi tu penses que c'est le bon profil.`
         },
         { role: 'user', content: `Effectue une recherche approfondie pour la muse : "${input.query}"` }
       ],
@@ -65,16 +62,25 @@ const deepScoutFlow = ai.defineFlow(
       throw new Error("L'IA n'a pas pu générer de rapport.");
     }
 
-    const result = JSON.parse(content);
+    const rawResult = JSON.parse(content);
 
-    // Patch de sécurité si l'IA utilise des clés françaises par erreur
-    const finalResult = {
-      findings: result.findings || result.trouvailles || result.resultats || [],
-      summary: result.summary || result.resume || result.analyse || "Scan terminé.",
-      suggestedBio: result.suggestedBio || result.bio || "",
-      suggestedAttributes: result.suggestedAttributes || result.attributs || []
-    };
+    // Normalisation et Patch de sécurité pour la validation Genkit
+    const sanitizedFindings = (rawResult.findings || rawResult.trouvailles || []).map((f: any) => ({
+      platform: f.platform || f.plateforme || "Inconnue",
+      url: f.url || null,
+      // Si l'IA renvoie 0.9 au lieu de 90, on multiplie par 100
+      confidence: typeof f.confidence === 'number' 
+        ? (f.confidence <= 1 && f.confidence > 0 ? f.confidence * 100 : f.confidence) 
+        : 50,
+      details: f.details || f.description || "Aucun détail fourni.",
+      tags: Array.isArray(f.tags) ? f.tags : []
+    }));
 
-    return finalResult as DeepScoutOutput;
+    return {
+      findings: sanitizedFindings,
+      summary: rawResult.summary || rawResult.resume || "Analyse terminée.",
+      suggestedBio: rawResult.suggestedBio || rawResult.bio || "",
+      suggestedAttributes: Array.isArray(rawResult.suggestedAttributes) ? rawResult.suggestedAttributes : []
+    } as DeepScoutOutput;
   }
 );
