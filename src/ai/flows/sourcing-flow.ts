@@ -3,6 +3,7 @@
 
 /**
  * @fileOverview Deep Scout AI Flow - Assistant OSINT avec deux modes : Empreinte et Dossier Bio.
+ * Optimisé pour une extraction de données maximale.
  */
 
 import { ai, groqClient } from '@/ai/genkit';
@@ -71,31 +72,48 @@ const deepScoutFlow = ai.defineFlow(
     outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
-    const searchResults = await searchWeb(input.query);
+    // Enrichissement de la requête en mode dossier pour obtenir des snippets biographiques
+    const searchQuery = input.mode === 'dossier' 
+      ? `${input.query} biography birthday measurements height ethnicity birthplace`
+      : input.query;
+
+    const searchResults = await searchWeb(searchQuery);
     const context = JSON.stringify(searchResults);
 
     let systemPrompt = '';
     if (input.mode === 'footprint') {
-      systemPrompt = `Tu es un agent OSINT. Analyse ces résultats Google pour trouver les liens officiels (Instagram, Simpcity, etc.).
-      RETOURE UN JSON AVEC :
+      systemPrompt = `Tu es un agent OSINT d'élite. Ton but est de trouver l'empreinte numérique exacte de la personne.
+      Analyse les résultats Google fournis pour identifier les liens officiels (Instagram, TikTok, Simpcity, etc.).
+      
+      RETOURE UN JSON STRICT AVEC :
       - "findings": [{ "platform", "url", "confidence" (0-100), "details" }]
-      - "summary": Résumé global.
-      CONTEXTE : ${context}`;
+      - "summary": Résumé de la présence en ligne.
+      
+      CONTEXTE GOOGLE : ${context}`;
     } else {
-      systemPrompt = `Tu es un archiviste expert. Analyse ces résultats Google pour créer un dossier biographique complet.
-      RETOURE UN JSON AVEC :
+      systemPrompt = `Tu es un archiviste et profileur d'élite. Ta mission est de constituer un dossier biographique EXHAUSTIF.
+      
+      INSTRUCTIONS CRITIQUES :
+      1. Analyse CHAQUE mot des extraits de recherche fournis pour trouver : anniversaire, taille, poids, mensurations, origine.
+      2. Si l'information n'est pas dans le texte mais que tu la connais avec certitude car la personne est célèbre, UTILISE tes connaissances pour remplir les vides.
+      3. Ne mets pas "inconnue" par défaut. Si tu as un indice (ex: elle vit à Paris), déduis la nationalité probable ou laisse vide plutôt que de mettre "inconnue".
+      4. Pour "boobs", cherche des mentions de chirurgie ou de naturel sur les forums/snippets.
+      5. Sois ultra-précis sur les mensurations (ex: 34-24-35).
+      
+      RETOURE UN JSON STRICT AVEC :
       - "dossier": {
           "fullName", "nationalities", "ethnicity", "birthplace", "birthday", 
-          "eyeColor", "height", "weight", "measurements", "boobs" (Indique Fake ou Natural si possible), 
+          "eyeColor", "height", "weight", "measurements", "boobs" (Fake ou Natural), 
           "religion", "zodiac", "hairColor", "biography", 
-          "linksSummary" (Format: plateforme: url, plateforme: url...)
+          "linksSummary"
         }
-      - "summary": Résumé global de la fiabilité des infos.
-      CONTEXTE : ${context}`;
+      - "summary": Note sur la fiabilité des données extraites.
+      
+      CONTEXTE GOOGLE : ${context}`;
     }
 
     const chatCompletion = await groqClient.chat.completions.create({
-      messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: `Scanne ${input.query}` }],
+      messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: `Génère le rapport complet pour : ${input.query}` }],
       model: 'llama-3.3-70b-versatile',
       response_format: { type: 'json_object' },
     });
