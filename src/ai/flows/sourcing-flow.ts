@@ -3,7 +3,7 @@
 
 /**
  * @fileOverview Deep Scout AI Flow - Assistant OSINT avec deux modes : Empreinte et Dossier Bio.
- * Optimisé pour une extraction de données maximale.
+ * Optimisé pour une extraction de données maximale et réduction des hallucinations "inconnue".
  */
 
 import { ai, groqClient } from '@/ai/genkit';
@@ -72,9 +72,9 @@ const deepScoutFlow = ai.defineFlow(
     outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
-    // Enrichissement de la requête en mode dossier pour obtenir des snippets biographiques
+    // Enrichissement de la requête pour forcer les sites biographiques
     const searchQuery = input.mode === 'dossier' 
-      ? `${input.query} biography birthday measurements height ethnicity birthplace`
+      ? `${input.query} biography birthday measurements height ethnicity birthplace nationality eyes hair`
       : input.query;
 
     const searchResults = await searchWeb(searchQuery);
@@ -93,12 +93,15 @@ const deepScoutFlow = ai.defineFlow(
     } else {
       systemPrompt = `Tu es un archiviste et profileur d'élite. Ta mission est de constituer un dossier biographique EXHAUSTIF.
       
+      SOURCES DE VÉRITÉ :
+      1. ANALYSE les résultats Google fournis : anniversaire, taille, poids, mensurations, origine.
+      2. UTILISE tes connaissances internes : Si la personne est une personnalité publique connue (mannequin, actrice, influenceuse) et que les résultats Google confirment son identité, utilise ta base de données interne pour compléter TOUTES les informations manquantes. 
+      
       INSTRUCTIONS CRITIQUES :
-      1. Analyse CHAQUE mot des extraits de recherche fournis pour trouver : anniversaire, taille, poids, mensurations, origine.
-      2. Si l'information n'est pas dans le texte mais que tu la connais avec certitude car la personne est célèbre, UTILISE tes connaissances pour remplir les vides.
-      3. Ne mets pas "inconnue" par défaut. Si tu as un indice (ex: elle vit à Paris), déduis la nationalité probable ou laisse vide plutôt que de mettre "inconnue".
-      4. Pour "boobs", cherche des mentions de chirurgie ou de naturel sur les forums/snippets.
-      5. Sois ultra-précis sur les mensurations (ex: 34-24-35).
+      - NE METS PAS "inconnue" si tu peux déduire l'info ou si elle fait partie de ta culture générale sur les célébrités.
+      - Si tu vois une ville de naissance, déduis la nationalité. Si tu vois une date, déduis le zodiaque.
+      - Pour "boobs", cherche des mentions de chirurgie (implants) ou de naturel ("natural").
+      - Sois ultra-précis sur les mensurations (ex: 34-24-35).
       
       RETOURE UN JSON STRICT AVEC :
       - "dossier": {
@@ -107,7 +110,7 @@ const deepScoutFlow = ai.defineFlow(
           "religion", "zodiac", "hairColor", "biography", 
           "linksSummary"
         }
-      - "summary": Note sur la fiabilité des données extraites.
+      - "summary": Note sur la fiabilité des données.
       
       CONTEXTE GOOGLE : ${context}`;
     }

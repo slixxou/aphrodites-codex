@@ -24,11 +24,30 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = React.useState({ width: 0, height: 0 });
 
-  // Récupération des données GeoJSON pour les frontières des pays
+  // Récupération des données GeoJSON pour les frontières des pays avec fallback
   React.useEffect(() => {
-    fetch('https://unpkg.com/three-globe/example/data/ne_110m_admin_0_countries.geojson')
-      .then(res => res.json())
-      .then(setCountriesGeo);
+    const geoUrls = [
+      'https://raw.githubusercontent.com/vasturiano/react-globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson',
+      'https://unpkg.com/three-globe/example/data/ne_110m_admin_0_countries.geojson'
+    ];
+
+    const loadGeoData = async (index = 0) => {
+      if (index >= geoUrls.length) {
+        console.error("Impossible de charger les données géographiques du globe.");
+        return;
+      }
+      try {
+        const res = await fetch(geoUrls[index]);
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        const data = await res.json();
+        setCountriesGeo(data);
+      } catch (err) {
+        console.warn(`Échec du chargement GeoJSON depuis ${geoUrls[index]}, tentative suivante...`);
+        loadGeoData(index + 1);
+      }
+    };
+
+    loadGeoData();
   }, []);
 
   // Gestion de la taille du conteneur
