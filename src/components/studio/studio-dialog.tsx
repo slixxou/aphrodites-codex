@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -9,7 +10,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from '@/components/ui/dialog';
-import { Search, Sparkles, BarChart3, Layout, X, Globe, Database, Loader2, Plus, ArrowRight, ShieldCheck, Link, Target, ExternalLink } from 'lucide-react';
+import { Search, Sparkles, BarChart3, Layout, X, Globe, Database, Loader2, Plus, ArrowRight, ShieldCheck, Link, Target, ExternalLink, User, Ruler, Calendar, Fingerprint, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import CodexDashboard from '@/components/analytics/codex-dashboard';
 import CompareMuses from '@/components/studio/compare-muses';
@@ -35,13 +36,12 @@ export default function StudioDialog({
   onImportScout?: (data: Partial<ProfileFormValues>) => void
 }) {
   const [activeTab, setActiveTab] = React.useState<'search' | 'compare' | 'stats' | 'map' | 'scout'>('search');
+  const [scoutMode, setScoutMode] = React.useState<'footprint' | 'dossier'>('footprint');
   
-  // Semantic Search State
   const [searchQuery, setSearchQuery] = React.useState('');
   const [isSearching, setIsSearching] = React.useState(false);
   const [searchResult, setSearchResult] = React.useState<{ matchedIds: string[], explanation: string } | null>(null);
 
-  // Deep Scout State
   const [scoutQuery, setScoutQuery] = React.useState('');
   const [isScouting, setIsScouting] = React.useState(false);
   const [scoutResult, setScoutResult] = React.useState<DeepScoutOutput | null>(null);
@@ -61,11 +61,7 @@ export default function StudioDialog({
         }))
       });
       setSearchResult(result);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsSearching(false);
-    }
+    } catch (error) { console.error(error); } finally { setIsSearching(false); }
   };
 
   const handleDeepScout = async (e: React.FormEvent) => {
@@ -74,32 +70,13 @@ export default function StudioDialog({
     setIsScouting(true);
     setScoutResult(null);
     try {
-      const result = await deepScout({ query: scoutQuery });
+      const result = await deepScout({ query: scoutQuery, mode: scoutMode });
       setScoutResult(result);
-      toast({ title: "Scan Terminé", description: `${result.findings.length} points d'entrée identifiés.` });
+      toast({ title: "Scan Terminé", description: "Données récupérées." });
     } catch (error) {
       console.error(error);
       toast({ variant: "destructive", title: "Erreur Scout", description: "Le scan a échoué." });
-    } finally {
-      setIsScouting(false);
-    }
-  };
-
-  const handleImport = (finding: any) => {
-    if (!onImportScout) return;
-    
-    const importData: Partial<ProfileFormValues> = {
-      name: scoutQuery,
-      bio: scoutResult?.suggestedBio || "",
-      attributes: (scoutResult?.suggestedAttributes as any) || [],
-    };
-
-    // Map platform to specific fields
-    if (finding.platform.toLowerCase().includes('instagram')) importData.instagram = finding.url;
-    if (finding.platform.toLowerCase().includes('simpcity')) importData.simpcity = finding.url;
-
-    onImportScout(importData);
-    toast({ title: "Données Importées", description: "Le formulaire a été pré-rempli." });
+    } finally { setIsScouting(false); }
   };
 
   const matchedProfiles = profiles.filter(p => searchResult?.matchedIds.includes(p.id));
@@ -118,34 +95,19 @@ export default function StudioDialog({
             <DialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-primary">Codex Studio Lab</DialogTitle>
           </div>
           <div className="flex flex-wrap gap-8 mt-6">
-            <button 
-              onClick={() => setActiveTab('search')}
-              className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'search' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}
-            >
+            <button onClick={() => setActiveTab('search')} className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'search' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}>
               <Search className="h-4 w-4" /> Recherche IA
             </button>
-            <button 
-              onClick={() => setActiveTab('scout')}
-              className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'scout' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}
-            >
+            <button onClick={() => setActiveTab('scout')} className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'scout' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}>
               <Target className="h-4 w-4" /> Deep Scout
             </button>
-            <button 
-              onClick={() => setActiveTab('compare')}
-              className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'compare' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}
-            >
+            <button onClick={() => setActiveTab('compare')} className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'compare' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}>
               <Layout className="h-4 w-4" /> Comparaison
             </button>
-            <button 
-              onClick={() => setActiveTab('map')}
-              className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'map' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}
-            >
+            <button onClick={() => setActiveTab('map')} className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'map' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}>
               <Globe className="h-4 w-4" /> Carte du Monde
             </button>
-            <button 
-              onClick={() => setActiveTab('stats')}
-              className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'stats' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}
-            >
+            <button onClick={() => setActiveTab('stats')} className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'stats' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}>
               <BarChart3 className="h-4 w-4" /> Statistiques
             </button>
           </div>
@@ -156,31 +118,16 @@ export default function StudioDialog({
             {activeTab === 'search' && (
               <div className="max-w-4xl mx-auto space-y-12 pb-20">
                 <form onSubmit={handleSemanticSearch} className="relative group">
-                  <input 
-                    type="text" 
-                    placeholder="Ex: 'Une muse mystérieuse aux yeux clairs venue d'Europe'..."
-                    className="w-full h-20 bg-white/5 border-2 border-white/10 rounded-2xl px-8 text-xl focus:outline-none focus:border-primary transition-all pr-20"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                  <button 
-                    type="submit"
-                    disabled={isSearching}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 h-12 w-12 bg-primary rounded-xl flex items-center justify-center hover:scale-105 transition-all shadow-xl"
-                  >
+                  <input type="text" placeholder="Ex: 'Une muse mystérieuse aux yeux clairs'..." className="w-full h-20 bg-white/5 border-2 border-white/10 rounded-2xl px-8 text-xl focus:outline-none focus:border-primary transition-all pr-20" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                  <button type="submit" disabled={isSearching} className="absolute right-4 top-1/2 -translate-y-1/2 h-12 w-12 bg-primary rounded-xl flex items-center justify-center hover:scale-105 transition-all shadow-xl">
                     {isSearching ? <Sparkles className="h-6 w-6 animate-pulse" /> : <Search className="h-6 w-6" />}
                   </button>
                 </form>
-
                 {searchResult && (
                   <div className="space-y-8 animate-fade-in">
-                    <div className="p-6 bg-primary/10 border border-primary/20 rounded-2xl text-lg italic text-white/90">
-                      " {searchResult.explanation} "
-                    </div>
+                    <div className="p-6 bg-primary/10 border border-primary/20 rounded-2xl text-lg italic text-white/90">" {searchResult.explanation} "</div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                      {matchedProfiles.map(p => (
-                        <ProfileCard key={p.id} profile={p} onTogglePotential={onTogglePotential} onEdit={onEdit} onDelete={onDelete} />
-                      ))}
+                      {matchedProfiles.map(p => <ProfileCard key={p.id} profile={p} onTogglePotential={onTogglePotential} onEdit={onEdit} onDelete={onDelete} />)}
                     </div>
                   </div>
                 )}
@@ -189,27 +136,20 @@ export default function StudioDialog({
 
             {activeTab === 'scout' && (
               <div className="max-w-5xl mx-auto space-y-12 pb-20">
-                 <div className="space-y-4">
-                    <h3 className="text-xl font-black uppercase tracking-tighter flex items-center gap-3">
-                       <Target className="h-6 w-6 text-primary" />
-                       Assistant Scout OSINT
-                    </h3>
-                    <p className="text-sm text-white/40 max-w-2xl">L'IA analyse l'empreinte numérique via des patterns prédictifs et sa connaissance du web pour compiler les points d'entrée officiels.</p>
+                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div className="space-y-4">
+                        <h3 className="text-xl font-black uppercase tracking-tighter flex items-center gap-3"><Target className="h-6 w-6 text-primary" /> Assistant Scout OSINT</h3>
+                        <p className="text-sm text-white/40 max-w-xl">Analyse Google en temps réel via Serper.dev pour reconstituer l'identité d'une créatrice.</p>
+                    </div>
+                    <div className="flex p-1 bg-white/5 rounded-lg border border-white/10">
+                       <button onClick={() => setScoutMode('footprint')} className={cn("px-4 py-2 text-[10px] font-bold uppercase tracking-widest rounded transition-all", scoutMode === 'footprint' ? "bg-primary text-white" : "text-white/40 hover:text-white")}>Empreinte</button>
+                       <button onClick={() => setScoutMode('dossier')} className={cn("px-4 py-2 text-[10px] font-bold uppercase tracking-widest rounded transition-all", scoutMode === 'dossier' ? "bg-primary text-white" : "text-white/40 hover:text-white")}>Dossier Bio</button>
+                    </div>
                  </div>
 
                  <form onSubmit={handleDeepScout} className="relative group">
-                  <input 
-                    type="text" 
-                    placeholder="Entrez le nom de la créatrice..."
-                    className="w-full h-20 bg-white/5 border-2 border-white/10 rounded-2xl px-8 text-xl focus:outline-none focus:border-primary transition-all pr-20"
-                    value={scoutQuery}
-                    onChange={(e) => setScoutQuery(e.target.value)}
-                  />
-                  <button 
-                    type="submit"
-                    disabled={isScouting}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 h-12 w-12 bg-primary rounded-xl flex items-center justify-center hover:scale-105 transition-all shadow-xl"
-                  >
+                  <input type="text" placeholder="Nom de la créatrice..." className="w-full h-20 bg-white/5 border-2 border-white/10 rounded-2xl px-8 text-xl focus:outline-none focus:border-primary transition-all pr-20" value={scoutQuery} onChange={(e) => setScoutQuery(e.target.value)} />
+                  <button type="submit" disabled={isScouting} className="absolute right-4 top-1/2 -translate-y-1/2 h-12 w-12 bg-primary rounded-xl flex items-center justify-center hover:scale-105 transition-all shadow-xl">
                     {isScouting ? <Loader2 className="h-6 w-6 animate-spin" /> : <Database className="h-6 w-6" />}
                   </button>
                 </form>
@@ -217,60 +157,83 @@ export default function StudioDialog({
                 {isScouting && (
                   <div className="flex flex-col items-center justify-center py-20 gap-4 animate-pulse">
                      <Loader2 className="h-12 w-12 text-primary animate-spin" />
-                     <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Analyse prédictive en cours...</p>
+                     <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Scan approfondi en cours...</p>
                   </div>
                 )}
 
                 {scoutResult && (
-                  <div className="space-y-10 animate-fade-in">
-                    <div className="p-6 bg-white/5 border border-white/5 rounded-2xl italic text-sm text-white/70 leading-relaxed">
-                       {scoutResult.summary}
-                    </div>
+                  <div className="animate-fade-in space-y-10">
+                    <div className="p-6 bg-white/5 border border-white/5 rounded-2xl italic text-sm text-white/70 leading-relaxed">{scoutResult.summary}</div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {scoutResult.findings.map((finding, idx) => (
-                        <div key={idx} className="group p-6 bg-card border border-white/5 rounded-2xl space-y-4 hover:border-primary/50 transition-all relative overflow-hidden">
-                           <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-100 transition-opacity">
-                              <Link className="h-12 w-12 text-white" />
-                           </div>
+                    {scoutMode === 'footprint' && scoutResult.findings && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {scoutResult.findings.map((f, i) => (
+                          <div key={i} className="p-6 bg-card border border-white/5 rounded-2xl space-y-4">
+                            <div className="flex justify-between items-start">
+                               <span className="text-[10px] font-black uppercase tracking-widest text-primary">{f.platform}</span>
+                               <span className="text-[9px] font-bold px-2 py-0.5 bg-white/10 rounded">{f.confidence}%</span>
+                            </div>
+                            <p className="text-sm font-bold truncate">{f.url}</p>
+                            <p className="text-xs text-white/40 italic">{f.details}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {scoutMode === 'dossier' && scoutResult.dossier && (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                        <div className="space-y-8 p-8 bg-card border border-white/5 rounded-3xl relative overflow-hidden">
+                           <div className="absolute top-0 right-0 p-6 opacity-5"><User className="h-32 w-32" /></div>
+                           <h4 className="text-3xl font-black italic uppercase tracking-tighter text-primary">{scoutResult.dossier.fullName || scoutQuery}</h4>
                            
-                           <div className="flex justify-between items-start">
-                              <div>
-                                 <span className="text-[10px] font-black uppercase tracking-widest text-primary mb-1 block">{finding.platform}</span>
-                                 <h4 className="text-xl font-bold italic tracking-tighter">{scoutQuery}</h4>
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              <div className="space-y-1">
+                                 <span className="text-[10px] font-bold uppercase text-white/30 flex items-center gap-2"><Globe className="h-3 w-3" /> Origine</span>
+                                 <p className="text-sm font-semibold">{scoutResult.dossier.nationalities || 'Inconnue'}</p>
                               </div>
-                              <div className={cn(
-                                "px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border",
-                                finding.confidence > 80 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500" : "bg-primary/10 border-primary/30 text-primary"
-                              )}>
-                                 {finding.confidence}% Certitude
+                              <div className="space-y-1">
+                                 <span className="text-[10px] font-bold uppercase text-white/30 flex items-center gap-2"><Calendar className="h-3 w-3" /> Anniversaire</span>
+                                 <p className="text-sm font-semibold">{scoutResult.dossier.birthday || 'N/A'}</p>
                               </div>
-                           </div>
-
-                           <p className="text-sm text-white/50 leading-relaxed pr-8">{finding.details}</p>
-
-                           <div className="flex flex-wrap gap-2">
-                             {finding.tags?.map(t => (
-                               <span key={t} className="px-2 py-0.5 bg-white/5 rounded text-[8px] font-bold uppercase tracking-widest text-white/30">{t}</span>
-                             ))}
-                           </div>
-
-                           <div className="pt-4 flex items-center justify-between">
-                              <a href={finding.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/20 hover:text-white transition-colors">
-                                 Lien Direct <ExternalLink className="h-3 w-3" />
-                              </a>
-                              <DialogClose asChild>
-                                <button 
-                                  onClick={() => handleImport(finding)}
-                                  className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-[9px] font-black uppercase tracking-widest rounded-md hover:scale-105 transition-all"
-                                >
-                                  <Plus className="h-3 w-3" /> Importer
-                                </button>
-                              </DialogClose>
+                              <div className="space-y-1">
+                                 <span className="text-[10px] font-bold uppercase text-white/30 flex items-center gap-2"><Ruler className="h-3 w-3" /> Taille / Poids</span>
+                                 <p className="text-sm font-semibold">{scoutResult.dossier.height || '-'} / {scoutResult.dossier.weight || '-'}</p>
+                              </div>
+                              <div className="space-y-1">
+                                 <span className="text-[10px] font-bold uppercase text-white/30 flex items-center gap-2"><Fingerprint className="h-3 w-3" /> Mensurations</span>
+                                 <p className="text-sm font-semibold">{scoutResult.dossier.measurements || 'N/A'}</p>
+                              </div>
+                              <div className="space-y-1">
+                                 <span className="text-[10px] font-bold uppercase text-white/30">Poitrine</span>
+                                 <p className="text-sm font-semibold text-primary">{scoutResult.dossier.boobs || 'Inconnu'}</p>
+                              </div>
+                              <div className="space-y-1">
+                                 <span className="text-[10px] font-bold uppercase text-white/30">Cheveux / Yeux</span>
+                                 <p className="text-sm font-semibold">{scoutResult.dossier.hairColor || '-'} / {scoutResult.dossier.eyeColor || '-'}</p>
+                              </div>
+                              <div className="space-y-1">
+                                 <span className="text-[10px] font-bold uppercase text-white/30">Zodiaque</span>
+                                 <p className="text-sm font-semibold">{scoutResult.dossier.zodiac || 'N/A'}</p>
+                              </div>
+                              <div className="space-y-1">
+                                 <span className="text-[10px] font-bold uppercase text-white/30">Caste / Religion</span>
+                                 <p className="text-sm font-semibold">{scoutResult.dossier.religion || 'N/A'}</p>
+                              </div>
                            </div>
                         </div>
-                      ))}
-                    </div>
+
+                        <div className="space-y-8">
+                           <div className="p-8 bg-white/5 rounded-3xl border border-white/5">
+                              <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 mb-4">Biographie Extraite</h5>
+                              <p className="text-sm leading-relaxed text-white/70 italic">"{scoutResult.dossier.biography || "Aucune biographie détaillée n'a pu être reconstituée."}"</p>
+                           </div>
+                           <div className="p-8 bg-primary/5 rounded-3xl border border-primary/10">
+                              <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-4">Liens Identifiés</h5>
+                              <p className="text-xs font-code text-primary/80 leading-loose">{scoutResult.dossier.linksSummary || 'Aucun lien trouvé.'}</p>
+                           </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
