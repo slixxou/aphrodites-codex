@@ -1,7 +1,6 @@
-
 'use server';
 
-import { ai } from '@/ai/genkit';
+import { ai, groqClient } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const MoodboardInputSchema = z.object({
@@ -28,15 +27,27 @@ const moodboardFlow = ai.defineFlow(
     outputSchema: MoodboardOutputSchema,
   },
   async (input) => {
-    const { output } = await ai.generate({
-      model: 'openai/llama-3.3-70b-versatile',
-      input: input,
-      output: { schema: MoodboardOutputSchema },
-      prompt: `Crée un moodboard haut de gamme pour cette muse :
-      Name: {{{name}}}
-      Attributes: {{#each attributes}}{{this}}, {{/each}}
-      Bio: {{{bio}}}`,
+    const chatCompletion = await groqClient.chat.completions.create({
+      messages: [
+        { 
+          role: 'system', 
+          content: `Crée un moodboard artistique et haut de gamme. 
+          Retourne un JSON avec colors (5 hex codes), moodWords (5 mots), suggestedMusic, et description.`
+        },
+        { 
+          role: 'user', 
+          content: `Muse : ${input.name}
+          Attributs : ${input.attributes.join(', ')}
+          Bio : ${input.bio}` 
+        }
+      ],
+      model: 'llama-3.3-70b-versatile',
+      response_format: { type: 'json_object' },
     });
-    return output!;
+
+    const content = chatCompletion.choices[0].message.content;
+    if (!content) throw new Error("Erreur de génération de moodboard.");
+
+    return JSON.parse(content) as z.infer<typeof MoodboardOutputSchema>;
   }
 );

@@ -1,11 +1,10 @@
-
 'use server';
 
 /**
  * @fileOverview Suggestion d'attributs via Groq Llama 3.2 Vision.
  */
 
-import { ai } from '@/ai/genkit';
+import { ai, groqClient } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const SuggestAttributesInputSchema = z.object({
@@ -35,22 +34,32 @@ const suggestAttributesFlow = ai.defineFlow(
     outputSchema: SuggestAttributesOutputSchema,
   },
   async input => {
-    // Utilisation de Llama 3.2 Vision sur Groq via le connecteur OpenAI
-    const { output } = await ai.generate({
-      model: 'openai/llama-3.2-11b-vision-preview',
-      prompt: [
-        { text: `Analyse cette photo et retourne les attributs visuels correspondants parmi cette liste :
-      - Hair: blonde, brunette, redhead, ginger, black_hair
-      - Hairstyles: bangs, long_hair, short_hair, curly_hair, straight_hair, ponytail
-      - Eyes: blue_eyes, green_eyes, brown_eyes, hazel_eyes
-      - Physique: athletic, curvy, slim, petite, tall
-      - Bust: large_bust, medium_bust, small_bust
-      - Ethnicity: caucasian, asian, latina, black, middle_eastern, indian
-      - Features: freckles, glasses, tattoos, piercings` },
-        { media: { url: input.photoDataUri } }
+    const chatCompletion = await groqClient.chat.completions.create({
+      messages: [
+        { 
+          role: 'user', 
+          content: [
+            { type: "text", text: `Analyse cette photo et retourne les attributs visuels correspondants parmi cette liste :
+              - Hair: blonde, brunette, redhead, ginger, black_hair
+              - Hairstyles: bangs, long_hair, short_hair, curly_hair, straight_hair, ponytail
+              - Eyes: blue_eyes, green_eyes, brown_eyes, hazel_eyes
+              - Physique: athletic, curvy, slim, petite, tall
+              - Bust: large_bust, medium_bust, small_bust
+              - Ethnicity: caucasian, asian, latina, black, middle_eastern, indian
+              - Features: freckles, glasses, tattoos, piercings
+              
+              Retourne un JSON strict avec le champ suggestedAttributes (tableau).` },
+            { type: "image_url", image_url: { url: input.photoDataUri } }
+          ]
+        }
       ],
-      output: { schema: SuggestAttributesOutputSchema },
+      model: 'llama-3.2-11b-vision-preview',
+      response_format: { type: 'json_object' },
     });
-    return output!;
+
+    const content = chatCompletion.choices[0].message.content;
+    if (!content) throw new Error("Erreur d'analyse vision.");
+
+    return JSON.parse(content) as SuggestAttributesOutput;
   }
 );

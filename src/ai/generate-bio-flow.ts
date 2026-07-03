@@ -1,7 +1,6 @@
-
 'use server';
 
-import { ai } from '@/ai/genkit';
+import { ai, groqClient } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const GenerateBioInputSchema = z.object({
@@ -25,14 +24,22 @@ const generateBioFlow = ai.defineFlow(
     outputSchema: GenerateBioOutputSchema,
   },
   async input => {
-    // Utilisation de Llama 3.3 70B via Groq (connecteur OpenAI)
-    const { output } = await ai.generate({
-      model: 'openai/llama-3.3-70b-versatile',
-      input: input,
-      output: { schema: GenerateBioOutputSchema },
-      prompt: `Génère une biographie technique et factuelle pour la muse "{{{name}}}". 
-      Évite tout langage poétique. Concentre-toi sur le physique, la carrière et l'influence sociale.`,
+    const chatCompletion = await groqClient.chat.completions.create({
+      messages: [
+        { 
+          role: 'system', 
+          content: `Génère une biographie technique et factuelle. Évite le langage poétique.
+          Retourne un JSON avec le champ 'bio'.`
+        },
+        { role: 'user', content: `Nom : ${input.name}` }
+      ],
+      model: 'llama-3.3-70b-versatile',
+      response_format: { type: 'json_object' },
     });
-    return output!;
+
+    const content = chatCompletion.choices[0].message.content;
+    if (!content) throw new Error("Erreur de génération de bio.");
+
+    return JSON.parse(content) as GenerateBioOutput;
   }
 );

@@ -1,7 +1,6 @@
-
 'use server';
 
-import { ai } from '@/ai/genkit';
+import { ai, groqClient } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const StyleRadarInputSchema = z.object({
@@ -35,17 +34,26 @@ const styleRadarFlow = ai.defineFlow(
     outputSchema: StyleRadarOutputSchema,
   },
   async (input) => {
-    const { output } = await ai.generate({
-      model: 'openai/llama-3.3-70b-versatile',
-      input: input,
-      output: { schema: StyleRadarOutputSchema },
-      prompt: `Trouve des muses similaires à "{{{targetMuse.name}}}" dans la collection.
-      Collection :
-      {{#each allMuses}}
-      - ID: {{this.id}}, Name: {{this.name}}, Bio: {{this.bio}}, Attributes: {{#each this.attributes}}{{this}}, {{/each}}
-      {{/each}}`,
+    const chatCompletion = await groqClient.chat.completions.create({
+      messages: [
+        { 
+          role: 'system', 
+          content: `Tu es un expert en esthétique visuelle. Trouve des muses similaires.
+          Retourne un JSON avec similarIds (tableau de strings) et aestheticMatch (string court).`
+        },
+        { 
+          role: 'user', 
+          content: `Cible : ${JSON.stringify(input.targetMuse)}
+          Collection : ${JSON.stringify(input.allMuses)}` 
+        }
+      ],
+      model: 'llama-3.3-70b-versatile',
+      response_format: { type: 'json_object' },
     });
 
-    return output!;
+    const content = chatCompletion.choices[0].message.content;
+    if (!content) throw new Error("Erreur de radar de style.");
+
+    return JSON.parse(content) as z.infer<typeof StyleRadarOutputSchema>;
   }
 );
