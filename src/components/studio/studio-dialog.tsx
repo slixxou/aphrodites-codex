@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogClose,
 } from '@/components/ui/dialog';
 import { Search, Sparkles, BarChart3, Layout, X, Globe, Database, Loader2, Plus, ArrowRight, ShieldCheck, Link, Target, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
