@@ -72,10 +72,10 @@ const deepScoutFlow = ai.defineFlow(
     outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
-    // Enrichissement de la requête pour forcer les sites biographiques
+    // Enrichissement de la requête pour forcer les sites biographiques et spécialisés
     const searchQuery = input.mode === 'dossier' 
-      ? `${input.query} biography birthday measurements height ethnicity birthplace nationality eyes hair`
-      : input.query;
+      ? `${input.query} biography birthday measurements height ethnicity birthplace nationality eyes hair boob type`
+      : `${input.query} instagram tiktok simpcity official profile`;
 
     const searchResults = await searchWeb(searchQuery);
     const context = JSON.stringify(searchResults);
@@ -95,13 +95,14 @@ const deepScoutFlow = ai.defineFlow(
       
       SOURCES DE VÉRITÉ :
       1. ANALYSE les résultats Google fournis : anniversaire, taille, poids, mensurations, origine.
-      2. UTILISE tes connaissances internes : Si la personne est une personnalité publique connue (mannequin, actrice, influenceuse) et que les résultats Google confirment son identité, utilise ta base de données interne pour compléter TOUTES les informations manquantes. 
+      2. UTILISE TES CONNAISSANCES INTERNES : Si la personne est une personnalité publique connue (mannequin, actrice, influenceuse, créatrice de contenu célèbre) et que les résultats Google confirment son identité, UTILISE TA BASE DE DONNÉES INTERNE pour compléter TOUTES les informations manquantes.
       
       INSTRUCTIONS CRITIQUES :
       - NE METS PAS "inconnue" si tu peux déduire l'info ou si elle fait partie de ta culture générale sur les célébrités.
       - Si tu vois une ville de naissance, déduis la nationalité. Si tu vois une date, déduis le zodiaque.
       - Pour "boobs", cherche des mentions de chirurgie (implants) ou de naturel ("natural").
       - Sois ultra-précis sur les mensurations (ex: 34-24-35).
+      - La biographie doit être riche et factuelle.
       
       RETOURE UN JSON STRICT AVEC :
       - "dossier": {
@@ -110,13 +111,16 @@ const deepScoutFlow = ai.defineFlow(
           "religion", "zodiac", "hairColor", "biography", 
           "linksSummary"
         }
-      - "summary": Note sur la fiabilité des données.
+      - "summary": Note sur la fiabilité des données et sources identifiées.
       
       CONTEXTE GOOGLE : ${context}`;
     }
 
     const chatCompletion = await groqClient.chat.completions.create({
-      messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: `Génère le rapport complet pour : ${input.query}` }],
+      messages: [
+        { role: 'system', content: systemPrompt }, 
+        { role: 'user', content: `Génère le rapport complet pour : ${input.query}. Si c'est une célébrité, utilise tes connaissances pour remplir les champs que Google pourrait omettre.` }
+      ],
       model: 'llama-3.3-70b-versatile',
       response_format: { type: 'json_object' },
     });
