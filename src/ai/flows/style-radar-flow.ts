@@ -34,17 +34,30 @@ const styleRadarFlow = ai.defineFlow(
     outputSchema: StyleRadarOutputSchema,
   },
   async (input) => {
+    // Optimisation : On tronque les bios pour économiser des tokens (TPM limit)
+    const prune = (m: any) => ({
+      id: m.id,
+      n: m.name,
+      b: m.bio.substring(0, 100),
+      a: m.attributes
+    });
+
+    const prunedTarget = prune(input.targetMuse);
+    const prunedMuses = input.allMuses
+      .filter(m => m.id !== input.targetMuse.id)
+      .map(prune);
+
     const chatCompletion = await groqClient.chat.completions.create({
       messages: [
         { 
           role: 'system', 
-          content: `Tu es un expert en esthétique visuelle. Trouve des muses similaires.
-          Retourne un JSON avec similarIds (tableau de strings) et aestheticMatch (string court).`
+          content: `Tu es un expert en esthétique visuelle. Trouve des muses similaires à la cible.
+          Retourne un JSON : { "similarIds": ["id1", ...], "aestheticMatch": "style commun" }.`
         },
         { 
           role: 'user', 
-          content: `Cible : ${JSON.stringify(input.targetMuse)}
-          Collection : ${JSON.stringify(input.allMuses)}` 
+          content: `Cible : ${JSON.stringify(prunedTarget)}
+          Collection : ${JSON.stringify(prunedMuses)}` 
         }
       ],
       model: 'llama-3.3-70b-versatile',

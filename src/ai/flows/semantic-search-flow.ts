@@ -29,20 +29,25 @@ const semanticSearchFlow = ai.defineFlow(
     outputSchema: SemanticSearchOutputSchema,
   },
   async (input) => {
+    // Optimisation : On tronque les bios et on utilise des clés courtes pour économiser des tokens
+    const prunedMuses = input.muses.map(m => ({
+      id: m.id,
+      n: m.name,
+      b: m.bio.substring(0, 100) + (m.bio.length > 100 ? '...' : ''),
+      a: m.attributes
+    }));
+
     const chatCompletion = await groqClient.chat.completions.create({
       messages: [
         { 
           role: 'system', 
-          content: `Tu es un assistant de recherche expert pour un codex de photographie. 
-          Analyse la requête de l'utilisateur et trouve les muses les plus pertinentes.
-          Retourne un JSON strict avec matchedIds (tableau de strings) et explanation (string).`
+          content: `Tu es un assistant de recherche expert. Trouve les muses les plus pertinentes pour la requête.
+          Sois ultra-précis. Retourne un JSON strict : { "matchedIds": ["id1", ...], "explanation": "raison" }.`
         },
         { 
           role: 'user', 
           content: `Requête : "${input.query}"
-          
-          Muses disponibles :
-          ${JSON.stringify(input.muses, null, 2)}` 
+          Muses : ${JSON.stringify(prunedMuses)}` 
         }
       ],
       model: 'llama-3.3-70b-versatile',

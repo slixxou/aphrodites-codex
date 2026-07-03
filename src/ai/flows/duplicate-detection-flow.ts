@@ -1,11 +1,10 @@
-
 'use server';
 
 /**
- * @fileOverview AI flow to detect potential duplicate muses in the codex.
+ * @fileOverview AI flow to detect potential duplicate muses in the codex via Groq.
  */
 
-import { ai } from '@/ai/genkit';
+import { ai, groqClient } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const DuplicateDetectionInputSchema = z.object({
@@ -33,23 +32,26 @@ const duplicateDetectionFlow = ai.defineFlow(
     outputSchema: DuplicateDetectionOutputSchema,
   },
   async (input) => {
-    const prompt = ai.definePrompt({
-      name: 'duplicateDetectionPrompt',
-      input: { schema: DuplicateDetectionInputSchema },
-      output: { schema: DuplicateDetectionOutputSchema },
-      prompt: `You are a data integrity assistant for a high-end photography codex.
-      Check if the new muse name "{{{newName}}}" is a potential duplicate of any existing muses.
-      Look for exact matches, variations in spelling, or very similar names.
-      
-      Existing Muses:
-      {{#each existingMuses}}
-      - ID: {{this.id}}, Name: {{this.name}}
-      {{/each}}
-      
-      Return if it's a potential duplicate and which ID it might match.`,
+    const chatCompletion = await groqClient.chat.completions.create({
+      messages: [
+        { 
+          role: 'system', 
+          content: `Tu es un assistant d'intégrité de données. Vérifie si le nouveau nom est un doublon.
+          Retourne un JSON : { "isPotentialDuplicate": boolean, "matchingId": string|null, "reason": string }.`
+        },
+        { 
+          role: 'user', 
+          content: `Nouveau nom : "${input.newName}"
+          Muses existantes : ${JSON.stringify(input.existingMuses)}` 
+        }
+      ],
+      model: 'llama-3.3-70b-versatile',
+      response_format: { type: 'json_object' },
     });
 
-    const { output } = await prompt(input);
-    return output!;
+    const content = chatCompletion.choices[0].message.content;
+    if (!content) throw new Error("Erreur de détection de doublons.");
+
+    return JSON.parse(content) as z.infer<typeof DuplicateDetectionOutputSchema>;
   }
 );
