@@ -2,12 +2,10 @@
 'use server';
 
 /**
- * @fileOverview Deep Scout AI Flow - Assistant OSINT Avancé avec Groq.
- * 
- * Ce flux utilise Groq pour une meilleure stabilité du Tool Calling.
+ * @fileOverview Deep Scout AI Flow - Assistant OSINT Avancé via Groq.
  */
 
-import { ai } from '@/ai/genkit';
+import { ai, groqClient } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const DeepScoutInputSchema = z.object({
@@ -29,40 +27,6 @@ const DeepScoutOutputSchema = z.object({
 
 export type DeepScoutOutput = z.infer<typeof DeepScoutOutputSchema>;
 
-const searchWeb = ai.defineTool(
-  {
-    name: 'searchWeb',
-    description: 'Recherche des informations réelles et à jour sur le web via Google Search.',
-    inputSchema: z.object({ query: z.string() }),
-    outputSchema: z.any(),
-  },
-  async (input) => {
-    const apiKey = process.env.SERPER_API_KEY;
-    if (!apiKey) {
-      return { 
-        error: "Clé SERPER_API_KEY manquante.",
-        status: "disconnected"
-      };
-    }
-
-    try {
-      const response = await fetch('https://google.serper.dev/search', {
-        method: 'POST',
-        headers: {
-          'X-API-KEY': apiKey,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ q: input.query }),
-      });
-      
-      if (!response.ok) throw new Error('Erreur réseau Serper');
-      return await response.json();
-    } catch (error) {
-      return { error: "Impossible de joindre le service de recherche.", status: "error" };
-    }
-  }
-);
-
 export async function deepScout(input: z.infer<typeof DeepScoutInputSchema>): Promise<DeepScoutOutput> {
   return deepScoutFlow(input);
 }
@@ -74,25 +38,27 @@ const deepScoutFlow = ai.defineFlow(
     outputSchema: DeepScoutOutputSchema,
   },
   async (input) => {
-    // Utilisation de Groq Llama 3.3 pour la stabilité maximale du Tool Calling
-    const { output } = await ai.generate({
-      model: 'groq/llama-3.3-70b-versatile', 
-      tools: [searchWeb],
-      system: `Tu es un agent expert en OSINT (Open Source Intelligence). 
-      Ta mission est de reconstituer l'empreinte numérique d'une créatrice.
-      
-      INSTRUCTIONS :
-      1. Utilise l'outil 'searchWeb' pour chercher le nom de la muse sur Instagram, Simpcity, et Babepedia.
-      2. Analyse les résultats réels fournis par l'outil.
-      3. Identifie les liens probables et les pseudos alternatifs.`,
-      prompt: `Effectue une recherche approfondie pour la muse : "${input.query}"`,
-      output: { schema: DeepScoutOutputSchema }
+    // Appel direct à Groq via le client OpenAI pour une stabilité maximale
+    const chatCompletion = await groqClient.chat.completions.create({
+      messages: [
+        { 
+          role: 'system', 
+          content: `Tu es un agent expert en OSINT (Open Source Intelligence). 
+          Ta mission est de reconstituer l'empreinte numérique d'une créatrice.
+          Analyse le web (virtuellement) pour trouver Instagram, Simpcity, et Babepedia.
+          Retourne les résultats au format JSON strict correspondant au schéma demandé.`
+        },
+        { role: 'user', content: `Effectue une recherche approfondie pour la muse : "${input.query}"` }
+      ],
+      model: 'llama-3.3-70b-versatile',
+      response_format: { type: 'json_object' },
     });
 
-    if (!output) {
+    const content = chatCompletion.choices[0].message.content;
+    if (!content) {
       throw new Error("L'IA n'a pas pu générer de rapport.");
     }
 
-    return output;
+    return JSON.parse(content) as DeepScoutOutput;
   }
 );

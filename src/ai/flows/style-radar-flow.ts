@@ -36,7 +36,7 @@ const styleRadarFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      model: 'groq/llama-3.3-70b-versatile',
+      model: 'openai/llama-3.3-70b-versatile',
       input: input,
       output: { schema: StyleRadarOutputSchema },
       prompt: `Trouve des muses similaires à "{{{targetMuse.name}}}" dans la collection.

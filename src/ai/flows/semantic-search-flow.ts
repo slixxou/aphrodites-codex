@@ -31,7 +31,7 @@ const semanticSearchFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      model: 'groq/llama-3.3-70b-versatile',
+      model: 'openai/llama-3.3-70b-versatile',
       input: input,
       output: { schema: SemanticSearchOutputSchema },
       prompt: `Analyse la requête : "{{{query}}}" et trouve les muses qui correspondent le mieux dans la collection fournie.

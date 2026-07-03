@@ -29,7 +29,7 @@ const moodboardFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      model: 'groq/llama-3.3-70b-versatile',
+      model: 'openai/llama-3.3-70b-versatile',
       input: input,
       output: { schema: MoodboardOutputSchema },
       prompt: `Crée un moodboard haut de gamme pour cette muse :

@@ -1,9 +1,10 @@
+
 "use client";
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Instagram, Link2, FileText, AlertTriangle, Layers, UserPlus, Shield, Edit2, RotateCcw } from "lucide-react";
+import { Camera, Loader2, Sparkles, Check, X, Layout, ArrowRight, Search, Globe, ChevronDown, Instagram, Link2, FileText, AlertTriangle, UserPlus, Shield, Edit2, RotateCcw } from "lucide-react";
 import Image from "next/image";
 
 import {
@@ -119,10 +120,20 @@ export default function ProfileFormDialog({
     },
   });
 
+  // Load initial draft status only once on mount
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const draft = localStorage.getItem(DRAFT_KEY);
+      setHasDraft(!!draft);
+    }
+  }, []);
+
   // Load draft or initial data
   React.useEffect(() => {
     const handleLoad = async () => {
-      if (open && profileToEdit) {
+      if (!open) return;
+
+      if (profileToEdit) {
         const key = typeof window !== 'undefined' ? localStorage.getItem('shadow_vault_key') : null;
         const isEncrypted = profileToEdit.name.length > 20 && !profileToEdit.name.includes(" ");
         setIsShadowMode(isEncrypted);
@@ -152,7 +163,7 @@ export default function ProfileFormDialog({
         });
         setPastedImage(profileToEdit.imageUrl);
         setPastedBannerImage(profileToEdit.bannerImageUrl || null);
-      } else if (open && importData) {
+      } else if (importData) {
         form.reset({
           name: importData.name || "",
           otherPseudos: importData.otherPseudos || "",
@@ -168,10 +179,8 @@ export default function ProfileFormDialog({
         });
         setPastedImage(importData.imageUrl || null);
         setPastedBannerImage(importData.bannerImageUrl || null);
-      } else if (open) {
-        // Try to load draft for NEW profile
+      } else {
         const draft = typeof window !== 'undefined' ? localStorage.getItem(DRAFT_KEY) : null;
-        setHasDraft(!!draft);
         if (draft) {
           try {
             const parsed = JSON.parse(draft);

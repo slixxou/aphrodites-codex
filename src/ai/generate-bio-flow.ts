@@ -25,9 +25,9 @@ const generateBioFlow = ai.defineFlow(
     outputSchema: GenerateBioOutputSchema,
   },
   async input => {
-    // Utilisation de Llama 3.3 70B via Groq pour une génération textuelle factuelle et élégante
+    // Utilisation de Llama 3.3 70B via Groq (connecteur OpenAI)
     const { output } = await ai.generate({
-      model: 'groq/llama-3.3-70b-versatile',
+      model: 'openai/llama-3.3-70b-versatile',
       input: input,
       output: { schema: GenerateBioOutputSchema },
       prompt: `Génère une biographie technique et factuelle pour la muse "{{{name}}}". 

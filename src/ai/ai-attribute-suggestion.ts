@@ -35,9 +35,9 @@ const suggestAttributesFlow = ai.defineFlow(
     outputSchema: SuggestAttributesOutputSchema,
   },
   async input => {
-    // Utilisation de Llama 3.2 Vision sur Groq pour l'analyse d'image ultra-rapide
+    // Utilisation de Llama 3.2 Vision sur Groq via le connecteur OpenAI
     const { output } = await ai.generate({
-      model: 'groq/llama-3.2-11b-vision-preview',
+      model: 'openai/llama-3.2-11b-vision-preview',
       prompt: [
         { text: `Analyse cette photo et retourne les attributs visuels correspondants parmi cette liste :
       - Hair: blonde, brunette, redhead, ginger, black_hair

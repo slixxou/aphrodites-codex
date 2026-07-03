@@ -1,3 +1,4 @@
+
 "use client";
 
 import { cn } from "@/lib/utils";
@@ -41,13 +42,20 @@ export default function Header({
       setIsScrolled(window.scrollY > 0);
     };
     window.addEventListener("scroll", handleScroll);
+    
+    // Accès sécurisé à localStorage
+    if (typeof window !== 'undefined') {
+      const key = localStorage.getItem('shadow_vault_key');
+      if (key) setVaultUnlocked(true);
+    }
+
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const handleVaultStart = () => {
     pressTimer.current = setTimeout(() => {
       const password = window.prompt("Mot de passe du Shadow Codex :");
-      if (password) {
+      if (password && typeof window !== 'undefined') {
         localStorage.setItem('shadow_vault_key', password);
         setVaultUnlocked(true);
         window.dispatchEvent(new Event('vault-status-change'));
@@ -59,11 +67,6 @@ export default function Header({
   const handleVaultEnd = () => {
     if (pressTimer.current) clearTimeout(pressTimer.current);
   };
-
-  useEffect(() => {
-    const key = localStorage.getItem('shadow_vault_key');
-    if (key) setVaultUnlocked(true);
-  }, []);
 
   return (
     <header
