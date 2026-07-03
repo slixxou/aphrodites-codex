@@ -1,4 +1,3 @@
-
 'use server';
 
 /**
@@ -19,7 +18,7 @@ const DeepScoutOutputSchema = z.object({
     confidence: z.number().min(0).max(100).describe('Score de confiance sur l\'authenticité.'),
     details: z.string().describe('Bref détail sur le contenu trouvé.'),
     tags: z.array(z.string()).optional(),
-  })),
+  })).describe('Liste des trouvailles numériques.'),
   summary: z.string().describe('Résumé de l\'analyse globale.'),
   suggestedBio: z.string().optional().describe('Une bio courte générée à partir des trouvailles.'),
   suggestedAttributes: z.array(z.string()).optional().describe('Attributs détectés durant le scan.'),
@@ -46,7 +45,14 @@ const deepScoutFlow = ai.defineFlow(
           content: `Tu es un agent expert en OSINT (Open Source Intelligence). 
           Ta mission est de reconstituer l'empreinte numérique d'une créatrice.
           Analyse le web (virtuellement) pour trouver Instagram, Simpcity, et Babepedia.
-          Retourne les résultats au format JSON strict correspondant au schéma demandé.`
+          
+          IMPORTANT: Tu DOIS retourner un objet JSON avec EXACTEMENT ces clés (en anglais):
+          - "findings": (tableau d'objets avec platform, url, confidence, details)
+          - "summary": (string)
+          - "suggestedBio": (string, optionnel)
+          - "suggestedAttributes": (tableau de strings, optionnel)
+          
+          Ne traduis JAMAIS les clés "findings" ou "summary".`
         },
         { role: 'user', content: `Effectue une recherche approfondie pour la muse : "${input.query}"` }
       ],
@@ -59,6 +65,16 @@ const deepScoutFlow = ai.defineFlow(
       throw new Error("L'IA n'a pas pu générer de rapport.");
     }
 
-    return JSON.parse(content) as DeepScoutOutput;
+    const result = JSON.parse(content);
+
+    // Patch de sécurité si l'IA utilise des clés françaises par erreur
+    const finalResult = {
+      findings: result.findings || result.trouvailles || result.resultats || [],
+      summary: result.summary || result.resume || result.analyse || "Scan terminé.",
+      suggestedBio: result.suggestedBio || result.bio || "",
+      suggestedAttributes: result.suggestedAttributes || result.attributs || []
+    };
+
+    return finalResult as DeepScoutOutput;
   }
 );
