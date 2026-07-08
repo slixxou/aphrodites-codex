@@ -71,6 +71,12 @@
     "typescript": "^5"
   },
   "overrides": {
-    "three": "0.169.0"
+    "three": "0.169.0",
+    "globe.gl": {
+      "three": "0.169.0"
+    },
+    "three-render-objects": {
+      "three": "0.169.0"
+    }
   }
 }
