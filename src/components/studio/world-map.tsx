@@ -2,64 +2,20 @@
 'use client';
 
 import * as React from 'react';
-import dynamic from 'next/dynamic';
+import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
 import type { Profile } from '@/lib/types';
-import { getCountryByCode } from '@/lib/countries';
 import { cn } from '@/lib/utils';
-import { Globe as GlobeIcon, Users, Trophy, Loader2 } from 'lucide-react';
+import { Globe as GlobeIcon, Users, Crosshair, Loader2 } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-// Importation dynamique de Globe pour éviter les erreurs SSR et isoler le contexte Three.js
-const Globe = dynamic(() => import('react-globe.gl'), { 
-  ssr: false,
-  loading: () => (
-    <div className="h-full w-full flex flex-col items-center justify-center gap-4 bg-black/20 rounded-3xl">
-      <Loader2 className="h-10 w-10 text-primary animate-spin" />
-      <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40">Chargement du Globe...</span>
-    </div>
-  )
-});
+// URL pour le topojson du monde (robuste et léger)
+const geoUrl = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
 
 export default function WorldMap({ profiles }: { profiles: Profile[] }) {
-  const [countriesGeo, setCountriesGeo] = React.useState<any>(null);
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = React.useState({ width: 0, height: 0 });
+  const [mounted, setMounted] = React.useState(false);
 
-  // Récupération des données GeoJSON avec plusieurs sources de secours
   React.useEffect(() => {
-    const geoUrls = [
-      'https://raw.githubusercontent.com/vasturiano/react-globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson',
-      'https://unpkg.com/three-globe/example/data/ne_110m_admin_0_countries.geojson'
-    ];
-
-    const loadGeoData = async (index = 0) => {
-      if (index >= geoUrls.length) return;
-      try {
-        const res = await fetch(geoUrls[index]);
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        setCountriesGeo(data);
-      } catch (err) {
-        loadGeoData(index + 1);
-      }
-    };
-
-    loadGeoData();
-  }, []);
-
-  // Synchronisation de la taille pour la réactivité
-  React.useEffect(() => {
-    if (containerRef.current) {
-      const resizeObserver = new ResizeObserver(entries => {
-        for (let entry of entries) {
-          setDimensions({
-            width: entry.contentRect.width,
-            height: entry.contentRect.height
-          });
-        }
-      });
-      resizeObserver.observe(containerRef.current);
-      return () => resizeObserver.disconnect();
-    }
+    setMounted(true);
   }, []);
 
   const countryCounts = React.useMemo(() => {
@@ -71,66 +27,87 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
     return counts;
   }, [profiles]);
 
+  if (!mounted) {
+    return (
+      <div className="h-[70vh] w-full flex items-center justify-center bg-black/20 rounded-3xl">
+        <Loader2 className="h-10 w-10 text-primary animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-12 animate-fade-in">
       <header className="flex items-center justify-between">
         <div className="space-y-1">
           <h2 className="text-4xl font-black uppercase tracking-tighter italic flex items-center gap-4">
             <GlobeIcon className="h-10 w-10 text-primary" />
-            Surveillance Globale
+            Surveillance Géopolitique
           </h2>
-          <p className="text-sm text-white/40 font-bold uppercase tracking-widest">Code : Vert (Muse) | Rouge (Néant)</p>
+          <p className="text-sm text-white/40 font-bold uppercase tracking-widest">
+            Statut : <span className="text-emerald-500">Muses Détectées</span> | <span className="text-red-500">Zone de Néant</span>
+          </p>
         </div>
       </header>
 
-      <div 
-        ref={containerRef}
-        className="bg-black border border-white/5 rounded-3xl relative overflow-hidden h-[70vh] min-h-[500px]"
-      >
-        {countriesGeo && dimensions.width > 0 && (
-          <Globe
-            width={dimensions.width}
-            height={dimensions.height}
-            backgroundColor="rgba(0,0,0,0)"
-            globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
-            bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
-            
-            polygonsData={countriesGeo.features}
-            polygonCapColor={(d: any) => {
-              const count = countryCounts[d.properties.ISO_A2] || 0;
-              // Vert si présence de muse, Rouge si néant
-              return count > 0 ? 'rgba(34, 197, 94, 0.7)' : 'rgba(239, 68, 68, 0.4)';
-            }}
-            polygonSideColor={() => 'rgba(0, 0, 0, 0.1)'}
-            polygonStrokeColor={() => '#000'}
-            polygonLabel={(d: any) => {
-              const count = countryCounts[d.properties.ISO_A2] || 0;
-              return `
-                <div class="bg-black/90 border border-white/10 p-3 rounded-lg backdrop-blur-md shadow-2xl">
-                  <b class="text-white uppercase tracking-widest text-xs">${d.properties.NAME}</b>
-                  <div class="h-px bg-white/10 my-2"></div>
-                  <div class="text-[10px] font-bold uppercase ${count > 0 ? 'text-green-500' : 'text-red-500'}">
-                    Muses : <span>${count}</span>
-                  </div>
-                </div>
-              `;
-            }}
-            
-            showAtmosphere={true}
-            atmosphereColor="#fff"
-            atmosphereAltitude={0.1}
-          />
-        )}
+      <div className="bg-black/40 border border-white/5 rounded-3xl relative overflow-hidden h-[70vh] min-h-[500px] shadow-2xl backdrop-blur-xl">
+        <ComposableMap
+          projectionConfig={{ scale: 180 }}
+          style={{ width: "100%", height: "100%" }}
+        >
+          <ZoomableGroup>
+            <Geographies geography={geoUrl}>
+              {({ geographies }) =>
+                geographies.map((geo) => {
+                  const countryCode = geo.properties.ISO_A2 || geo.id; // Certains fichiers utilisent l'un ou l'autre
+                  const count = countryCounts[countryCode] || 0;
+                  const isPresent = count > 0;
 
-        <div className="absolute bottom-6 left-6 z-20 pointer-events-none">
-           <div className="bg-black/60 backdrop-blur-md border border-white/10 p-4 rounded-xl flex gap-6">
-              <div className="flex items-center gap-2">
-                 <div className="h-3 w-3 rounded-full bg-green-500 shadow-[0_0_10px_#22c55e]" />
-                 <span className="text-[9px] font-black uppercase tracking-widest text-white/80">Présence (Muse)</span>
+                  return (
+                    <Geography
+                      key={geo.rsmKey}
+                      geography={geo}
+                      style={{
+                        default: {
+                          fill: isPresent ? "rgba(34, 197, 94, 0.6)" : "rgba(239, 68, 68, 0.2)",
+                          outline: "none",
+                          stroke: "#111",
+                          strokeWidth: 0.5,
+                        },
+                        hover: {
+                          fill: isPresent ? "rgba(34, 197, 94, 0.9)" : "rgba(239, 68, 68, 0.5)",
+                          outline: "none",
+                          stroke: isPresent ? "#22c55e" : "#ef4444",
+                          strokeWidth: 1,
+                          cursor: "pointer"
+                        },
+                        pressed: {
+                          fill: isPresent ? "#22c55e" : "#ef4444",
+                          outline: "none",
+                        },
+                      }}
+                    />
+                  );
+                })
+              }
+            </Geographies>
+          </ZoomableGroup>
+        </ComposableMap>
+
+        {/* Légende flottante */}
+        <div className="absolute bottom-8 left-8 z-20">
+           <div className="bg-black/80 backdrop-blur-xl border border-white/10 p-5 rounded-2xl flex flex-col gap-4 shadow-2xl">
+              <div className="flex items-center gap-3">
+                 <div className="h-3 w-3 rounded-full bg-emerald-500 shadow-[0_0_15px_#10b981]" />
+                 <span className="text-[10px] font-black uppercase tracking-widest text-white">Présence (Muses)</span>
               </div>
-              <div className="flex items-center gap-2">
-                 <div className="h-3 w-3 rounded-full bg-red-500 shadow-[0_0_10px_#ef4444]" />
-                 <span className="text-[9px] font-black uppercase tracking-widest text-white/80">Néant (Vide)</span>
+              <div className="flex items-center gap-3">
+                 <div className="h-3 w-3 rounded-full bg-red-500/50 border border-red-500 shadow-[0_0_10px_rgba(239,68,68,0.3)]" />
+                 <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Zone de Néant</span>
+              </div>
+              <div className="h-px bg-white/5 my-1" />
+              <div className="flex items-center gap-3 text-primary">
+                 <Crosshair className="h-4 w-4" />
+                 <span className="text-[9px] font-bold uppercase tracking-tighter">Utilisez la souris pour zoomer/naviguer</span>
               </div>
            </div>
         </div>
