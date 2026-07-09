@@ -65,8 +65,6 @@ export type EditorialPost = {
   id: string;
   profileId: string;
   imageUrl: string;
-  caption: string;
-  tags?: string[];
   createdAt: any;
 };
 

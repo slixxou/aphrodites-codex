@@ -1,17 +1,16 @@
+
 "use client";
 
 import * as React from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { Profile } from "@/lib/types";
 import { addDocumentNonBlocking, useFirestore } from "@/firebase";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { toast } from "@/hooks/use-toast";
 import Image from "next/image";
-import { Check, ImagePlus, Loader2, Sparkles, Diamond, Film, Camera, Upload, Trash2 } from "lucide-react";
+import { Check, ImagePlus, Loader2, Diamond, Film, Camera, Upload, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function AddEditorialPostDialog({ 
@@ -30,8 +29,6 @@ export default function AddEditorialPostDialog({
   
   const [profileId, setProfileId] = React.useState("");
   const [imageUrl, setImageUrl] = React.useState("");
-  const [caption, setCaption] = React.useState("");
-  const [tagsInput, setTagsInput] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,12 +53,9 @@ export default function AddEditorialPostDialog({
     setIsSubmitting(true);
     try {
       const postsCol = collection(firestore, "users", userId, "posts");
-      const tags = tagsInput.split(',').map(t => t.trim().toLowerCase()).filter(t => t !== "");
       await addDocumentNonBlocking(postsCol, {
         profileId: profileId || "editorial",
         imageUrl,
-        caption: caption || "",
-        tags: tags || [],
         createdAt: serverTimestamp()
       });
       toast({ title: "Chronique Publiée", description: "Le nouveau visuel a été ajouté au catalogue." });
@@ -77,14 +71,12 @@ export default function AddEditorialPostDialog({
   const reset = () => {
     setProfileId("");
     setImageUrl("");
-    setCaption("");
-    setTagsInput("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl bg-[#050505] border-white/5 p-0 overflow-hidden flex flex-col h-[90vh] z-[200]">
+      <DialogContent className="max-w-4xl bg-[#050505] border-white/5 p-0 overflow-hidden flex flex-col h-[80vh] z-[200]">
         <DialogHeader className="p-8 border-b border-white/5 bg-black">
           <div className="flex items-center justify-between w-full">
             <DialogTitle className="text-4xl font-black uppercase tracking-tighter italic text-primary flex items-center gap-4">
@@ -151,27 +143,12 @@ export default function AddEditorialPostDialog({
                      )}
                    </div>
                 </div>
-
-                <div className="space-y-2">
-                   <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 flex items-center gap-2">
-                     <Sparkles className="h-3 w-3" /> Mots-clés (Optionnel)
-                   </label>
-                   <Input value={tagsInput} onChange={e => setTagsInput(e.target.value)} placeholder="chic, exclusive, style..." className="bg-white/5 border-white/10 rounded-none h-12 text-sm focus:border-primary" />
-                </div>
              </div>
              
              <div className="flex flex-col space-y-8">
-                <div className="space-y-2 flex-1 flex flex-col">
-                   <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 flex items-center gap-2">
-                     <Film className="h-3 w-3" /> Récit Editorial (Optionnel)
-                   </label>
-                   <Textarea value={caption} onChange={e => setCaption(e.target.value)} placeholder="Décrivez l'exclusivité de ce visuel..." className="bg-white/5 border-white/10 rounded-none flex-1 min-h-[160px] text-lg italic focus:border-primary p-6" />
-                </div>
-
-                {/* Facultatif: Assigner une Muse */}
                 <div className="space-y-4 pt-4 border-t border-white/5">
                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30">Assigner à une Muse (Optionnel)</label>
-                   <ScrollArea className="h-[150px] border border-white/5 bg-black">
+                   <ScrollArea className="h-[300px] border border-white/5 bg-black">
                       <div className="flex flex-wrap gap-4 p-4">
                          {profiles.map(p => (
                            <div 
@@ -191,28 +168,6 @@ export default function AddEditorialPostDialog({
                 </div>
              </div>
           </div>
-
-          {imageUrl && (
-            <div className="space-y-4 pt-8 border-t border-white/5">
-               <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 flex items-center gap-2"><Diamond className="h-3 w-3" /> Aperçu Catalogue</label>
-               <div className="relative aspect-video rounded-none overflow-hidden border border-white/10 group bg-[#111] shadow-2xl">
-                  <Image src={imageUrl} alt="Preview" fill className="object-cover" unoptimized={imageUrl.startsWith('data:image/gif')} />
-                  
-                  {/* Exclusive Ribbon in Preview */}
-                  <div className="absolute top-6 left-[-35px] -rotate-45 z-20">
-                    <div className="bg-primary text-white text-[10px] font-black uppercase tracking-[0.4em] px-12 py-2 shadow-2xl border-y border-white/10">
-                      EXCLUSIVE
-                    </div>
-                  </div>
-
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                     <div className="bg-white text-black text-[10px] font-black uppercase tracking-widest px-8 py-3 flex items-center gap-3 shadow-2xl">
-                       <Diamond className="h-4 w-4" /> Publication de Luxe
-                     </div>
-                  </div>
-               </div>
-            </div>
-          )}
         </div>
 
         <DialogFooter className="p-8 border-t border-white/5 bg-black">

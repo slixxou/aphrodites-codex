@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -5,13 +6,12 @@ import type { EditorialPost, Profile } from "@/lib/types";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Heart, Bookmark, Diamond, ShoppingBag, Eye } from "lucide-react";
+import { Heart, Diamond, Eye, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function EditorialPostCard({ post, profile }: { post: EditorialPost, profile?: Profile }) {
   const [liked, setLiked] = React.useState(false);
   
-  // Safe date parsing to avoid RangeError: Invalid time value
   const date = post.createdAt?.seconds ? new Date(post.createdAt.seconds * 1000) : null;
   
   return (
@@ -39,17 +39,17 @@ export default function EditorialPostCard({ post, profile }: { post: EditorialPo
         </div>
       </div>
 
-      {/* Image Container (Shopping View) */}
+      {/* Image Container */}
       <div className="relative aspect-[3/4] w-full overflow-hidden shadow-2xl bg-[#050505] border border-white/5">
         <Image 
           src={post.imageUrl} 
           alt="" 
           fill 
           className="object-cover transition-transform duration-1000 group-hover:scale-110" 
-          unoptimized={post.imageUrl.toLowerCase().endsWith('.gif')}
+          unoptimized={post.imageUrl.toLowerCase().startsWith('data:image/gif') || post.imageUrl.toLowerCase().endsWith('.gif')}
         />
         
-        {/* Ribbon Overlay (Exclusive Ribbon) */}
+        {/* Ribbon Overlay */}
         <div className="absolute top-6 left-[-35px] -rotate-45 z-20">
            <div className="bg-primary text-white text-[8px] font-black uppercase tracking-widest px-10 py-1.5 shadow-xl border-y border-white/10">
              EXCLUSIVE
@@ -69,25 +69,6 @@ export default function EditorialPostCard({ post, profile }: { post: EditorialPo
            </button>
         </div>
       </div>
-
-      {/* Text Info */}
-      {(post.caption || (post.tags && post.tags.length > 0)) && (
-        <div className="space-y-4">
-           <div className="flex items-center justify-between">
-              <div className="flex gap-4">
-                 {post.tags?.slice(0, 3).map(tag => (
-                   <span key={tag} className="text-[9px] font-bold text-white/30 uppercase tracking-widest">#{tag}</span>
-                 ))}
-              </div>
-              <Bookmark className="h-5 w-5 text-white/20 hover:text-primary transition-colors cursor-pointer" />
-           </div>
-           {post.caption && (
-             <p className="text-[14px] leading-relaxed text-white/80 italic font-medium border-l border-primary/30 pl-4">
-                "{post.caption}"
-             </p>
-           )}
-        </div>
-      )}
 
       {/* Decorative Footer */}
       <div className="flex items-center gap-4 opacity-5 pt-4">

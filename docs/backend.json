@@ -40,15 +40,13 @@
     "EditorialPost": {
       "title": "EditorialPost",
       "type": "object",
-      "description": "A standalone post featuring a muse in a magazine style.",
+      "description": "A standalone post featuring a visual in a magazine style.",
       "properties": {
         "profileId": { "type": "string" },
         "imageUrl": { "type": "string", "format": "uri" },
-        "caption": { "type": "string" },
-        "tags": { "type": "array", "items": { "type": "string" } },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["profileId", "imageUrl", "caption"]
+      "required": ["profileId", "imageUrl"]
     }
   },
   "auth": { "providers": ["password", "anonymous"] },
