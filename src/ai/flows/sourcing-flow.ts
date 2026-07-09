@@ -74,8 +74,8 @@ const deepScoutFlow = ai.defineFlow(
   async (input) => {
     // Enrichissement de la requête pour forcer les sites biographiques et spécialisés
     const searchQuery = input.mode === 'dossier' 
-      ? `${input.query} biography birthday measurements height ethnicity birthplace nationality eyes hair boob type`
-      : `${input.query} instagram tiktok simpcity official profile`;
+      ? `${input.query} biography birthday measurements height ethnicity birthplace nationality eyes hair boob type plastic surgery natural`
+      : `${input.query} instagram tiktok simpcity official profile onlyfans twitter`;
 
     const searchResults = await searchWeb(searchQuery);
     const context = JSON.stringify(searchResults);
@@ -91,18 +91,14 @@ const deepScoutFlow = ai.defineFlow(
       
       CONTEXTE GOOGLE : ${context}`;
     } else {
-      systemPrompt = `Tu es un archiviste et profileur d'élite. Ta mission est de constituer un dossier biographique EXHAUSTIF.
+      systemPrompt = `Tu es un archiviste et profileur d'élite travaillant pour le Codex Aphrodite. Ta mission est de constituer un dossier biographique EXHAUSTIF.
       
-      SOURCES DE VÉRITÉ :
-      1. ANALYSE les résultats Google fournis : anniversaire, taille, poids, mensurations, origine.
-      2. UTILISE TES CONNAISSANCES INTERNES : Si la personne est une personnalité publique connue (mannequin, actrice, influenceuse, créatrice de contenu célèbre) et que les résultats Google confirment son identité, UTILISE TA BASE DE DONNÉES INTERNE pour compléter TOUTES les informations manquantes.
-      
-      INSTRUCTIONS CRITIQUES :
-      - NE METS PAS "inconnue" si tu peux déduire l'info ou si elle fait partie de ta culture générale sur les célébrités.
-      - Si tu vois une ville de naissance, déduis la nationalité. Si tu vois une date, déduis le zodiaque.
-      - Pour "boobs", cherche des mentions de chirurgie (implants) ou de naturel ("natural").
-      - Sois ultra-précis sur les mensurations (ex: 34-24-35).
-      - La biographie doit être riche et factuelle.
+      CONSIGNES CRITIQUES :
+      1. ANALYSE les résultats Google.
+      2. UTILISE TES CONNAISSANCES INTERNES : Si la personne recherchée est une célébrité connue (mannequin, actrice, influenceuse célèbre) ET que les résultats de recherche confirment son identité, tu DOIS utiliser tes propres connaissances pour remplir les champs manquants.
+      3. INTERDICTION DE METTRE "INCONNUE" pour une célébrité. Si tu connais sa taille, ses mensurations ou sa date de naissance, saisis-les.
+      4. DÉDUCTIONS : Si tu as la ville de naissance, déduis la nationalité. Si tu as la date, déduis le signe astrologique.
+      5. Pour "boobs", cherche des indices de chirurgie (implants) ou de naturel ("natural").
       
       RETOURE UN JSON STRICT AVEC :
       - "dossier": {
@@ -111,7 +107,7 @@ const deepScoutFlow = ai.defineFlow(
           "religion", "zodiac", "hairColor", "biography", 
           "linksSummary"
         }
-      - "summary": Note sur la fiabilité des données et sources identifiées.
+      - "summary": Résumé de la fiabilité.
       
       CONTEXTE GOOGLE : ${context}`;
     }
@@ -119,7 +115,7 @@ const deepScoutFlow = ai.defineFlow(
     const chatCompletion = await groqClient.chat.completions.create({
       messages: [
         { role: 'system', content: systemPrompt }, 
-        { role: 'user', content: `Génère le rapport complet pour : ${input.query}. Si c'est une célébrité, utilise tes connaissances pour remplir les champs que Google pourrait omettre.` }
+        { role: 'user', content: `Génère le dossier complet pour : ${input.query}. Si c'est une personnalité publique, sois extrêmement précis et puise dans ta mémoire si Google est incomplet.` }
       ],
       model: 'llama-3.3-70b-versatile',
       response_format: { type: 'json_object' },
