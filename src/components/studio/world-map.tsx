@@ -6,7 +6,7 @@ import { ComposableMap, Geographies, Geography, Sphere, Graticule } from 'react-
 import type { Profile } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Globe as GlobeIcon, Crosshair, Loader2, RotateCw, MapPin } from 'lucide-react';
-import { getCountryByCode } from '@/lib/countries';
+import { getCountryByCode, COUNTRIES } from '@/lib/countries';
 
 const geoUrl = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
 
@@ -34,8 +34,12 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
   const countryCounts = React.useMemo(() => {
     const counts: Record<string, number> = {};
     profiles.forEach((p) => {
-      if (p.countryCode) counts[p.countryCode] = (counts[p.countryCode] || 0) + 1;
-      if (p.secondaryCountryCode) counts[p.secondaryCountryCode] = (counts[p.secondaryCountryCode] || 0) + 1;
+      if (p.countryCode) {
+        counts[p.countryCode.toUpperCase()] = (counts[p.countryCode.toUpperCase()] || 0) + 1;
+      }
+      if (p.secondaryCountryCode) {
+        counts[p.secondaryCountryCode.toUpperCase()] = (counts[p.secondaryCountryCode.toUpperCase()] || 0) + 1;
+      }
     });
     return counts;
   }, [profiles]);
@@ -61,6 +65,22 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
 
   const handleMouseUp = () => {
     setIsDragging(false);
+  };
+
+  // Helper pour trouver le code ISO à partir des propriétés GeoJSON
+  const findCountryInfo = (geo: any) => {
+    const { name, ISO_A2, ISO_A3 } = geo.properties;
+    
+    // Tentative 1: Par Code ISO A2
+    if (ISO_A2 && ISO_A2 !== "-99") return getCountryByCode(ISO_A2.toUpperCase());
+    
+    // Tentative 2: Par Nom
+    if (name) {
+      const found = COUNTRIES.find(c => c.name.toLowerCase() === name.toLowerCase());
+      if (found) return found;
+    }
+
+    return null;
   };
 
   if (!mounted) {
@@ -116,8 +136,8 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
             <Geographies geography={geoUrl}>
               {({ geographies }) =>
                 geographies.map((geo) => {
-                  const countryCode = geo.properties.ISO_A2 || geo.id;
-                  const count = countryCounts[countryCode] || 0;
+                  const countryInfo = findCountryInfo(geo);
+                  const count = countryInfo ? (countryCounts[countryInfo.code.toUpperCase()] || 0) : 0;
                   const isPresent = count > 0;
 
                   return (
@@ -125,7 +145,6 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
                       key={geo.rsmKey}
                       geography={geo}
                       onMouseEnter={() => {
-                        const countryInfo = getCountryByCode(countryCode);
                         setHoveredCountry({ 
                           name: countryInfo?.name || geo.properties.name || "Inconnu", 
                           count 
@@ -201,3 +220,4 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
     </div>
   );
 }
+
