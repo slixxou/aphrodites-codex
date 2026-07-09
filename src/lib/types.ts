@@ -52,6 +52,24 @@ export type Profile = {
   createdAt?: any;
 };
 
+export type Album = {
+  id: string;
+  title: string;
+  description?: string;
+  coverUrl: string;
+  profileIds: string[];
+  createdAt: any;
+};
+
+export type EditorialPost = {
+  id: string;
+  profileId: string;
+  imageUrl: string;
+  caption: string;
+  tags?: string[];
+  createdAt: any;
+};
+
 export function formatAttribute(attribute: string) {
   return attribute.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
 }

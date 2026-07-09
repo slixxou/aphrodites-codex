@@ -23,6 +23,32 @@
         "privateNotes": { "type": "string" }
       },
       "required": ["name", "imageUrl", "attributes", "position", "bio", "potential", "userId"]
+    },
+    "Album": {
+      "title": "Album",
+      "type": "object",
+      "description": "A collection of profiles for editorial curation.",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "coverUrl": { "type": "string", "format": "uri" },
+        "profileIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "coverUrl", "profileIds"]
+    },
+    "EditorialPost": {
+      "title": "EditorialPost",
+      "type": "object",
+      "description": "A standalone post featuring a muse in a magazine style.",
+      "properties": {
+        "profileId": { "type": "string" },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "caption": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["profileId", "imageUrl", "caption"]
     }
   },
   "auth": { "providers": ["password", "anonymous"] },
@@ -30,6 +56,14 @@
     "/users/{userId}/profiles/{profileId}": {
       "schema": "#/backend/entities/Profile",
       "description": "Stores profile data for each user."
+    },
+    "/users/{userId}/albums/{albumId}": {
+      "schema": "#/backend/entities/Album",
+      "description": "Stores editorial albums."
+    },
+    "/users/{userId}/posts/{postId}": {
+      "schema": "#/backend/entities/EditorialPost",
+      "description": "Stores magazine-style posts."
     }
   }
 }
