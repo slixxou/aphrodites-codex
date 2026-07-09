@@ -10,7 +10,7 @@ import AlbumCard from "./album-card";
 import EditorialPostCard from "./editorial-post-card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { Plus, BookOpen, Sparkles, Image as ImageIcon } from "lucide-react";
+import { Plus, BookOpen, Sparkles, Image as ImageIcon, ShoppingBag, Layers } from "lucide-react";
 import AddAlbumDialog from "./add-album-dialog";
 import AddEditorialPostDialog from "./add-post-dialog";
 
@@ -32,67 +32,77 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
   const { data: albums } = useCollection<Album>(albumsQuery);
   const { data: posts } = useCollection<EditorialPost>(postsQuery);
 
-  const featuredProfiles = React.useMemo(() => {
-    return [...profiles].sort(() => 0.5 - Math.random()).slice(0, 6);
+  const heroProfiles = React.useMemo(() => {
+    return [...profiles].sort(() => 0.5 - Math.random()).slice(0, 5);
   }, [profiles]);
 
   return (
-    <main className="flex-1 pt-16 md:pt-20 bg-[#0a0a0a] min-h-screen text-white">
-      <MagazineHero profiles={featuredProfiles} />
+    <main className="flex-1 pt-16 md:pt-20 bg-[#080808] min-h-screen text-white">
+      {/* Luxury Header Bar */}
+      <div className="bg-black/80 border-b border-white/5 py-4 px-12 flex items-center justify-between sticky top-[64px] md:top-[80px] z-[90] backdrop-blur-xl">
+         <div className="flex items-center gap-10">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.5em] text-primary">Magazine Aphrodite</h2>
+            <nav className="hidden lg:flex items-center gap-8 text-[9px] font-black uppercase tracking-widest text-white/40">
+               <a href="#" className="text-white hover:text-primary transition-colors">Édition Spéciale</a>
+               <a href="#" className="hover:text-primary transition-colors">Tendances</a>
+               <a href="#" className="hover:text-primary transition-colors">Casting</a>
+            </nav>
+         </div>
+         <div className="flex items-center gap-6">
+            <button onClick={() => setIsAlbumDialogOpen(true)} className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest hover:text-primary transition-all">
+               <Plus className="h-3 w-3" /> Créer Collection
+            </button>
+            <div className="h-4 w-px bg-white/10"></div>
+            <button onClick={() => setIsPostDialogOpen(true)} className="flex items-center gap-3 bg-white text-black px-5 py-2 text-[9px] font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all">
+               <ImageIcon className="h-3 w-3" /> Nouveau Post
+            </button>
+         </div>
+      </div>
 
-      <div className="container max-w-7xl mx-auto px-4 md:px-12 py-16 space-y-24 pb-40">
-        {/* Actions */}
-        <div className="flex flex-wrap gap-4 items-center justify-between border-b border-white/5 pb-8">
-           <div className="space-y-1">
-              <h2 className="text-4xl font-black uppercase tracking-tighter italic text-white flex items-center gap-4">
-                <BookOpen className="h-8 w-8 text-primary" />
-                Editorial Lab
-              </h2>
-              <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/30">Curation de l'Excellence Féminine</p>
-           </div>
-           <div className="flex gap-4">
-              <Button onClick={() => setIsAlbumDialogOpen(true)} variant="outline" className="rounded-full border-white/10 hover:bg-white/5 uppercase tracking-widest text-[10px] font-black h-12 px-8">
-                <Plus className="h-4 w-4 mr-2" /> Créer Album
-              </Button>
-              <Button onClick={() => setIsPostDialogOpen(true)} className="rounded-full bg-primary hover:bg-primary/90 uppercase tracking-widest text-[10px] font-black h-12 px-8 shadow-2xl">
-                <ImageIcon className="h-4 w-4 mr-2" /> Nouveau Post
-              </Button>
-           </div>
-        </div>
+      <MagazineHero profiles={heroProfiles} />
 
-        {/* Albums Section */}
-        <section className="space-y-12">
-           <div className="flex items-center gap-6">
-              <h3 className="text-2xl font-black uppercase tracking-tighter italic">Collections Thématiques</h3>
-              <div className="h-px flex-1 bg-white/5" />
+      <div className="container max-w-7xl mx-auto px-4 md:px-12 py-24 space-y-40 pb-60">
+        
+        {/* Albums Section (Horizontale Luxury) */}
+        <section className="space-y-16">
+           <div className="flex flex-col gap-4 border-l-2 border-primary pl-8">
+              <h3 className="text-5xl font-black uppercase tracking-tighter italic">Collections Phares</h3>
+              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30 italic">L'art de la sélection exclusive</p>
            </div>
-           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+           
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
               {albums?.map(album => (
                 <AlbumCard key={album.id} album={album} profiles={profiles} />
               ))}
               {albums?.length === 0 && (
-                <div className="col-span-full py-20 text-center border-2 border-dashed border-white/5 rounded-3xl group hover:border-white/10 transition-all">
-                  <p className="text-white/20 font-black uppercase tracking-widest italic mb-4">Aucune collection créée</p>
-                  <Button onClick={() => setIsAlbumDialogOpen(true)} variant="link" className="text-primary uppercase text-xs font-black tracking-widest">Initialiser un Album</Button>
+                <div className="col-span-full py-32 text-center bg-white/5 border border-dashed border-white/10 group cursor-pointer hover:border-primary/50 transition-all" onClick={() => setIsAlbumDialogOpen(true)}>
+                  <Layers className="h-12 w-12 text-white/10 mx-auto mb-6 group-hover:text-primary transition-colors" />
+                  <p className="text-white/20 font-black uppercase tracking-[0.2em] text-[10px]">Aucune collection active</p>
                 </div>
               )}
            </div>
         </section>
 
-        {/* Posts Section (Instagram Style) */}
-        <section className="space-y-12">
-           <div className="flex items-center gap-6">
-              <h3 className="text-2xl font-black uppercase tracking-tighter italic">Chroniques du Codex</h3>
-              <div className="h-px flex-1 bg-white/5" />
+        {/* Posts Section (Catalogue de Style) */}
+        <section className="space-y-20">
+           <div className="text-center space-y-4">
+              <h3 className="text-6xl font-black uppercase tracking-tighter italic">Les Chroniques</h3>
+              <div className="flex items-center justify-center gap-4">
+                 <div className="h-px w-20 bg-white/10"></div>
+                 <Sparkles className="h-5 w-5 text-primary" />
+                 <div className="h-px w-20 bg-white/10"></div>
+              </div>
            </div>
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-20 max-w-5xl mx-auto">
+
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-20 gap-y-32 max-w-5xl mx-auto">
               {posts?.map(post => {
                 const profile = profiles.find(p => p.id === post.profileId);
                 return <EditorialPostCard key={post.id} post={post} profile={profile} />;
               })}
               {posts?.length === 0 && (
-                <div className="col-span-full py-20 text-center text-white/20 italic uppercase tracking-widest text-[10px]">
-                  Le fil d'actualité attend vos publications exclusives.
+                <div className="col-span-full py-32 text-center text-white/10 font-black uppercase tracking-widest italic text-[12px]">
+                   <ShoppingBag className="h-12 w-12 mx-auto mb-6 opacity-20" />
+                   Votre catalogue est en attente de pièces maîtresses...
                 </div>
               )}
            </div>
