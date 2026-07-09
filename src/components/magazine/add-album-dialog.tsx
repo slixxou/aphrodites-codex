@@ -14,6 +14,7 @@ import { collection, serverTimestamp } from "firebase/firestore";
 import { toast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { Check, FolderPlus, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function AddAlbumDialog({ 
   open, 
