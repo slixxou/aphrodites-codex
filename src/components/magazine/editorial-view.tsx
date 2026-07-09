@@ -10,7 +10,7 @@ import AlbumCard from "./album-card";
 import EditorialPostCard from "./editorial-post-card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { Plus, BookOpen, Sparkles, Image as ImageIcon, ShoppingBag, Layers } from "lucide-react";
+import { Plus, BookOpen, Sparkles, Image as ImageIcon, ShoppingBag, Layers, Film } from "lucide-react";
 import AddAlbumDialog from "./add-album-dialog";
 import AddEditorialPostDialog from "./add-post-dialog";
 
@@ -32,9 +32,10 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
   const { data: albums } = useCollection<Album>(albumsQuery);
   const { data: posts } = useCollection<EditorialPost>(postsQuery);
 
-  const heroProfiles = React.useMemo(() => {
-    return [...profiles].sort(() => 0.5 - Math.random()).slice(0, 5);
-  }, [profiles]);
+  // Le Hero affiche désormais les derniers POSTS ajoutés par l'utilisateur, pas les muses.
+  const heroPosts = React.useMemo(() => {
+    return posts?.slice(0, 5) || [];
+  }, [posts]);
 
   return (
     <main className="flex-1 pt-16 md:pt-20 bg-[#080808] min-h-screen text-white">
@@ -43,9 +44,9 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
          <div className="flex items-center gap-10">
             <h2 className="text-[11px] font-black uppercase tracking-[0.5em] text-primary">Magazine Aphrodite</h2>
             <nav className="hidden lg:flex items-center gap-8 text-[9px] font-black uppercase tracking-widest text-white/40">
-               <a href="#" className="text-white hover:text-primary transition-colors">Édition Spéciale</a>
+               <a href="#" className="text-white hover:text-primary transition-colors">Éditions</a>
                <a href="#" className="hover:text-primary transition-colors">Tendances</a>
-               <a href="#" className="hover:text-primary transition-colors">Casting</a>
+               <a href="#" className="hover:text-primary transition-colors">Shopping</a>
             </nav>
          </div>
          <div className="flex items-center gap-6">
@@ -53,17 +54,17 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
                <Plus className="h-3 w-3" /> Créer Collection
             </button>
             <div className="h-4 w-px bg-white/10"></div>
-            <button onClick={() => setIsPostDialogOpen(true)} className="flex items-center gap-3 bg-white text-black px-5 py-2 text-[9px] font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all">
-               <ImageIcon className="h-3 w-3" /> Nouveau Post
+            <button onClick={() => setIsPostDialogOpen(true)} className="flex items-center gap-3 bg-white text-black px-5 py-2 text-[9px] font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all shadow-xl">
+               <Film className="h-3 w-3" /> Nouvelle Capture
             </button>
          </div>
       </div>
 
-      <MagazineHero profiles={heroProfiles} />
+      <MagazineHero posts={heroPosts} />
 
       <div className="container max-w-7xl mx-auto px-4 md:px-12 py-24 space-y-40 pb-60">
         
-        {/* Albums Section (Horizontale Luxury) */}
+        {/* Albums Section */}
         <section className="space-y-16">
            <div className="flex flex-col gap-4 border-l-2 border-primary pl-8">
               <h3 className="text-5xl font-black uppercase tracking-tighter italic">Collections Phares</h3>
@@ -99,10 +100,10 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
                 const profile = profiles.find(p => p.id === post.profileId);
                 return <EditorialPostCard key={post.id} post={post} profile={profile} />;
               })}
-              {posts?.length === 0 && (
+              {(!posts || posts.length === 0) && (
                 <div className="col-span-full py-32 text-center text-white/10 font-black uppercase tracking-widest italic text-[12px]">
                    <ShoppingBag className="h-12 w-12 mx-auto mb-6 opacity-20" />
-                   Votre catalogue est en attente de pièces maîtresses...
+                   Votre catalogue est vide. Ajoutez vos premières captures exclusives.
                 </div>
               )}
            </div>
