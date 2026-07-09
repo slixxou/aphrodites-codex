@@ -239,7 +239,6 @@ export const COUNTRIES: readonly Country[] = [
   { name: 'Virgin Islands, British', code: 'VG', flag: '🇻🇬' },
   { name: 'Virgin Islands, U.S.', code: 'VI', flag: '🇻🇮' },
   { name: 'Wallis and Futuna', code: 'WF', flag: '🇼🇫' },
-  { name: 'Western Sahara', code: 'EH', flag: '🇪🇭' },
   { name: 'Yemen', code: 'YE', flag: '🇾🇪' },
   { name: 'Zambia', code: 'ZM', flag: '🇿🇲' },
   { name: 'Zimbabwe', code: 'ZW', flag: '🇿🇼' },

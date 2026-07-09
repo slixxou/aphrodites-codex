@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -71,6 +70,11 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
   const findCountryInfo = (geo: any) => {
     const { name, ISO_A2, ISO_A3 } = geo.properties;
     
+    // Unification du Maroc : Si c'est le Sahara Occidental, on retourne le Maroc
+    if (ISO_A2 === "EH" || name === "Western Sahara") {
+      return getCountryByCode("MA");
+    }
+
     // Tentative 1: Par Code ISO A2
     if (ISO_A2 && ISO_A2 !== "-99") return getCountryByCode(ISO_A2.toUpperCase());
     
@@ -137,6 +141,8 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
               {({ geographies }) =>
                 geographies.map((geo) => {
                   const countryInfo = findCountryInfo(geo);
+                  const isMoroccoArea = geo.properties.ISO_A2 === "EH" || geo.properties.name === "Western Sahara" || geo.properties.ISO_A2 === "MA" || geo.properties.name === "Morocco";
+                  
                   const count = countryInfo ? (countryCounts[countryInfo.code.toUpperCase()] || 0) : 0;
                   const isPresent = count > 0;
 
@@ -155,8 +161,8 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
                         default: {
                           fill: isPresent ? "#10b981" : "#450a0a",
                           outline: "none",
-                          stroke: "#000",
-                          strokeWidth: 0.2,
+                          stroke: isMoroccoArea ? (isPresent ? "#10b981" : "#450a0a") : "#000",
+                          strokeWidth: isMoroccoArea ? 0 : 0.2,
                         },
                         hover: {
                           fill: isPresent ? "#059669" : "#7f1d1d",
@@ -220,4 +226,3 @@ export default function WorldMap({ profiles }: { profiles: Profile[] }) {
     </div>
   );
 }
-
