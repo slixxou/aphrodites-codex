@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -11,6 +10,9 @@ import { cn } from "@/lib/utils";
 
 export default function EditorialPostCard({ post, profile }: { post: EditorialPost, profile?: Profile }) {
   const [liked, setLiked] = React.useState(false);
+  
+  // Safe date parsing to avoid RangeError: Invalid time value
+  const date = post.createdAt?.seconds ? new Date(post.createdAt.seconds * 1000) : null;
   
   return (
     <article className="space-y-6 group bg-black/40 p-6 border border-white/5 rounded-none hover:border-primary/20 transition-all duration-500 shadow-xl relative overflow-hidden">
@@ -28,7 +30,7 @@ export default function EditorialPostCard({ post, profile }: { post: EditorialPo
                <Diamond className="h-2 w-2 text-primary" />
              </h5>
              <span className="text-[8px] text-white/20 uppercase tracking-widest">
-               {post.createdAt ? formatDistanceToNow(new Date(post.createdAt.seconds * 1000), { addSuffix: true, locale: fr }) : "À l'instant"}
+               {date ? formatDistanceToNow(date, { addSuffix: true, locale: fr }) : "À l'instant"}
              </span>
           </div>
         </div>
@@ -69,19 +71,23 @@ export default function EditorialPostCard({ post, profile }: { post: EditorialPo
       </div>
 
       {/* Text Info */}
-      <div className="space-y-4">
-         <div className="flex items-center justify-between">
-            <div className="flex gap-4">
-               {post.tags?.slice(0, 3).map(tag => (
-                 <span key={tag} className="text-[9px] font-bold text-white/30 uppercase tracking-widest">#{tag}</span>
-               ))}
-            </div>
-            <Bookmark className="h-5 w-5 text-white/20 hover:text-primary transition-colors cursor-pointer" />
-         </div>
-         <p className="text-[14px] leading-relaxed text-white/80 italic font-medium border-l border-primary/30 pl-4">
-            "{post.caption}"
-         </p>
-      </div>
+      {(post.caption || (post.tags && post.tags.length > 0)) && (
+        <div className="space-y-4">
+           <div className="flex items-center justify-between">
+              <div className="flex gap-4">
+                 {post.tags?.slice(0, 3).map(tag => (
+                   <span key={tag} className="text-[9px] font-bold text-white/30 uppercase tracking-widest">#{tag}</span>
+                 ))}
+              </div>
+              <Bookmark className="h-5 w-5 text-white/20 hover:text-primary transition-colors cursor-pointer" />
+           </div>
+           {post.caption && (
+             <p className="text-[14px] leading-relaxed text-white/80 italic font-medium border-l border-primary/30 pl-4">
+                "{post.caption}"
+             </p>
+           )}
+        </div>
+      )}
 
       {/* Decorative Footer */}
       <div className="flex items-center gap-4 opacity-5 pt-4">

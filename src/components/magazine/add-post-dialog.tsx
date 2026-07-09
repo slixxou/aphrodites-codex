@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -50,8 +49,8 @@ export default function AddEditorialPostDialog({
   };
 
   const handleSubmit = async () => {
-    if (!imageUrl || !caption) {
-      toast({ variant: "destructive", title: "Champs requis", description: "Visuel et récit obligatoires." });
+    if (!imageUrl) {
+      toast({ variant: "destructive", title: "Visuel requis", description: "Veuillez sélectionner une image ou un GIF." });
       return;
     }
     setIsSubmitting(true);
@@ -61,8 +60,8 @@ export default function AddEditorialPostDialog({
       await addDocumentNonBlocking(postsCol, {
         profileId: profileId || "editorial",
         imageUrl,
-        caption,
-        tags,
+        caption: caption || "",
+        tags: tags || [],
         createdAt: serverTimestamp()
       });
       toast({ title: "Chronique Publiée", description: "Le nouveau visuel a été ajouté au catalogue." });
@@ -101,7 +100,7 @@ export default function AddEditorialPostDialog({
              <div className="space-y-8">
                 <div className="space-y-4">
                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 flex items-center gap-2">
-                     <ImagePlus className="h-3 w-3" /> Média de la Chronique
+                     <ImagePlus className="h-3 w-3" /> Média de la Chronique (Obligatoire)
                    </label>
                    
                    <div 
@@ -143,7 +142,6 @@ export default function AddEditorialPostDialog({
                         onChange={handleFileSelect} 
                      />
                      
-                     {/* Luxury Ribbon always present in corner of upload if image exists */}
                      {imageUrl && (
                         <div className="absolute top-4 left-[-35px] -rotate-45 z-20">
                           <div className="bg-primary text-white text-[8px] font-black uppercase tracking-widest px-10 py-1.5 shadow-xl border-y border-white/10">
@@ -156,7 +154,7 @@ export default function AddEditorialPostDialog({
 
                 <div className="space-y-2">
                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 flex items-center gap-2">
-                     <Sparkles className="h-3 w-3" /> Mots-clés (séparés par virgules)
+                     <Sparkles className="h-3 w-3" /> Mots-clés (Optionnel)
                    </label>
                    <Input value={tagsInput} onChange={e => setTagsInput(e.target.value)} placeholder="chic, exclusive, style..." className="bg-white/5 border-white/10 rounded-none h-12 text-sm focus:border-primary" />
                 </div>
@@ -165,7 +163,7 @@ export default function AddEditorialPostDialog({
              <div className="flex flex-col space-y-8">
                 <div className="space-y-2 flex-1 flex flex-col">
                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 flex items-center gap-2">
-                     <Film className="h-3 w-3" /> Récit Editorial
+                     <Film className="h-3 w-3" /> Récit Editorial (Optionnel)
                    </label>
                    <Textarea value={caption} onChange={e => setCaption(e.target.value)} placeholder="Décrivez l'exclusivité de ce visuel..." className="bg-white/5 border-white/10 rounded-none flex-1 min-h-[160px] text-lg italic focus:border-primary p-6" />
                 </div>
@@ -226,4 +224,3 @@ export default function AddEditorialPostDialog({
     </Dialog>
   );
 }
-
