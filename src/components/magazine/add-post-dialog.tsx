@@ -4,32 +4,51 @@
 import * as React from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { Profile } from "@/lib/types";
-import { addDocumentNonBlocking, useFirestore } from "@/firebase";
-import { collection, serverTimestamp } from "firebase/firestore";
+import type { Profile, EditorialPost } from "@/lib/types";
+import { addDocumentNonBlocking, updateDocumentNonBlocking, useFirestore } from "@/firebase";
+import { collection, serverTimestamp, doc } from "firebase/firestore";
 import { toast } from "@/hooks/use-toast";
 import Image from "next/image";
-import { Check, ImagePlus, Loader2, Diamond, Film, Camera, Upload, Trash2 } from "lucide-react";
+import { Check, ImagePlus, Loader2, Film, Camera, Upload, Trash2, Search, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function AddEditorialPostDialog({ 
   open, 
   onOpenChange, 
   userId, 
-  profiles 
+  profiles,
+  postToEdit
 }: { 
   open: boolean, 
   onOpenChange: (o: boolean) => void, 
   userId: string, 
-  profiles: Profile[] 
+  profiles: Profile[],
+  postToEdit?: EditorialPost | null
 }) {
   const firestore = useFirestore();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   
   const [profileId, setProfileId] = React.useState("");
+  const [customName, setCustomName] = React.useState("");
   const [imageUrl, setImageUrl] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [nameSearch, setNameSearch] = React.useState("");
+
+  React.useEffect(() => {
+    if (open) {
+      if (postToEdit) {
+        setProfileId(postToEdit.profileId || "");
+        setCustomName(postToEdit.customName || "");
+        setImageUrl(postToEdit.imageUrl);
+        const profile = profiles.find(p => p.id === postToEdit.profileId);
+        setNameSearch(profile ? profile.name : (postToEdit.customName || ""));
+      } else {
+        reset();
+      }
+    }
+  }, [open, postToEdit, profiles]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -45,6 +64,11 @@ export default function AddEditorialPostDialog({
     reader.readAsDataURL(file);
   };
 
+  const filteredSuggestions = React.useMemo(() => {
+    if (!nameSearch || profiles.find(p => p.name.toLowerCase() === nameSearch.toLowerCase())) return [];
+    return profiles.filter(p => p.name.toLowerCase().includes(nameSearch.toLowerCase())).slice(0, 5);
+  }, [nameSearch, profiles]);
+
   const handleSubmit = async () => {
     if (!imageUrl) {
       toast({ variant: "destructive", title: "Visuel requis", description: "Veuillez sélectionner une image ou un GIF." });
@@ -53,12 +77,28 @@ export default function AddEditorialPostDialog({
     setIsSubmitting(true);
     try {
       const postsCol = collection(firestore, "users", userId, "posts");
-      await addDocumentNonBlocking(postsCol, {
-        profileId: profileId || "editorial",
-        imageUrl,
-        createdAt: serverTimestamp()
-      });
-      toast({ title: "Chronique Publiée", description: "Le nouveau visuel a été ajouté au catalogue." });
+      
+      const matchedProfile = profiles.find(p => p.name.toLowerCase() === nameSearch.toLowerCase());
+      const finalProfileId = matchedProfile ? matchedProfile.id : "";
+      const finalCustomName = matchedProfile ? "" : nameSearch;
+
+      if (postToEdit) {
+        const postRef = doc(firestore, "users", userId, "posts", postToEdit.id);
+        updateDocumentNonBlocking(postRef, {
+          profileId: finalProfileId,
+          customName: finalCustomName,
+          imageUrl,
+        });
+        toast({ title: "Chronique Mise à Jour" });
+      } else {
+        await addDocumentNonBlocking(postsCol, {
+          profileId: finalProfileId,
+          customName: finalCustomName,
+          imageUrl,
+          createdAt: serverTimestamp()
+        });
+        toast({ title: "Chronique Publiée" });
+      }
       onOpenChange(false);
       reset();
     } catch (e) { 
@@ -70,7 +110,9 @@ export default function AddEditorialPostDialog({
 
   const reset = () => {
     setProfileId("");
+    setCustomName("");
     setImageUrl("");
+    setNameSearch("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -81,18 +123,17 @@ export default function AddEditorialPostDialog({
           <div className="flex items-center justify-between w-full">
             <DialogTitle className="text-4xl font-black uppercase tracking-tighter italic text-primary flex items-center gap-4">
               <Film className="h-8 w-8" />
-              Capture Exclusive
+              {postToEdit ? "Éditer la Chronique" : "Capture Exclusive"}
             </DialogTitle>
           </div>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-8 space-y-12 no-scrollbar">
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
              <div className="space-y-8">
                 <div className="space-y-4">
                    <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 flex items-center gap-2">
-                     <ImagePlus className="h-3 w-3" /> Média de la Chronique (Obligatoire)
+                     <ImagePlus className="h-3 w-3" /> Média de la Chronique
                    </label>
                    
                    <div 
@@ -106,73 +147,74 @@ export default function AddEditorialPostDialog({
                        <>
                          <Image src={imageUrl} alt="Preview" fill className="object-cover" unoptimized={imageUrl.startsWith('data:image/gif')} />
                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all gap-4">
-                            <div className="bg-white text-black p-3 rounded-full hover:bg-primary hover:text-white transition-all">
-                               <Upload className="h-6 w-6" />
-                            </div>
-                            <div 
-                              onClick={(e) => { e.stopPropagation(); setImageUrl(""); if(fileInputRef.current) fileInputRef.current.value=""; }}
-                              className="bg-destructive text-white p-3 rounded-full hover:bg-destructive/80 transition-all"
-                            >
-                               <Trash2 className="h-6 w-6" />
-                            </div>
+                            <Upload className="h-8 w-8 text-white" />
                          </div>
                        </>
                      ) : (
                        <div className="text-center space-y-4 p-8">
                           <Camera className="h-12 w-12 mx-auto text-white/20" />
-                          <div className="space-y-1">
-                             <p className="text-xs font-black uppercase tracking-widest text-white/40">Importer Image/GIF</p>
-                             <p className="text-[9px] text-white/20 uppercase tracking-widest italic">Formats acceptés : JPG, PNG, GIF</p>
-                          </div>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Importer Image/GIF</p>
                        </div>
                      )}
-                     <input 
-                        ref={fileInputRef} 
-                        type="file" 
-                        accept="image/*" 
-                        className="hidden" 
-                        onChange={handleFileSelect} 
-                     />
-                     
-                     {imageUrl && (
-                        <div className="absolute top-4 left-[-35px] -rotate-45 z-20">
-                          <div className="bg-primary text-white text-[8px] font-black uppercase tracking-widest px-10 py-1.5 shadow-xl border-y border-white/10">
-                            EXCLUSIVE
-                          </div>
-                        </div>
-                     )}
+                     <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelect} />
                    </div>
                 </div>
              </div>
              
-             <div className="flex flex-col space-y-8">
-                <div className="space-y-4 pt-4 border-t border-white/5">
-                   <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30">Assigner à une Muse (Optionnel)</label>
-                   <ScrollArea className="h-[300px] border border-white/5 bg-black">
-                      <div className="flex flex-wrap gap-4 p-4">
-                         {profiles.map(p => (
-                           <div 
-                             key={p.id} 
-                             onClick={() => setProfileId(p.id)}
-                             className={cn("flex items-center gap-4 p-2 border transition-all cursor-pointer min-w-[160px]", profileId === p.id ? "bg-primary/20 border-primary" : "bg-white/5 border-transparent hover:border-white/20")}
-                           >
-                             <div className="h-8 w-8 border border-white/10 relative overflow-hidden grayscale">
-                                <Image src={p.imageUrl} alt="" fill className="object-cover" />
+             <div className="space-y-8">
+                <div className="space-y-4 pt-4">
+                   <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30">Attribuer une Muse</label>
+                   <div className="relative">
+                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-white/20" />
+                      <Input 
+                        value={nameSearch}
+                        onChange={(e) => setNameSearch(e.target.value)}
+                        placeholder="Chercher ou entrer un nom..."
+                        className="pl-12 h-14 bg-white/5 border-white/10 text-white font-bold uppercase tracking-widest"
+                      />
+                      
+                      {filteredSuggestions.length > 0 && (
+                        <div className="absolute top-full left-0 w-full mt-2 bg-[#111] border border-white/10 rounded-lg overflow-hidden z-[210] shadow-2xl">
+                           {filteredSuggestions.map(p => (
+                             <div 
+                               key={p.id}
+                               onClick={() => { setNameSearch(p.name); setProfileId(p.id); }}
+                               className="flex items-center gap-4 p-4 hover:bg-white/10 cursor-pointer transition-all"
+                             >
+                                <div className="h-8 w-8 rounded-full overflow-hidden relative border border-white/10">
+                                   <Image src={p.imageUrl} alt="" fill className="object-cover" />
+                                </div>
+                                <span className="text-xs font-black uppercase tracking-widest text-white">{p.name}</span>
                              </div>
-                             <span className="text-[9px] font-black uppercase tracking-widest truncate">{p.name}</span>
-                             {profileId === p.id && <Check className="h-3 w-3 text-primary ml-auto" />}
-                           </div>
-                         ))}
-                      </div>
-                   </ScrollArea>
+                           ))}
+                        </div>
+                      )}
+                   </div>
+                   <p className="text-[9px] text-white/20 uppercase italic tracking-widest">
+                     Si le nom correspond à une muse existante, elle sera automatiquement associée.
+                   </p>
                 </div>
+
+                {nameSearch && (
+                   <div className="p-6 bg-white/5 border border-white/5 rounded-xl animate-fade-in">
+                      <div className="flex items-center gap-4">
+                         <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center border border-primary/30">
+                            <User className="h-6 w-6 text-primary" />
+                         </div>
+                         <div>
+                            <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Identité assignée</p>
+                            <p className="text-sm font-black uppercase tracking-widest text-white">{nameSearch}</p>
+                         </div>
+                      </div>
+                   </div>
+                )}
              </div>
           </div>
         </div>
 
         <DialogFooter className="p-8 border-t border-white/5 bg-black">
            <Button onClick={handleSubmit} disabled={isSubmitting} className="w-full h-16 bg-white text-black hover:bg-primary hover:text-white rounded-none font-black uppercase tracking-[0.4em] transition-all text-[11px] shadow-2xl">
-             {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "PUBLIER DANS LE CATALOGUE"}
+             {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : (postToEdit ? "ENREGISTRER LES MODIFICATIONS" : "PUBLIER DANS LE CATALOGUE")}
            </Button>
         </DialogFooter>
       </DialogContent>

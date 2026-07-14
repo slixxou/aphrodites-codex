@@ -3,8 +3,8 @@
 
 import * as React from "react";
 import type { Profile, Album, EditorialPost } from "@/lib/types";
-import { useCollection, useMemoFirebase, useFirestore } from "@/firebase";
-import { collection, query, orderBy, limit } from "firebase/firestore";
+import { useCollection, useMemoFirebase, useFirestore, deleteDocumentNonBlocking } from "@/firebase";
+import { collection, query, orderBy, limit, doc } from "firebase/firestore";
 import MagazineHero from "./magazine-hero";
 import AlbumCard from "./album-card";
 import EditorialPostCard from "./editorial-post-card";
@@ -13,11 +13,13 @@ import { Button } from "@/components/ui/button";
 import { Plus, BookOpen, Sparkles, Image as ImageIcon, ShoppingBag, Layers, Film } from "lucide-react";
 import AddAlbumDialog from "./add-album-dialog";
 import AddEditorialPostDialog from "./add-post-dialog";
+import { toast } from "@/hooks/use-toast";
 
 export default function EditorialView({ profiles, userId }: { profiles: Profile[], userId: string }) {
   const firestore = useFirestore();
   const [isAlbumDialogOpen, setIsAlbumDialogOpen] = React.useState(false);
   const [isPostDialogOpen, setIsPostDialogOpen] = React.useState(false);
+  const [postToEdit, setPostToEdit] = React.useState<EditorialPost | null>(null);
 
   const albumsQuery = useMemoFirebase(() => {
     if (!userId) return null;
@@ -26,16 +28,28 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
 
   const postsQuery = useMemoFirebase(() => {
     if (!userId) return null;
-    return query(collection(firestore, "users", userId, "posts"), orderBy("createdAt", "desc"), limit(20));
+    return query(collection(firestore, "users", userId, "posts"), orderBy("createdAt", "desc"), limit(40));
   }, [firestore, userId]);
 
   const { data: albums } = useCollection<Album>(albumsQuery);
   const { data: posts } = useCollection<EditorialPost>(postsQuery);
 
-  // Le Hero affiche désormais les derniers POSTS ajoutés par l'utilisateur, pas les muses.
   const heroPosts = React.useMemo(() => {
-    return posts?.slice(0, 5) || [];
+    return posts?.slice(0, 10) || [];
   }, [posts]);
+
+  const handleDeletePost = (postId: string) => {
+    if (confirm("Voulez-vous vraiment supprimer cette chronique ?")) {
+      const postRef = doc(firestore, "users", userId, "posts", postId);
+      deleteDocumentNonBlocking(postRef);
+      toast({ title: "Chronique supprimée" });
+    }
+  };
+
+  const handleEditPost = (post: EditorialPost) => {
+    setPostToEdit(post);
+    setIsPostDialogOpen(true);
+  };
 
   return (
     <main className="flex-1 pt-16 md:pt-20 bg-[#080808] min-h-screen text-white">
@@ -54,13 +68,16 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
                <Plus className="h-3 w-3" /> Créer Collection
             </button>
             <div className="h-4 w-px bg-white/10"></div>
-            <button onClick={() => setIsPostDialogOpen(true)} className="flex items-center gap-3 bg-white text-black px-5 py-2 text-[9px] font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all shadow-xl">
+            <button 
+              onClick={() => { setPostToEdit(null); setIsPostDialogOpen(true); }} 
+              className="flex items-center gap-3 bg-white text-black px-5 py-2 text-[9px] font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all shadow-xl"
+            >
                <Film className="h-3 w-3" /> Nouvelle Capture
             </button>
          </div>
       </div>
 
-      <MagazineHero posts={heroPosts} />
+      <MagazineHero posts={heroPosts} profiles={profiles} />
 
       <div className="container max-w-7xl mx-auto px-4 md:px-12 py-24 space-y-40 pb-60">
         
@@ -98,7 +115,15 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-20 gap-y-32 max-w-5xl mx-auto">
               {posts?.map(post => {
                 const profile = profiles.find(p => p.id === post.profileId);
-                return <EditorialPostCard key={post.id} post={post} profile={profile} />;
+                return (
+                  <EditorialPostCard 
+                    key={post.id} 
+                    post={post} 
+                    profile={profile} 
+                    onEdit={handleEditPost}
+                    onDelete={handleDeletePost}
+                  />
+                );
               })}
               {(!posts || posts.length === 0) && (
                 <div className="col-span-full py-32 text-center text-white/10 font-black uppercase tracking-widest italic text-[12px]">
@@ -111,7 +136,13 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
       </div>
 
       <AddAlbumDialog open={isAlbumDialogOpen} onOpenChange={setIsAlbumDialogOpen} userId={userId} profiles={profiles} />
-      <AddEditorialPostDialog open={isPostDialogOpen} onOpenChange={setIsPostDialogOpen} userId={userId} profiles={profiles} />
+      <AddEditorialPostDialog 
+        open={isPostDialogOpen} 
+        onOpenChange={setIsPostDialogOpen} 
+        userId={userId} 
+        profiles={profiles} 
+        postToEdit={postToEdit}
+      />
     </main>
   );
 }

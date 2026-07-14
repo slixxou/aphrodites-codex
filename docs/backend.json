@@ -43,10 +43,11 @@
       "description": "A standalone post featuring a visual in a magazine style.",
       "properties": {
         "profileId": { "type": "string" },
+        "customName": { "type": "string" },
         "imageUrl": { "type": "string", "format": "uri" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["profileId", "imageUrl"]
+      "required": ["imageUrl"]
     }
   },
   "auth": { "providers": ["password", "anonymous"] },

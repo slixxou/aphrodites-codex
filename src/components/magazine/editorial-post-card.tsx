@@ -6,13 +6,24 @@ import type { EditorialPost, Profile } from "@/lib/types";
 import Image from "next/image";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Heart, Diamond, Eye, ShoppingBag } from "lucide-react";
+import { Heart, Diamond, Eye, Trash2, Edit2, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export default function EditorialPostCard({ post, profile }: { post: EditorialPost, profile?: Profile }) {
+export default function EditorialPostCard({ 
+  post, 
+  profile,
+  onEdit,
+  onDelete
+}: { 
+  post: EditorialPost, 
+  profile?: Profile,
+  onEdit: (post: EditorialPost) => void,
+  onDelete: (postId: string) => void
+}) {
   const [liked, setLiked] = React.useState(false);
   
   const date = post.createdAt?.seconds ? new Date(post.createdAt.seconds * 1000) : null;
+  const displayName = profile ? profile.name : (post.customName || "CURATION");
   
   return (
     <article className="space-y-6 group bg-black/40 p-6 border border-white/5 rounded-none hover:border-primary/20 transition-all duration-500 shadow-xl relative overflow-hidden">
@@ -26,7 +37,7 @@ export default function EditorialPostCard({ post, profile }: { post: EditorialPo
           </div>
           <div>
              <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-white flex items-center gap-2">
-               {profile?.name || "CURATION"}
+               {displayName}
                <Diamond className="h-2 w-2 text-primary" />
              </h5>
              <span className="text-[8px] text-white/20 uppercase tracking-widest">
@@ -34,8 +45,20 @@ export default function EditorialPostCard({ post, profile }: { post: EditorialPo
              </span>
           </div>
         </div>
-        <div className="px-3 py-1 bg-white/5 border border-white/10 rounded-none text-[8px] font-black uppercase tracking-widest text-white/40">
-           ID: {post.id.substring(0, 6).toUpperCase()}
+        
+        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
+           <button 
+             onClick={() => onEdit(post)}
+             className="p-2 bg-white/5 border border-white/10 text-white/40 hover:text-white hover:bg-white/10 transition-all"
+           >
+              <Edit2 className="h-3 w-3" />
+           </button>
+           <button 
+             onClick={() => onDelete(post.id)}
+             className="p-2 bg-white/5 border border-white/10 text-destructive/40 hover:text-destructive hover:bg-destructive/10 transition-all"
+           >
+              <Trash2 className="h-3 w-3" />
+           </button>
         </div>
       </div>
 

@@ -63,7 +63,8 @@ export type Album = {
 
 export type EditorialPost = {
   id: string;
-  profileId: string;
+  profileId?: string;
+  customName?: string;
   imageUrl: string;
   createdAt: any;
 };

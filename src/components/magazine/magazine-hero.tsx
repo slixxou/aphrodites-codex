@@ -3,31 +3,42 @@
 
 import * as React from "react";
 import Image from "next/image";
-import type { EditorialPost } from "@/lib/types";
+import type { EditorialPost, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { ShoppingBag } from "lucide-react";
+import { Play, Pause, ChevronLeft, ChevronRight, Info, Diamond } from "lucide-react";
 
-export default function MagazineHero({ posts }: { posts: EditorialPost[] }) {
+export default function MagazineHero({ posts, profiles }: { posts: EditorialPost[], profiles: Profile[] }) {
   const [activeIdx, setActiveIdx] = React.useState(0);
+  const [isPaused, setIsPaused] = React.useState(false);
+  const [showInfo, setShowInfo] = React.useState(false);
 
   React.useEffect(() => {
-    if (posts.length < 2) return;
+    if (posts.length < 2 || isPaused) return;
     const interval = setInterval(() => {
       setActiveIdx(prev => (prev + 1) % posts.length);
     }, 6000);
     return () => clearInterval(interval);
-  }, [posts.length]);
+  }, [posts.length, isPaused]);
+
+  const handleNext = () => setActiveIdx(prev => (prev + 1) % posts.length);
+  const handlePrev = () => setActiveIdx(prev => (prev - 1 + posts.length) % posts.length);
 
   if (!posts || posts.length === 0) {
     return (
       <div className="relative w-full h-[60vh] bg-[#050505] flex items-center justify-center overflow-hidden">
         <div className="text-center space-y-6 opacity-20">
-          <ShoppingBag className="h-20 w-20 mx-auto text-white" />
-          <p className="text-[12px] font-black uppercase tracking-[0.5em] text-white">En attente de contenu exclusif</p>
+          <div className="h-20 w-20 mx-auto border-4 border-dashed border-white rounded-full flex items-center justify-center">
+             <Info className="h-10 w-10 text-white" />
+          </div>
+          <p className="text-[12px] font-black uppercase tracking-[0.5em] text-white">Initialisation du Catalogue Exclusive</p>
         </div>
       </div>
     );
   }
+
+  const activePost = posts[activeIdx];
+  const linkedProfile = profiles.find(p => p.id === activePost.profileId);
+  const displayName = linkedProfile ? linkedProfile.name : (activePost.customName || "Curation Exclusive");
 
   return (
     <div className="relative w-full h-[85vh] overflow-hidden group bg-black">
@@ -39,7 +50,6 @@ export default function MagazineHero({ posts }: { posts: EditorialPost[] }) {
             idx === activeIdx ? "opacity-100 scale-100" : "opacity-0 scale-110 pointer-events-none"
           )}
         >
-          {/* Main Media */}
           <Image 
             src={post.imageUrl} 
             alt="Editorial" 
@@ -49,35 +59,58 @@ export default function MagazineHero({ posts }: { posts: EditorialPost[] }) {
             unoptimized={post.imageUrl.toLowerCase().startsWith('data:image/gif') || post.imageUrl.toLowerCase().endsWith('.gif')}
           />
           
-          {/* Overlays */}
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-transparent to-black/80" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent" />
           
-          {/* Exclusive Ribbons */}
           <div className="absolute top-12 left-[-45px] -rotate-45 z-50">
              <div className="bg-primary text-white text-[10px] font-black uppercase tracking-[0.4em] px-20 py-2 shadow-2xl border-y border-white/10">
                EXCLUSIVE
              </div>
           </div>
-          
-          <div className="absolute bottom-12 right-[-45px] rotate-45 z-50">
-             <div className="bg-white text-black text-[10px] font-black uppercase tracking-[0.4em] px-20 py-2 shadow-2xl border-y border-black/10">
-               COLLECTION
-             </div>
-          </div>
-
-          {/* Action Button Overlay */}
-          <div className="absolute bottom-32 left-12 md:left-24 space-y-8">
-             <div className="flex items-center gap-6 animate-fade-in">
-                <button className="flex items-center gap-4 bg-white text-black px-10 py-5 rounded-none font-black uppercase tracking-[0.2em] text-[10px] hover:bg-primary hover:text-white transition-all shadow-2xl group">
-                  Explorer le Catalogue <ShoppingBag className="h-4 w-4 group-hover:scale-110 transition-transform" />
-                </button>
-             </div>
-          </div>
         </div>
       ))}
 
-      {/* Pagination Dot Indicator */}
+      {/* Controls Overlay */}
+      <div className="absolute inset-0 z-[60] flex items-center justify-between px-8 md:px-24 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+         <button onClick={handlePrev} className="h-14 w-14 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-primary transition-all pointer-events-auto">
+            <ChevronLeft className="h-8 w-8" />
+         </button>
+         <button onClick={handleNext} className="h-14 w-14 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-primary transition-all pointer-events-auto">
+            <ChevronRight className="h-8 w-8" />
+         </button>
+      </div>
+
+      {/* Bottom Interface */}
+      <div className="absolute bottom-32 left-12 md:left-24 z-[70] space-y-6">
+         <div className="flex items-center gap-6">
+            <button 
+              onMouseEnter={() => setShowInfo(true)}
+              onMouseLeave={() => setShowInfo(false)}
+              className="flex items-center gap-3 bg-white/10 backdrop-blur-xl text-white px-6 py-3 rounded-full border border-white/20 hover:bg-primary hover:border-primary transition-all group"
+            >
+               <Info className="h-4 w-4 group-hover:scale-110 transition-transform" />
+               <span className="text-[10px] font-black uppercase tracking-widest">Détails Muse</span>
+            </button>
+            
+            <button 
+              onClick={() => setIsPaused(!isPaused)}
+              className="h-12 w-12 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-white hover:text-black transition-all"
+            >
+               {isPaused ? <Play className="h-5 w-5 fill-current" /> : <Pause className="h-5 w-5 fill-current" />}
+            </button>
+         </div>
+
+         {showInfo && (
+           <div className="animate-fade-in bg-black/60 backdrop-blur-2xl border border-white/10 p-6 rounded-2xl shadow-2xl max-w-sm">
+              <div className="flex items-center gap-4 mb-2">
+                 <Diamond className="h-4 w-4 text-primary fill-primary" />
+                 <h4 className="text-2xl font-black italic uppercase tracking-tighter text-white">{displayName}</h4>
+              </div>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-white/40">Présence exclusive dans le catalogue Aphrodite</p>
+           </div>
+         )}
+      </div>
+
       <div className="absolute bottom-12 right-12 flex gap-4 z-[60]">
         {posts.map((_, idx) => (
           <button 
@@ -91,7 +124,6 @@ export default function MagazineHero({ posts }: { posts: EditorialPost[] }) {
         ))}
       </div>
 
-      {/* Luxury Texture */}
       <div className="absolute inset-0 pointer-events-none border-[40px] border-black/20 z-10" />
       <div className="absolute inset-0 pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.04] mix-blend-overlay" />
     </div>
