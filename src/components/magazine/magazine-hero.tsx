@@ -20,6 +20,11 @@ export default function MagazineHero({ posts, profiles }: { posts: EditorialPost
     return () => clearInterval(interval);
   }, [posts.length, isPaused]);
 
+  // Reset showInfo when switching posts
+  React.useEffect(() => {
+    setShowInfo(false);
+  }, [activeIdx]);
+
   const handleNext = () => setActiveIdx(prev => (prev + 1) % posts.length);
   const handlePrev = () => setActiveIdx(prev => (prev - 1 + posts.length) % posts.length);
 
@@ -84,11 +89,13 @@ export default function MagazineHero({ posts, profiles }: { posts: EditorialPost
       <div className="absolute bottom-32 left-12 md:left-24 z-[70] space-y-6">
          <div className="flex items-center gap-6">
             <button 
-              onMouseEnter={() => setShowInfo(true)}
-              onMouseLeave={() => setShowInfo(false)}
-              className="flex items-center gap-3 bg-white/10 backdrop-blur-xl text-white px-6 py-3 rounded-full border border-white/20 hover:bg-primary hover:border-primary transition-all group"
+              onClick={() => setShowInfo(!showInfo)}
+              className={cn(
+                "flex items-center gap-3 backdrop-blur-xl px-6 py-3 rounded-full border transition-all group",
+                showInfo ? "bg-primary border-primary text-white" : "bg-white/10 border-white/20 text-white hover:bg-white/20"
+              )}
             >
-               <Info className="h-4 w-4 group-hover:scale-110 transition-transform" />
+               <Info className={cn("h-4 w-4 transition-transform", showInfo ? "scale-110" : "group-hover:scale-110")} />
                <span className="text-[10px] font-black uppercase tracking-widest">Détails Muse</span>
             </button>
             
@@ -101,12 +108,12 @@ export default function MagazineHero({ posts, profiles }: { posts: EditorialPost
          </div>
 
          {showInfo && (
-           <div className="animate-fade-in bg-black/60 backdrop-blur-2xl border border-white/10 p-6 rounded-2xl shadow-2xl max-w-sm">
+           <div className="animate-fade-in bg-black/80 backdrop-blur-2xl border border-primary/30 p-8 rounded-2xl shadow-[0_0_50px_rgba(229,9,20,0.2)] max-w-sm border-l-4 border-l-primary">
               <div className="flex items-center gap-4 mb-2">
-                 <Diamond className="h-4 w-4 text-primary fill-primary" />
-                 <h4 className="text-2xl font-black italic uppercase tracking-tighter text-white">{displayName}</h4>
+                 <Diamond className="h-4 w-4 text-primary fill-primary animate-pulse" />
+                 <h4 className="text-3xl font-black italic uppercase tracking-tighter text-white">{displayName}</h4>
               </div>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-white/40">Présence exclusive dans le catalogue Aphrodite</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30">Identité confirmée dans le catalogue Aphrodite</p>
            </div>
          )}
       </div>
