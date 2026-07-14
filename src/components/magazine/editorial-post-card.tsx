@@ -46,16 +46,19 @@ export default function EditorialPostCard({
           </div>
         </div>
         
-        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
+        {/* Actions - Always visible but styled subtly */}
+        <div className="flex items-center gap-2">
            <button 
              onClick={() => onEdit(post)}
-             className="p-2 bg-white/5 border border-white/10 text-white/40 hover:text-white hover:bg-white/10 transition-all"
+             className="p-2 bg-white/5 border border-white/10 text-white/40 hover:text-white hover:bg-white/10 transition-all rounded-sm"
+             title="Modifier"
            >
               <Edit2 className="h-3 w-3" />
            </button>
            <button 
              onClick={() => onDelete(post.id)}
-             className="p-2 bg-white/5 border border-white/10 text-destructive/40 hover:text-destructive hover:bg-destructive/10 transition-all"
+             className="p-2 bg-white/5 border border-white/10 text-destructive/40 hover:text-destructive hover:bg-destructive/10 transition-all rounded-sm"
+             title="Supprimer"
            >
               <Trash2 className="h-3 w-3" />
            </button>

@@ -5,9 +5,19 @@ import * as React from "react";
 import Image from "next/image";
 import type { EditorialPost, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Play, Pause, ChevronLeft, ChevronRight, Info, Diamond } from "lucide-react";
+import { Play, Pause, ChevronLeft, ChevronRight, Info, Diamond, Edit2, Trash2 } from "lucide-react";
 
-export default function MagazineHero({ posts, profiles }: { posts: EditorialPost[], profiles: Profile[] }) {
+export default function MagazineHero({ 
+  posts, 
+  profiles,
+  onEdit,
+  onDelete
+}: { 
+  posts: EditorialPost[], 
+  profiles: Profile[],
+  onEdit: (post: EditorialPost) => void,
+  onDelete: (postId: string) => void
+}) {
   const [activeIdx, setActiveIdx] = React.useState(0);
   const [isPaused, setIsPaused] = React.useState(false);
   const [showInfo, setShowInfo] = React.useState(false);
@@ -87,7 +97,7 @@ export default function MagazineHero({ posts, profiles }: { posts: EditorialPost
 
       {/* Bottom Interface */}
       <div className="absolute bottom-32 left-12 md:left-24 z-[70] space-y-6">
-         <div className="flex items-center gap-6">
+         <div className="flex items-center gap-4">
             <button 
               onClick={() => setShowInfo(!showInfo)}
               className={cn(
@@ -98,12 +108,31 @@ export default function MagazineHero({ posts, profiles }: { posts: EditorialPost
                <Info className={cn("h-4 w-4 transition-transform", showInfo ? "scale-110" : "group-hover:scale-110")} />
                <span className="text-[10px] font-black uppercase tracking-widest">Détails Muse</span>
             </button>
+
+            {/* NEW: Action buttons next to Details */}
+            <button 
+              onClick={() => onEdit(activePost)}
+              className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-primary hover:border-primary transition-all"
+              title="Modifier la Chronique"
+            >
+               <Edit2 className="h-4 w-4" />
+            </button>
+            
+            <button 
+              onClick={() => onDelete(activePost.id)}
+              className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-destructive/80 hover:bg-destructive hover:text-white hover:border-destructive transition-all"
+              title="Supprimer la Chronique"
+            >
+               <Trash2 className="h-4 w-4" />
+            </button>
+
+            <div className="h-11 w-px bg-white/10 mx-2"></div>
             
             <button 
               onClick={() => setIsPaused(!isPaused)}
-              className="h-12 w-12 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-white hover:text-black transition-all"
+              className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-white hover:text-black transition-all"
             >
-               {isPaused ? <Play className="h-5 w-5 fill-current" /> : <Pause className="h-5 w-5 fill-current" />}
+               {isPaused ? <Play className="h-4 w-4 fill-current" /> : <Pause className="h-4 w-4 fill-current" />}
             </button>
          </div>
 

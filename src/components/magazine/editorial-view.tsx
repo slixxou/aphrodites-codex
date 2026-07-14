@@ -77,7 +77,12 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
          </div>
       </div>
 
-      <MagazineHero posts={heroPosts} profiles={profiles} />
+      <MagazineHero 
+        posts={heroPosts} 
+        profiles={profiles} 
+        onEdit={handleEditPost}
+        onDelete={handleDeletePost}
+      />
 
       <div className="container max-w-7xl mx-auto px-4 md:px-12 py-24 space-y-40 pb-60">
         
