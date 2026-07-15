@@ -65,12 +65,12 @@ export default function EditorialPostCard({
         </div>
       </div>
 
-      {/* Image Container - NOW ADAPTIVE */}
+      {/* Image Container - FULLY ADAPTIVE */}
       <div className="relative w-full overflow-hidden shadow-2xl bg-[#050505] border border-white/5">
         <img 
           src={post.imageUrl} 
           alt="" 
-          className="w-full h-auto max-h-[70vh] object-contain transition-transform duration-1000 group-hover:scale-105" 
+          className="w-full h-auto max-h-[85vh] block transition-transform duration-1000 group-hover:scale-105" 
         />
         
         {/* Ribbon Overlay */}

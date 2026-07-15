@@ -65,17 +65,31 @@ export default function MagazineHero({
             idx === activeIdx ? "opacity-100 scale-100" : "opacity-0 scale-110 pointer-events-none"
           )}
         >
-          <Image 
-            src={post.imageUrl} 
-            alt="Editorial" 
-            fill 
-            className="object-cover" 
-            priority={idx === 0}
-            unoptimized={post.imageUrl.toLowerCase().startsWith('data:image/gif') || post.imageUrl.toLowerCase().endsWith('.gif')}
-          />
+          {/* Background Blur layer for non-panoramic images */}
+          <div className="absolute inset-0 z-0">
+            <Image 
+              src={post.imageUrl} 
+              alt="" 
+              fill 
+              className="object-cover blur-3xl opacity-40 scale-110" 
+              unoptimized={post.imageUrl.toLowerCase().includes('.gif') || post.imageUrl.startsWith('data:image/gif')}
+            />
+          </div>
+
+          {/* Main Image with respect for aspect ratio */}
+          <div className="relative z-10 w-full h-full flex items-center justify-center">
+            <Image 
+              src={post.imageUrl} 
+              alt="Editorial" 
+              fill 
+              className="object-contain" 
+              priority={idx === 0}
+              unoptimized={post.imageUrl.toLowerCase().includes('.gif') || post.imageUrl.startsWith('data:image/gif')}
+            />
+          </div>
           
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-transparent to-black/80" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent" />
+          <div className="absolute inset-0 z-20 bg-gradient-to-r from-black/60 via-transparent to-black/60" />
+          <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent" />
           
           <div className="absolute top-12 left-[-45px] -rotate-45 z-50">
              <div className="bg-primary text-white text-[10px] font-black uppercase tracking-[0.4em] px-20 py-2 shadow-2xl border-y border-white/10">
@@ -109,10 +123,9 @@ export default function MagazineHero({
                <span className="text-[10px] font-black uppercase tracking-widest">Détails Muse</span>
             </button>
 
-            {/* NEW: Action buttons next to Details */}
             <button 
               onClick={() => onEdit(activePost)}
-              className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-primary hover:border-primary transition-all"
+              className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-primary hover:border-primary transition-all pointer-events-auto"
               title="Modifier la Chronique"
             >
                <Edit2 className="h-4 w-4" />
@@ -120,7 +133,7 @@ export default function MagazineHero({
             
             <button 
               onClick={() => onDelete(activePost.id)}
-              className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-destructive/80 hover:bg-destructive hover:text-white hover:border-destructive transition-all"
+              className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-destructive/80 hover:bg-destructive hover:text-white hover:border-destructive transition-all pointer-events-auto"
               title="Supprimer la Chronique"
             >
                <Trash2 className="h-4 w-4" />
@@ -130,7 +143,7 @@ export default function MagazineHero({
             
             <button 
               onClick={() => setIsPaused(!isPaused)}
-              className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-white hover:text-black transition-all"
+              className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white hover:bg-white hover:text-black transition-all pointer-events-auto"
             >
                {isPaused ? <Play className="h-4 w-4 fill-current" /> : <Pause className="h-4 w-4 fill-current" />}
             </button>
@@ -153,14 +166,14 @@ export default function MagazineHero({
             key={idx}
             onClick={() => setActiveIdx(idx)}
             className={cn(
-              "h-1 transition-all rounded-full",
+              "h-1 transition-all rounded-full pointer-events-auto",
               idx === activeIdx ? "w-16 bg-primary shadow-[0_0_15px_rgba(229,9,20,0.6)]" : "w-6 bg-white/10 hover:bg-white/30"
             )}
           />
         ))}
       </div>
 
-      <div className="absolute inset-0 pointer-events-none border-[40px] border-black/20 z-10" />
+      <div className="absolute inset-0 pointer-events-none border-[40px] border-black/10 z-10" />
       <div className="absolute inset-0 pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.04] mix-blend-overlay" />
     </div>
   );
