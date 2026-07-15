@@ -26,7 +26,7 @@ export default function EditorialPostCard({
   const displayName = profile ? profile.name : (post.customName || "CURATION");
   
   return (
-    <article className="space-y-6 group bg-black/40 p-6 border border-white/5 rounded-none hover:border-primary/20 transition-all duration-500 shadow-xl relative overflow-hidden">
+    <article className="space-y-6 group bg-black/40 p-6 border border-white/5 rounded-none hover:border-primary/20 transition-all duration-500 shadow-xl relative overflow-hidden h-fit">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -46,7 +46,7 @@ export default function EditorialPostCard({
           </div>
         </div>
         
-        {/* Actions - Always visible but styled subtly */}
+        {/* Actions */}
         <div className="flex items-center gap-2">
            <button 
              onClick={() => onEdit(post)}
@@ -65,14 +65,12 @@ export default function EditorialPostCard({
         </div>
       </div>
 
-      {/* Image Container */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden shadow-2xl bg-[#050505] border border-white/5">
-        <Image 
+      {/* Image Container - NOW ADAPTIVE */}
+      <div className="relative w-full overflow-hidden shadow-2xl bg-[#050505] border border-white/5">
+        <img 
           src={post.imageUrl} 
           alt="" 
-          fill 
-          className="object-cover transition-transform duration-1000 group-hover:scale-110" 
-          unoptimized={post.imageUrl.toLowerCase().startsWith('data:image/gif') || post.imageUrl.toLowerCase().endsWith('.gif')}
+          className="w-full h-auto max-h-[70vh] object-contain transition-transform duration-1000 group-hover:scale-105" 
         />
         
         {/* Ribbon Overlay */}

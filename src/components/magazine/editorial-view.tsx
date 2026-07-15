@@ -9,8 +9,7 @@ import MagazineHero from "./magazine-hero";
 import AlbumCard from "./album-card";
 import EditorialPostCard from "./editorial-post-card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Plus, BookOpen, Sparkles, Image as ImageIcon, ShoppingBag, Layers, Film } from "lucide-react";
+import { Plus, Sparkles, ShoppingBag, Layers, Film } from "lucide-react";
 import AddAlbumDialog from "./add-album-dialog";
 import AddEditorialPostDialog from "./add-post-dialog";
 import { toast } from "@/hooks/use-toast";
@@ -106,7 +105,7 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
            </div>
         </section>
 
-        {/* Posts Section (Catalogue de Style) */}
+        {/* Posts Section (Catalogue Adaptatif) */}
         <section className="space-y-20">
            <div className="text-center space-y-4">
               <h3 className="text-6xl font-black uppercase tracking-tighter italic">Les Chroniques</h3>
@@ -117,17 +116,19 @@ export default function EditorialView({ profiles, userId }: { profiles: Profile[
               </div>
            </div>
 
-           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-20 gap-y-32 max-w-5xl mx-auto">
+           {/* Masonry-like grid using columns for adaptive heights */}
+           <div className="columns-1 md:columns-2 gap-12 max-w-6xl mx-auto space-y-12">
               {posts?.map(post => {
                 const profile = profiles.find(p => p.id === post.profileId);
                 return (
-                  <EditorialPostCard 
-                    key={post.id} 
-                    post={post} 
-                    profile={profile} 
-                    onEdit={handleEditPost}
-                    onDelete={handleDeletePost}
-                  />
+                  <div key={post.id} className="break-inside-avoid mb-12">
+                    <EditorialPostCard 
+                      post={post} 
+                      profile={profile} 
+                      onEdit={handleEditPost}
+                      onDelete={handleDeletePost}
+                    />
+                  </div>
                 );
               })}
               {(!posts || posts.length === 0) && (
