@@ -2,12 +2,18 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Search, Bell, Plus, LayoutGrid, MonitorPlay, ShieldCheck } from "lucide-react";
+import { Search, Bell, Plus, LayoutGrid, MonitorPlay, ShieldCheck, Menu, Table as TableIcon, Film, Sparkles } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import StudioDialog from "@/components/studio/studio-dialog";
 import AuthDialog from "@/components/auth/auth-dialog";
 import type { Profile } from "@/lib/types";
 import { toast } from "@/hooks/use-toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Header({
   className,
@@ -80,7 +86,45 @@ export default function Header({
       )}
     >
       <div className="container h-full flex items-center justify-between px-4 md:px-12 max-w-none">
-        <div className="flex items-center gap-6 md:gap-12">
+        <div className="flex items-center gap-4 md:gap-12">
+          {/* Menu Mobile / Mini Fenêtre */}
+          <div className="lg:hidden">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className={cn(
+                  "p-2 rounded-full bg-white/5 border border-white/10 transition-all",
+                  viewMode === 'gallery' ? "text-black border-black/10" : "text-white"
+                )}>
+                  <Menu className="h-5 w-5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56 bg-background/95 backdrop-blur-2xl border-white/10 p-2">
+                <DropdownMenuItem onClick={() => onViewChange('netflix')} className="gap-3 py-3 font-bold uppercase text-[10px] tracking-widest cursor-pointer">
+                  <MonitorPlay className="h-4 w-4" /> Accueil Streaming
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onViewChange('editorial')} className="gap-3 py-3 font-bold uppercase text-[10px] tracking-widest cursor-pointer text-primary">
+                  <Film className="h-4 w-4" /> Mode Editorial
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onViewChange('table')} className="gap-3 py-3 font-bold uppercase text-[10px] tracking-widest cursor-pointer">
+                  <TableIcon className="h-4 w-4" /> Focus Tableur
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onViewChange('gallery')} className="gap-3 py-3 font-bold uppercase text-[10px] tracking-widest cursor-pointer">
+                  <LayoutGrid className="h-4 w-4" /> Mode Galerie
+                </DropdownMenuItem>
+                <div className="h-px bg-white/10 my-2" />
+                <div className="px-2 py-2">
+                   <StudioDialog 
+                    profiles={profiles} 
+                    onTogglePotential={onTogglePotential} 
+                    onEdit={onEdit} 
+                    onDelete={onDelete} 
+                    onImportScout={onImportScout}
+                  />
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
           <div 
             className="flex items-center cursor-pointer select-none group"
             onMouseDown={handleVaultStart}
@@ -90,7 +134,7 @@ export default function Header({
             onTouchEnd={handleVaultEnd}
           >
             <span className={cn(
-              "font-black text-2xl md:text-3xl tracking-tighter uppercase italic transition-all active:scale-95 group-hover:text-primary",
+              "font-black text-xl md:text-3xl tracking-tighter uppercase italic transition-all active:scale-95 group-hover:text-primary",
               viewMode === 'gallery' ? "text-black" : "text-white",
               vaultUnlocked && "text-emerald-500"
             )}>
@@ -99,6 +143,7 @@ export default function Header({
             {vaultUnlocked && <ShieldCheck className="h-4 w-4 ml-2 text-emerald-500 animate-pulse" />}
           </div>
           
+          {/* Desktop Nav */}
           <nav className={cn(
             "hidden lg:flex items-center gap-8 text-[10px] font-black uppercase tracking-[0.2em]",
             viewMode === 'gallery' ? "text-black/40" : "text-white/40"
@@ -122,9 +167,9 @@ export default function Header({
           </nav>
         </div>
 
-        <div className="flex items-center gap-4 md:gap-8">
+        <div className="flex items-center gap-2 md:gap-8">
           <div className={cn(
-            "relative flex items-center group border rounded-full px-5 py-2 transition-all",
+            "relative hidden sm:flex items-center group border rounded-full px-5 py-2 transition-all",
             viewMode === 'gallery' ? "bg-black/5 border-black/10 focus-within:border-black/30" : "bg-white/5 border-white/10 focus-within:border-primary/40 focus-within:bg-white/10"
           )}>
             <Search className={cn("h-3.5 w-3.5", viewMode === 'gallery' ? "text-black/40" : "text-white/40")} />
@@ -141,25 +186,23 @@ export default function Header({
             />
           </div>
           
-          <div className="flex items-center gap-6">
-            <button className="relative">
+          <div className="flex items-center gap-3 md:gap-6">
+            <button className="relative hidden xs:block">
               <Bell className={cn("h-5 w-5 cursor-pointer hover:text-primary transition-colors", viewMode === 'gallery' ? "text-black/60" : "text-white/60")} />
               <span className="absolute -top-1 -right-1 h-2 w-2 bg-primary rounded-full"></span>
             </button>
             
-            <div className="hidden sm:block">
-              <AuthDialog />
-            </div>
+            <AuthDialog />
 
             <button 
               onClick={onAddClick}
               className={cn(
-                "hidden sm:flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] px-5 py-2.5 rounded-md transition-all hover:scale-105 active:scale-95 shadow-xl",
+                "flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] px-3 md:px-5 py-2 md:py-2.5 rounded-md transition-all hover:scale-105 active:scale-95 shadow-xl",
                 viewMode === 'gallery' ? "bg-black text-white hover:bg-black/80" : "bg-white text-black hover:bg-primary hover:text-white"
               )}
             >
               <Plus className="h-4 w-4" />
-              Ajouter
+              <span className="hidden xs:inline">Ajouter</span>
             </button>
           </div>
         </div>

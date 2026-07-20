@@ -77,7 +77,6 @@ export default function Home() {
       if (!user || isUserLoading) return;
       
       const lastRecoveredUid = localStorage.getItem('aphrodite_last_recovered_uid');
-      // Si on a déjà fait le sauvetage pour cet UID précis, on s'arrête
       if (lastRecoveredUid === user.uid) return;
 
       setIsRecovering(true);
@@ -91,13 +90,10 @@ export default function Home() {
           
           for (const docSnap of snapshot.docs) {
             const data = docSnap.data();
-            // On récupère tout ce qui n'appartient pas au compte actuel
             if (data.userId !== user.uid) {
               const targetCol = collection(firestore, "users", user.uid, colName);
               const { id, ...cleanData } = data;
               
-              // Vérification sommaire pour éviter les doublons exacts
-              // (On pourrait faire plus complexe, mais pour un sauvetage c'est suffisant)
               await addDoc(targetCol, {
                 ...cleanData,
                 userId: user.uid,
@@ -114,7 +110,6 @@ export default function Home() {
             description: `${recoveredCount} éléments ont été transférés sur votre compte actuel !` 
           });
         }
-        // On marque cet UID comme "sauvé"
         localStorage.setItem('aphrodite_last_recovered_uid', user.uid);
       } catch (error) {
         console.error("Auto-recovery error:", error);
@@ -225,7 +220,7 @@ export default function Home() {
         onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
         onDelete={setProfileToDelete}
         onImportScout={handleImportScout}
-        viewMode={viewMode === 'table' ? 'netflix' : (viewMode === 'editorial' ? 'netflix' : viewMode)}
+        viewMode={viewMode}
         onViewChange={(m) => setViewMode(m)}
         extraControls={
           <div className="flex items-center gap-4">
