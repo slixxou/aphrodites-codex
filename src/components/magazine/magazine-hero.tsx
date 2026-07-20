@@ -55,49 +55,66 @@ export default function MagazineHero({
   const linkedProfile = profiles.find(p => p.id === activePost.profileId);
   const displayName = linkedProfile ? linkedProfile.name : (activePost.customName || "Curation Exclusive");
 
+  const isVideo = activePost.imageUrl.toLowerCase().endsWith('.mp4') || activePost.imageUrl.toLowerCase().endsWith('.webm');
+
   return (
     <div className="relative w-full h-[85vh] overflow-hidden group bg-black">
-      {posts.map((post, idx) => (
-        <div 
-          key={post.id}
-          className={cn(
-            "absolute inset-0 transition-all duration-1000 ease-in-out",
-            idx === activeIdx ? "opacity-100 scale-100" : "opacity-0 scale-110 pointer-events-none"
-          )}
-        >
-          {/* Background Blur layer for non-panoramic images */}
-          <div className="absolute inset-0 z-0">
-            <Image 
-              src={post.imageUrl} 
-              alt="" 
-              fill 
-              className="object-cover blur-3xl opacity-40 scale-110" 
-              unoptimized={post.imageUrl.toLowerCase().includes('.gif') || post.imageUrl.startsWith('data:image/gif')}
-            />
-          </div>
+      {posts.map((post, idx) => {
+        const slideIsVideo = post.imageUrl.toLowerCase().endsWith('.mp4') || post.imageUrl.toLowerCase().endsWith('.webm');
+        return (
+          <div 
+            key={post.id}
+            className={cn(
+              "absolute inset-0 transition-all duration-1000 ease-in-out",
+              idx === activeIdx ? "opacity-100 scale-100" : "opacity-0 scale-110 pointer-events-none"
+            )}
+          >
+            {/* Background Blur layer */}
+            <div className="absolute inset-0 z-0">
+              {slideIsVideo ? (
+                <video src={post.imageUrl} className="object-cover w-full h-full blur-3xl opacity-40 scale-110" autoPlay loop muted playsInline />
+              ) : (
+                <Image 
+                  src={post.imageUrl} 
+                  alt="" 
+                  fill 
+                  className="object-cover blur-3xl opacity-40 scale-110" 
+                  unoptimized={post.imageUrl.toLowerCase().includes('.gif') || post.imageUrl.startsWith('data:image/gif')}
+                />
+              )}
+            </div>
 
-          {/* Main Image with respect for aspect ratio */}
-          <div className="relative z-10 w-full h-full flex items-center justify-center">
-            <Image 
-              src={post.imageUrl} 
-              alt="Editorial" 
-              fill 
-              className="object-contain" 
-              priority={idx === 0}
-              unoptimized={post.imageUrl.toLowerCase().includes('.gif') || post.imageUrl.startsWith('data:image/gif')}
-            />
+            {/* Main Content with respect for aspect ratio */}
+            <div className="relative z-10 w-full h-full flex items-center justify-center">
+              {slideIsVideo ? (
+                <video 
+                  src={post.imageUrl} 
+                  className="w-full h-full object-contain" 
+                  autoPlay loop muted playsInline
+                />
+              ) : (
+                <Image 
+                  src={post.imageUrl} 
+                  alt="Editorial" 
+                  fill 
+                  className="object-contain" 
+                  priority={idx === 0}
+                  unoptimized={post.imageUrl.toLowerCase().includes('.gif') || post.imageUrl.startsWith('data:image/gif')}
+                />
+              )}
+            </div>
+            
+            <div className="absolute inset-0 z-20 bg-gradient-to-r from-black/60 via-transparent to-black/60" />
+            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent" />
+            
+            <div className="absolute top-12 left-[-45px] -rotate-45 z-50">
+               <div className="bg-primary text-white text-[10px] font-black uppercase tracking-[0.4em] px-20 py-2 shadow-2xl border-y border-white/10">
+                 EXCLUSIVE
+               </div>
+            </div>
           </div>
-          
-          <div className="absolute inset-0 z-20 bg-gradient-to-r from-black/60 via-transparent to-black/60" />
-          <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent" />
-          
-          <div className="absolute top-12 left-[-45px] -rotate-45 z-50">
-             <div className="bg-primary text-white text-[10px] font-black uppercase tracking-[0.4em] px-20 py-2 shadow-2xl border-y border-white/10">
-               EXCLUSIVE
-             </div>
-          </div>
-        </div>
-      ))}
+        );
+      })}
 
       {/* Controls Overlay */}
       <div className="absolute inset-0 z-[60] flex items-center justify-between px-8 md:px-24 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500">

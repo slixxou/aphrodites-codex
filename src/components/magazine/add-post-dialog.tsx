@@ -10,7 +10,7 @@ import { addDocumentNonBlocking, updateDocumentNonBlocking, useFirestore } from 
 import { collection, serverTimestamp, doc } from "firebase/firestore";
 import { toast } from "@/hooks/use-toast";
 import Image from "next/image";
-import { ImagePlus, Loader2, Film, Camera, Upload, Search, User, Edit2 } from "lucide-react";
+import { ImagePlus, Loader2, Film, Camera, Upload, Search, User, Edit2, Link2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ImageEditorDialog from "@/components/profile/image-editor-dialog";
 
@@ -32,6 +32,7 @@ export default function AddEditorialPostDialog({
   
   const [profileId, setProfileId] = React.useState("");
   const [imageUrl, setImageUrl] = React.useState("");
+  const [urlInput, setUrlInput] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [nameSearch, setNameSearch] = React.useState("");
   
@@ -44,6 +45,7 @@ export default function AddEditorialPostDialog({
       if (postToEdit) {
         setProfileId(postToEdit.profileId || "");
         setImageUrl(postToEdit.imageUrl);
+        setUrlInput(postToEdit.imageUrl.startsWith('http') ? postToEdit.imageUrl : "");
         const profile = profiles.find(p => p.id === postToEdit.profileId);
         setNameSearch(profile ? profile.name : (postToEdit.customName || ""));
       } else {
@@ -67,6 +69,15 @@ export default function AddEditorialPostDialog({
     reader.readAsDataURL(file);
   };
 
+  const handleLoadUrl = () => {
+    if (urlInput && urlInput.startsWith('http')) {
+      setImageUrl(urlInput);
+      toast({ title: "Média chargé via URL" });
+    } else {
+      toast({ variant: "destructive", title: "Lien invalide", description: "Veuillez entrer une URL valide commençant par http" });
+    }
+  };
+
   const onImageEdited = (editedImage: string) => {
     setImageUrl(editedImage);
     setIsEditorOpen(false);
@@ -79,7 +90,7 @@ export default function AddEditorialPostDialog({
 
   const handleSubmit = async () => {
     if (!imageUrl) {
-      toast({ variant: "destructive", title: "Visuel requis", description: "Veuillez sélectionner une image ou un GIF." });
+      toast({ variant: "destructive", title: "Visuel requis", description: "Veuillez sélectionner une image, un GIF ou une vidéo." });
       return;
     }
     setIsSubmitting(true);
@@ -119,14 +130,17 @@ export default function AddEditorialPostDialog({
   const reset = () => {
     setProfileId("");
     setImageUrl("");
+    setUrlInput("");
     setNameSearch("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const isVideo = imageUrl.toLowerCase().endsWith('.mp4') || imageUrl.toLowerCase().endsWith('.webm');
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-4xl bg-[#050505] border-white/5 p-0 overflow-hidden flex flex-col h-[80vh] z-[200]">
+        <DialogContent className="max-w-4xl bg-[#050505] border-white/5 p-0 overflow-hidden flex flex-col h-[85vh] z-[200]">
           <DialogHeader className="p-8 border-b border-white/5 bg-black">
             <div className="flex items-center justify-between w-full">
               <DialogTitle className="text-4xl font-black uppercase tracking-tighter italic text-primary flex items-center gap-4">
@@ -141,7 +155,35 @@ export default function AddEditorialPostDialog({
                <div className="space-y-8">
                   <div className="space-y-4">
                      <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 flex items-center gap-2">
-                       <ImagePlus className="h-3 w-3" /> Média de la Chronique
+                       <Link2 className="h-3 w-3" /> Importer via URL
+                     </label>
+                     <div className="flex gap-2">
+                        <Input 
+                          value={urlInput}
+                          onChange={(e) => setUrlInput(e.target.value)}
+                          placeholder="Lien Image, GIF ou Vidéo (MP4)..."
+                          className="bg-white/5 border-white/10 text-xs h-11"
+                        />
+                        <Button 
+                          type="button" 
+                          variant="secondary" 
+                          onClick={handleLoadUrl}
+                          className="h-11 px-6 text-[10px] font-black uppercase tracking-widest"
+                        >
+                          Charger
+                        </Button>
+                     </div>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                     <div className="h-px flex-1 bg-white/5"></div>
+                     <span className="text-[8px] font-black text-white/20 uppercase tracking-widest">OU</span>
+                     <div className="h-px flex-1 bg-white/5"></div>
+                  </div>
+
+                  <div className="space-y-4">
+                     <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 flex items-center gap-2">
+                       <ImagePlus className="h-3 w-3" /> Fichier Local
                      </label>
                      
                      <div 
@@ -153,33 +195,39 @@ export default function AddEditorialPostDialog({
                      >
                        {imageUrl ? (
                          <>
-                           <Image 
-                              src={imageUrl} 
-                              alt="Preview" 
-                              fill 
-                              className="object-cover" 
-                              unoptimized={imageUrl.startsWith('data:image/gif')} 
-                           />
+                           {isVideo ? (
+                             <video src={imageUrl} className="object-cover w-full h-full" autoPlay loop muted playsInline />
+                           ) : (
+                             <Image 
+                                src={imageUrl} 
+                                alt="Preview" 
+                                fill 
+                                className="object-cover" 
+                                unoptimized={imageUrl.startsWith('data:image/gif') || imageUrl.includes('.gif')} 
+                             />
+                           )}
                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all gap-4">
-                              <Button 
-                                type="button"
-                                variant="secondary"
-                                size="icon"
-                                className="h-10 w-10 rounded-full"
-                                onClick={(e) => { e.stopPropagation(); setImageToEdit(imageUrl); setIsEditorOpen(true); }}
-                              >
-                                <Edit2 className="h-5 w-5" />
-                              </Button>
+                              {!isVideo && (
+                                <Button 
+                                  type="button"
+                                  variant="secondary"
+                                  size="icon"
+                                  className="h-10 w-10 rounded-full"
+                                  onClick={(e) => { e.stopPropagation(); setImageToEdit(imageUrl); setIsEditorOpen(true); }}
+                                >
+                                  <Edit2 className="h-5 w-5" />
+                                </Button>
+                              )}
                               <Upload className="h-8 w-8 text-white" />
                            </div>
                          </>
                        ) : (
                          <div className="text-center space-y-4 p-8">
                             <Camera className="h-12 w-12 mx-auto text-white/20" />
-                            <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Importer Image/GIF</p>
+                            <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Parcourir vos fichiers</p>
                          </div>
                        )}
-                       <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelect} />
+                       <input ref={fileInputRef} type="file" accept="image/*,video/mp4" className="hidden" onChange={handleFileSelect} />
                      </div>
                   </div>
                </div>

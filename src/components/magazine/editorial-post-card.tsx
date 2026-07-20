@@ -25,6 +25,8 @@ export default function EditorialPostCard({
   const date = post.createdAt?.seconds ? new Date(post.createdAt.seconds * 1000) : null;
   const displayName = profile ? profile.name : (post.customName || "CURATION");
   
+  const isVideo = post.imageUrl.toLowerCase().endsWith('.mp4') || post.imageUrl.toLowerCase().endsWith('.webm');
+
   return (
     <article className="space-y-6 group bg-black/40 p-6 border border-white/5 rounded-none hover:border-primary/20 transition-all duration-500 shadow-xl relative overflow-hidden h-fit">
       {/* Header */}
@@ -65,13 +67,21 @@ export default function EditorialPostCard({
         </div>
       </div>
 
-      {/* Image Container - FULLY ADAPTIVE */}
+      {/* Media Container - ADAPTIVE */}
       <div className="relative w-full overflow-hidden shadow-2xl bg-[#050505] border border-white/5">
-        <img 
-          src={post.imageUrl} 
-          alt="" 
-          className="w-full h-auto max-h-[85vh] block transition-transform duration-1000 group-hover:scale-105" 
-        />
+        {isVideo ? (
+          <video 
+            src={post.imageUrl} 
+            className="w-full h-auto max-h-[85vh] block transition-transform duration-1000 group-hover:scale-105"
+            autoPlay loop muted playsInline
+          />
+        ) : (
+          <img 
+            src={post.imageUrl} 
+            alt="" 
+            className="w-full h-auto max-h-[85vh] block transition-transform duration-1000 group-hover:scale-105" 
+          />
+        )}
         
         {/* Ribbon Overlay */}
         <div className="absolute top-6 left-[-35px] -rotate-45 z-20">
