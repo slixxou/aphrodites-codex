@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Search, Bell, User, Plus, Sparkles, LayoutGrid, MonitorPlay, Shield, ShieldCheck } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import StudioDialog from "@/components/studio/studio-dialog";
+import AuthDialog from "@/components/auth/auth-dialog";
 import type { Profile } from "@/lib/types";
 import { toast } from "@/hooks/use-toast";
 
@@ -29,8 +30,8 @@ export default function Header({
   onTogglePotential: (id: string, current: boolean) => void;
   onEdit: (p: Profile) => void;
   onDelete: (p: Profile) => void;
-  viewMode: 'netflix' | 'gallery' | 'table';
-  onViewChange: (mode: 'netflix' | 'gallery' | 'table') => void;
+  viewMode: 'netflix' | 'gallery' | 'table' | 'editorial';
+  onViewChange: (mode: 'netflix' | 'gallery' | 'table' | 'editorial') => void;
   extraControls?: React.ReactNode;
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -43,7 +44,6 @@ export default function Header({
     };
     window.addEventListener("scroll", handleScroll);
     
-    // Accès sécurisé à localStorage
     if (typeof window !== 'undefined') {
       const key = localStorage.getItem('shadow_vault_key');
       if (key) setVaultUnlocked(true);
@@ -135,6 +135,11 @@ export default function Header({
           
           <div className="flex items-center gap-5">
             <Bell className={cn("h-5 w-5 cursor-pointer hover:opacity-100 transition-colors", viewMode === 'gallery' ? "text-black/60" : "text-white/80")} />
+            
+            <div className="hidden sm:block">
+              <AuthDialog />
+            </div>
+
             <button 
               onClick={onAddClick}
               className={cn(
@@ -145,11 +150,6 @@ export default function Header({
               <Plus className="h-4 w-4" />
               Ajouter (N)
             </button>
-            <div className={cn("h-8 w-8 rounded overflow-hidden cursor-pointer border", viewMode === 'gallery' ? "border-black/10" : "border-white/20")}>
-              <div className={cn("h-full w-full flex items-center justify-center text-xs font-bold text-white", viewMode === 'gallery' ? "bg-black" : "bg-primary")}>
-                <User className="h-4 w-4" />
-              </div>
-            </div>
           </div>
         </div>
       </div>
