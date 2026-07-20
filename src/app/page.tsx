@@ -24,8 +24,9 @@ import {
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking
 } from "@/firebase";
-import { collection, query, orderBy, doc, serverTimestamp } from "firebase/firestore";
-import { ShieldCheck } from "lucide-react";
+import { collection, query, orderBy, doc, serverTimestamp, collectionGroup, getDocs, addDoc } from "firebase/firestore";
+import { ShieldCheck, Loader2 } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
 
 function shuffleArray<T>(array: T[]): T[] {
   const newArray = [...array];
@@ -60,6 +61,7 @@ export default function Home() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const [viewMode, setViewMode] = React.useState<'netflix' | 'gallery' | 'table' | 'editorial'>('netflix');
   const [hoveredProfileId, setHoveredProfileId] = React.useState<string | null>(null);
+  const [isRecovering, setIsRecovering] = React.useState(false);
 
   const [globalFilters, setGlobalFilters] = React.useState({
     attributes: new Set<Attribute>(),
@@ -68,6 +70,56 @@ export default function Home() {
   });
 
   const playClickSound = useSound();
+
+  // PROTOCOLE DE SAUVETAGE AUTOMATIQUE
+  React.useEffect(() => {
+    async function autoSalvage() {
+      if (!user || isUserLoading) return;
+      
+      const recoveryToken = localStorage.getItem('aphrodite_recovery_v1');
+      if (recoveryToken) return;
+
+      setIsRecovering(true);
+      try {
+        const collectionsToRecover = ['profiles', 'albums', 'posts'];
+        let recoveredCount = 0;
+
+        for (const colName of collectionsToRecover) {
+          const q = query(collectionGroup(firestore, colName));
+          const snapshot = await getDocs(q);
+          
+          for (const docSnap of snapshot.docs) {
+            const data = docSnap.data();
+            // Si la donnée n'appartient pas à l'UID actuel, on la rapatrie
+            if (data.userId !== user.uid) {
+              const targetCol = collection(firestore, "users", user.uid, colName);
+              const { id, ...cleanData } = data;
+              await addDoc(targetCol, {
+                ...cleanData,
+                userId: user.uid,
+                recoveredAt: serverTimestamp()
+              });
+              recoveredCount++;
+            }
+          }
+        }
+
+        if (recoveredCount > 0) {
+          toast({ 
+            title: "Sauvetage Terminé", 
+            description: `${recoveredCount} éléments ont été rapatriés avec succès !` 
+          });
+          localStorage.setItem('aphrodite_recovery_v1', 'true');
+        }
+      } catch (error) {
+        console.error("Auto-recovery error:", error);
+      } finally {
+        setIsRecovering(false);
+      }
+    }
+
+    autoSalvage();
+  }, [user, isUserLoading, firestore]);
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -237,20 +289,31 @@ export default function Home() {
           ) : (
             <div className="h-[70vh] flex flex-col items-center justify-center p-8 text-center space-y-8 animate-fade-in">
               <div className="h-32 w-32 rounded-full border-2 border-white/5 flex items-center justify-center bg-white/5">
-                <ShieldCheck className="h-16 w-16 text-white/10" />
+                {isRecovering ? (
+                  <Loader2 className="h-16 w-16 text-primary animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-16 w-16 text-white/10" />
+                )}
               </div>
               <div className="space-y-4 max-w-md">
-                <h2 className="text-3xl font-black uppercase tracking-tighter italic">Codex Vierge</h2>
+                <h2 className="text-3xl font-black uppercase tracking-tighter italic">
+                  {isRecovering ? "Opération de Sauvetage..." : "Codex Vierge"}
+                </h2>
                 <p className="text-sm text-white/40 uppercase tracking-[0.2em] leading-relaxed">
-                  Votre bibliothèque privée est vide ou votre session a expiré. Identifiez-vous pour retrouver vos archives ou commencez une nouvelle collection.
+                  {isRecovering 
+                    ? "Nous fouillons les archives profondes pour retrouver vos muses. Ne fermez pas cette fenêtre."
+                    : "Votre bibliothèque privée est vide ou votre session a expiré. Identifiez-vous pour retrouver vos archives ou commencez une nouvelle collection."
+                  }
                 </p>
               </div>
-              <button 
-                onClick={() => setIsDialogOpen(true)}
-                className="bg-primary text-white font-black uppercase tracking-[0.3em] px-10 py-4 text-xs shadow-2xl hover:scale-105 transition-all"
-              >
-                Initialiser une Muse
-              </button>
+              {!isRecovering && (
+                <button 
+                  onClick={() => setIsDialogOpen(true)}
+                  className="bg-primary text-white font-black uppercase tracking-[0.3em] px-10 py-4 text-xs shadow-2xl hover:scale-105 transition-all"
+                >
+                  Initialiser une Muse
+                </button>
+              )}
             </div>
           )}
         </main>
