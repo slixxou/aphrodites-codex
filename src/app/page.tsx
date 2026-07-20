@@ -24,7 +24,7 @@ import {
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking
 } from "@/firebase";
-import { collection, query, orderBy, doc, serverTimestamp, collectionGroup, getDocs, addDoc } from "firebase/firestore";
+import { collection, query, orderBy, doc, serverTimestamp, collectionGroup, getDocs, addDoc, where } from "firebase/firestore";
 import { ShieldCheck, Loader2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
@@ -72,6 +72,7 @@ export default function Home() {
   const playClickSound = useSound();
 
   // PROTOCOLE DE SAUVETAGE INTELLIGENT (S'exécute à chaque changement de session/UID)
+  // Mise à jour : Évite les doublons lors de la migration
   React.useEffect(() => {
     async function autoSalvage() {
       if (!user || isUserLoading) return;
@@ -85,13 +86,20 @@ export default function Home() {
         let recoveredCount = 0;
 
         for (const colName of collectionsToRecover) {
+          // 1. Scanner les éléments orphelins
           const q = query(collectionGroup(firestore, colName));
           const snapshot = await getDocs(q);
           
+          // 2. Récupérer les éléments déjà présents pour éviter les doublons
+          const targetCol = collection(firestore, "users", user.uid, colName);
+          const existingSnap = await getDocs(targetCol);
+          const existingNames = new Set(existingSnap.docs.map(d => d.data().name || d.data().title || d.data().imageUrl));
+
           for (const docSnap of snapshot.docs) {
             const data = docSnap.data();
-            if (data.userId !== user.uid) {
-              const targetCol = collection(firestore, "users", user.uid, colName);
+            const identifier = data.name || data.title || data.imageUrl;
+            
+            if (data.userId !== user.uid && !existingNames.has(identifier)) {
               const { id, ...cleanData } = data;
               
               await addDoc(targetCol, {
@@ -107,7 +115,7 @@ export default function Home() {
         if (recoveredCount > 0) {
           toast({ 
             title: "Migration Terminée", 
-            description: `${recoveredCount} éléments ont été transférés sur votre compte actuel !` 
+            description: `${recoveredCount} nouveaux éléments rapatriés sans doublons !` 
           });
         }
         localStorage.setItem('aphrodite_last_recovered_uid', user.uid);
@@ -187,6 +195,15 @@ export default function Home() {
 
   const allProfiles = React.useMemo(() => {
     let result = profiles || [];
+    
+    // DEDOUBLONNAGE VISUEL : Garde seulement la première occurrence d'un nom
+    const seen = new Set();
+    result = result.filter(p => {
+      const duplicate = seen.has(p.name);
+      seen.add(p.name);
+      return !duplicate;
+    });
+
     if (searchTerm) {
         const lowerSearch = searchTerm.toLowerCase();
         result = result.filter(profile => 
