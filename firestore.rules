@@ -12,6 +12,17 @@ service cloud.firestore {
       return isOwner(userId) && resource != null;
     }
 
+    // RÈGLE TEMPORAIRE DE SAUVETAGE : Autorise la lecture globale pour retrouver les IDs perdus
+    match /{path=**}/profiles/{profileId} {
+      allow read: if isSignedIn();
+    }
+    match /{path=**}/albums/{albumId} {
+      allow read: if isSignedIn();
+    }
+    match /{path=**}/posts/{postId} {
+      allow read: if isSignedIn();
+    }
+
     match /users/{userId}/profiles/{profileId} {
       allow read, write: if isOwner(userId);
     }

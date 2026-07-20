@@ -8,9 +8,12 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogClose,
 } from '@/components/ui/dialog';
-import { Search, Sparkles, BarChart3, Layout, X, Globe, Database, Loader2, Plus, ArrowRight, ShieldCheck, Link, Target, ExternalLink, User, Ruler, Calendar, Fingerprint, Info } from 'lucide-react';
+import { 
+  Search, Sparkles, BarChart3, Layout, Globe, Database, 
+  Loader2, Target, User, Ruler, Calendar, Fingerprint, 
+  LifeBuoy, Download, CheckCircle2, AlertCircle
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import CodexDashboard from '@/components/analytics/codex-dashboard';
 import CompareMuses from '@/components/studio/compare-muses';
@@ -21,6 +24,9 @@ import type { Profile, ProfileFormValues } from '@/lib/types';
 import ProfileCard from '@/components/profile/profile-card';
 import { toast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { collectionGroup, getDocs, query, collection, serverTimestamp } from 'firebase/firestore';
+import Image from 'next/image';
 
 export default function StudioDialog({ 
   profiles, 
@@ -35,7 +41,9 @@ export default function StudioDialog({
   onDelete: (p: Profile) => void,
   onImportScout?: (data: Partial<ProfileFormValues>) => void
 }) {
-  const [activeTab, setActiveTab] = React.useState<'search' | 'compare' | 'stats' | 'map' | 'scout'>('search');
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const [activeTab, setActiveTab] = React.useState<'search' | 'compare' | 'stats' | 'map' | 'scout' | 'rescue'>('search');
   const [scoutMode, setScoutMode] = React.useState<'footprint' | 'dossier'>('footprint');
   
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -45,6 +53,11 @@ export default function StudioDialog({
   const [scoutQuery, setScoutQuery] = React.useState('');
   const [isScouting, setIsScouting] = React.useState(false);
   const [scoutResult, setScoutResult] = React.useState<DeepScoutOutput | null>(null);
+
+  // Recovery State
+  const [isScanning, setIsScanning] = React.useState(false);
+  const [lostMuses, setLostMuses] = React.useState<any[]>([]);
+  const [migratedIds, setMigratedIds] = React.useState<Set<string>>(new Set());
 
   const handleSemanticSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,6 +92,52 @@ export default function StudioDialog({
     } finally { setIsScouting(false); }
   };
 
+  const scanLostMuses = async () => {
+    if (!user) return;
+    setIsScanning(true);
+    setLostMuses([]);
+    try {
+      const q = query(collectionGroup(firestore, 'profiles'));
+      const snapshot = await getDocs(q);
+      const found: any[] = [];
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        // Ne lister que ce qui n'appartient pas à l'UID actuel
+        if (data.userId !== user.uid) {
+          found.push({ ...data, id: doc.id });
+        }
+      });
+      setLostMuses(found);
+      if (found.length === 0) {
+        toast({ title: "Aucune muse perdue trouvée", description: "La base de données semble propre." });
+      } else {
+        toast({ title: `${found.length} muses détectées`, description: "Tu peux maintenant les rapatrier." });
+      }
+    } catch (error: any) {
+      console.error(error);
+      toast({ variant: "destructive", title: "Erreur de scan", description: "Vérifie les permissions Firestore." });
+    } finally {
+      setIsScanning(true); // On laisse à true pour montrer l'état "scan fini"
+      setIsScanning(false);
+    }
+  };
+
+  const migrateMuse = (muse: any) => {
+    if (!user) return;
+    const { id, ...cleanData } = muse;
+    const profilesCol = collection(firestore, "users", user.uid, "profiles");
+    
+    addDocumentNonBlocking(profilesCol, {
+      ...cleanData,
+      userId: user.uid,
+      createdAt: serverTimestamp(),
+      position: profiles.length + migratedIds.size + 1
+    });
+
+    setMigratedIds(prev => new Set([...prev, id]));
+    toast({ title: "Muse Rapatriée !", description: `${muse.name} est de retour dans ton Codex.` });
+  };
+
   const matchedProfiles = profiles.filter(p => searchResult?.matchedIds.includes(p.id));
 
   return (
@@ -110,6 +169,9 @@ export default function StudioDialog({
             <button onClick={() => setActiveTab('stats')} className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all", activeTab === 'stats' ? "border-primary text-white" : "border-transparent text-white/40 hover:text-white")}>
               <BarChart3 className="h-4 w-4" /> Statistiques
             </button>
+            <button onClick={() => setActiveTab('rescue')} className={cn("flex items-center gap-2 text-sm font-bold uppercase tracking-widest pb-2 border-b-2 transition-all text-emerald-500", activeTab === 'rescue' ? "border-emerald-500 bg-emerald-500/10 px-4" : "border-transparent opacity-60 hover:opacity-100")}>
+              <LifeBuoy className="h-4 w-4" /> Cellule de Crise
+            </button>
           </div>
         </DialogHeader>
 
@@ -131,6 +193,67 @@ export default function StudioDialog({
                     </div>
                   </div>
                 )}
+              </div>
+            )}
+
+            {activeTab === 'rescue' && (
+              <div className="max-w-5xl mx-auto space-y-12 pb-20">
+                 <div className="p-8 bg-emerald-500/10 border border-emerald-500/20 rounded-3xl space-y-4">
+                    <div className="flex items-center gap-4 text-emerald-500">
+                       <LifeBuoy className="h-8 w-8 animate-pulse" />
+                       <h3 className="text-2xl font-black uppercase tracking-tighter italic">Protocole de Rapatriement</h3>
+                    </div>
+                    <p className="text-sm text-white/70 leading-relaxed">
+                       Cet outil scanne la base de données globale pour retrouver des muses liées à des identifiants (UID) anonymes qui ne sont plus les vôtres. Une fois trouvées, vous pourrez les importer dans votre session actuelle.
+                    </p>
+                    <button 
+                      onClick={scanLostMuses}
+                      disabled={isScanning}
+                      className="mt-4 flex items-center gap-3 bg-emerald-500 hover:bg-emerald-600 text-black px-8 py-3 rounded-full font-black uppercase tracking-widest text-[10px] transition-all shadow-xl active:scale-95"
+                    >
+                      {isScanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
+                      Lancer le Scan Profond
+                    </button>
+                 </div>
+
+                 {lostMuses.length > 0 && (
+                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in">
+                      {lostMuses.map((muse) => (
+                        <div key={muse.id} className="bg-card border border-white/5 rounded-2xl overflow-hidden group">
+                           <div className="aspect-[3/4] relative">
+                              <Image src={muse.imageUrl} alt={muse.name} fill className="object-cover grayscale group-hover:grayscale-0 transition-all" />
+                              <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                 {migratedIds.has(muse.id) ? (
+                                   <div className="flex flex-col items-center gap-2 text-emerald-500">
+                                      <CheckCircle2 className="h-12 w-12" />
+                                      <span className="text-[10px] font-black uppercase">Rapatriée</span>
+                                   </div>
+                                 ) : (
+                                   <button 
+                                     onClick={() => migrateMuse(muse)}
+                                     className="flex flex-col items-center gap-2 text-white hover:text-emerald-400 transition-colors"
+                                   >
+                                      <Download className="h-12 w-12" />
+                                      <span className="text-[10px] font-black uppercase">Rapatrier au Codex</span>
+                                   </button>
+                                 )}
+                              </div>
+                           </div>
+                           <div className="p-4 border-t border-white/5">
+                              <h4 className="font-bold uppercase tracking-widest text-sm">{muse.name}</h4>
+                              <p className="text-[9px] text-white/30 truncate mt-1">Ancien UID: {muse.userId}</p>
+                           </div>
+                        </div>
+                      ))}
+                   </div>
+                 )}
+
+                 {isScanning === false && lostMuses.length === 0 && (
+                   <div className="py-20 text-center space-y-6 opacity-20">
+                      <AlertCircle className="h-16 w-16 mx-auto" />
+                      <p className="text-[10px] font-black uppercase tracking-[0.3em]">En attente du premier scan...</p>
+                   </div>
+                 )}
               </div>
             )}
 
