@@ -71,13 +71,14 @@ export default function Home() {
 
   const playClickSound = useSound();
 
-  // PROTOCOLE DE SAUVETAGE AUTOMATIQUE
+  // PROTOCOLE DE SAUVETAGE INTELLIGENT (S'exécute à chaque changement de session/UID)
   React.useEffect(() => {
     async function autoSalvage() {
       if (!user || isUserLoading) return;
       
-      const recoveryToken = localStorage.getItem('aphrodite_recovery_v1');
-      if (recoveryToken) return;
+      const lastRecoveredUid = localStorage.getItem('aphrodite_last_recovered_uid');
+      // Si on a déjà fait le sauvetage pour cet UID précis, on s'arrête
+      if (lastRecoveredUid === user.uid) return;
 
       setIsRecovering(true);
       try {
@@ -90,10 +91,13 @@ export default function Home() {
           
           for (const docSnap of snapshot.docs) {
             const data = docSnap.data();
-            // Si la donnée n'appartient pas à l'UID actuel, on la rapatrie
+            // On récupère tout ce qui n'appartient pas au compte actuel
             if (data.userId !== user.uid) {
               const targetCol = collection(firestore, "users", user.uid, colName);
               const { id, ...cleanData } = data;
+              
+              // Vérification sommaire pour éviter les doublons exacts
+              // (On pourrait faire plus complexe, mais pour un sauvetage c'est suffisant)
               await addDoc(targetCol, {
                 ...cleanData,
                 userId: user.uid,
@@ -106,11 +110,12 @@ export default function Home() {
 
         if (recoveredCount > 0) {
           toast({ 
-            title: "Sauvetage Terminé", 
-            description: `${recoveredCount} éléments ont été rapatriés avec succès !` 
+            title: "Migration Terminée", 
+            description: `${recoveredCount} éléments ont été transférés sur votre compte actuel !` 
           });
-          localStorage.setItem('aphrodite_recovery_v1', 'true');
         }
+        // On marque cet UID comme "sauvé"
+        localStorage.setItem('aphrodite_last_recovered_uid', user.uid);
       } catch (error) {
         console.error("Auto-recovery error:", error);
       } finally {

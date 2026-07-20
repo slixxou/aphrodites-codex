@@ -23,12 +23,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAuth, initiateEmailSignIn, initiateEmailSignUp, useUser } from '@/firebase';
-import { Loader2, User, LogOut, ShieldCheck } from 'lucide-react';
+import { LogOut, ShieldCheck, User } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { toast } from '@/hooks/use-toast';
 
 const authSchema = z.object({
-  email: z.string().email({ message: "Email invalide" }),
+  username: z.string().min(3, { message: "3 caractères minimum" }),
   password: z.string().min(6, { message: "6 caractères minimum" }),
 });
 
@@ -42,39 +42,43 @@ export default function AuthDialog() {
 
   const form = useForm<AuthFormValues>({
     resolver: zodResolver(authSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { username: "", password: "" },
   });
 
   const onSubmit = async (values: AuthFormValues) => {
+    // Conversion transparente de l'identifiant en e-mail technique
+    const virtualEmail = values.username.includes('@') ? values.username : `${values.username}@codex.com`;
+    
     try {
       if (mode === 'signin') {
-        initiateEmailSignIn(auth, values.email, values.password);
-        toast({ title: "Connexion en cours...", description: "Vérification de vos accès au Codex." });
+        initiateEmailSignIn(auth, virtualEmail, values.password);
+        toast({ title: "Accès au Codex...", description: `Connexion de ${values.username}.` });
       } else {
-        initiateEmailSignUp(auth, values.email, values.password);
-        toast({ title: "Création du compte...", description: "Votre espace privé est en cours d'initialisation." });
+        initiateEmailSignUp(auth, virtualEmail, values.password);
+        toast({ title: "Création du profil...", description: "Votre espace privé est en cours d'initialisation." });
       }
       setIsOpen(false);
     } catch (error: any) {
       toast({ 
         variant: "destructive", 
-        title: "Erreur d'authentification", 
-        description: "Impossible de vous identifier. Vérifiez vos identifiants." 
+        title: "Erreur d'accès", 
+        description: "Identifiant ou mot de passe incorrect." 
       });
     }
   };
 
   const handleSignOut = () => {
     signOut(auth);
-    toast({ title: "Déconnexion réussie", description: "Votre session a été fermée en toute sécurité." });
+    toast({ title: "Session fermée", description: "Votre Codex est à nouveau verrouillé." });
   };
 
   if (user && !user.isAnonymous) {
+    const displayUsername = user.email?.split('@')[0] || "Membre";
     return (
       <div className="flex items-center gap-4 animate-fade-in">
         <div className="hidden md:flex flex-col items-end">
-          <span className="text-[10px] font-black uppercase tracking-widest text-primary">Membre Premium</span>
-          <span className="text-[9px] text-white/40 truncate max-w-[120px]">{user.email}</span>
+          <span className="text-[10px] font-black uppercase tracking-widest text-primary">Archives de {displayUsername}</span>
+          <span className="text-[9px] text-white/40 italic">Compte Privé</span>
         </div>
         <button 
           onClick={handleSignOut}
@@ -98,10 +102,10 @@ export default function AuthDialog() {
       <DialogContent className="sm:max-w-[400px] bg-background/95 backdrop-blur-3xl border-white/5 p-10 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
         <DialogHeader className="space-y-4 mb-10">
           <DialogTitle className="text-4xl font-black uppercase tracking-tighter italic text-center">
-            {mode === 'signin' ? "Accès Codex" : "Rejoindre l'Élite"}
+            {mode === 'signin' ? "Accès Codex" : "Nouveau Profil"}
           </DialogTitle>
           <p className="text-center text-[10px] text-white/40 uppercase tracking-[0.2em] leading-relaxed">
-            Identifiez-vous pour que vos muses et chroniques soient sauvegardées éternellement.
+            Utilisez un identifiant simple pour sauvegarder vos muses éternellement.
           </p>
         </DialogHeader>
 
@@ -109,12 +113,12 @@ export default function AuthDialog() {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <FormField
               control={form.control}
-              name="email"
+              name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/30">Identifiant Email</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/30">Votre Identifiant</FormLabel>
                   <FormControl>
-                    <Input placeholder="votre@codex.com" className="bg-white/5 border-white/10 h-14 text-sm font-bold tracking-wider focus:border-primary/50 transition-all" {...field} />
+                    <Input placeholder="Ex: MasterAphrodite" className="bg-white/5 border-white/10 h-14 text-sm font-bold tracking-wider focus:border-primary/50 transition-all" {...field} />
                   </FormControl>
                   <FormMessage className="text-[10px] font-bold" />
                 </FormItem>
@@ -135,14 +139,14 @@ export default function AuthDialog() {
             />
             
             <Button type="submit" className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-[0.4em] text-[11px] shadow-2xl transition-all hover:scale-[1.02] active:scale-95">
-              {mode === 'signin' ? "S'IDENTIFIER" : "CRÉER LE COMPTE"}
+              {mode === 'signin' ? "S'IDENTIFIER" : "CRÉER LE PROFIL"}
             </Button>
           </form>
         </Form>
 
         <div className="mt-10 pt-8 border-t border-white/5 text-center space-y-6">
           <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">
-            {mode === 'signin' ? "PAS ENCORE DE COMPTE ?" : "DÉJÀ PARMI NOUS ?"}
+            {mode === 'signin' ? "PAS ENCORE DE PROFIL ?" : "DÉJÀ INSCRIT ?"}
             <button 
               onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
               className="ml-2 text-primary hover:underline"
