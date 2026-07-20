@@ -2,7 +2,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Search, Bell, User, Plus, Sparkles, LayoutGrid, MonitorPlay, Shield, ShieldCheck } from "lucide-react";
+import { Search, Bell, Plus, LayoutGrid, MonitorPlay, ShieldCheck } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import StudioDialog from "@/components/studio/studio-dialog";
 import AuthDialog from "@/components/auth/auth-dialog";
@@ -20,7 +20,8 @@ export default function Header({
   onDelete,
   viewMode,
   onViewChange,
-  extraControls
+  extraControls,
+  onImportScout
 }: {
   className?: string;
   searchValue: string;
@@ -33,6 +34,7 @@ export default function Header({
   viewMode: 'netflix' | 'gallery' | 'table' | 'editorial';
   onViewChange: (mode: 'netflix' | 'gallery' | 'table' | 'editorial') => void;
   extraControls?: React.ReactNode;
+  onImportScout: (data: any) => void;
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [vaultUnlocked, setVaultUnlocked] = useState(false);
@@ -72,7 +74,7 @@ export default function Header({
     <header
       className={cn(
         "fixed top-0 z-[100] w-full transition-all duration-500 h-16 md:h-20 flex items-center",
-        isScrolled || viewMode === 'gallery' ? "bg-background/95 backdrop-blur-xl border-b border-white/5" : "bg-gradient-to-b from-black/70 to-transparent",
+        isScrolled || viewMode === 'gallery' ? "bg-background/95 backdrop-blur-xl border-b border-white/5 shadow-2xl" : "bg-gradient-to-b from-black/80 to-transparent",
         viewMode === 'gallery' && "bg-white border-black/5",
         className
       )}
@@ -80,7 +82,7 @@ export default function Header({
       <div className="container h-full flex items-center justify-between px-4 md:px-12 max-w-none">
         <div className="flex items-center gap-6 md:gap-12">
           <div 
-            className="flex items-center cursor-pointer select-none"
+            className="flex items-center cursor-pointer select-none group"
             onMouseDown={handleVaultStart}
             onMouseUp={handleVaultEnd}
             onMouseLeave={handleVaultEnd}
@@ -88,8 +90,8 @@ export default function Header({
             onTouchEnd={handleVaultEnd}
           >
             <span className={cn(
-              "font-black text-2xl md:text-3xl tracking-tighter uppercase italic transition-all active:scale-95",
-              viewMode === 'gallery' ? "text-black" : "text-primary",
+              "font-black text-2xl md:text-3xl tracking-tighter uppercase italic transition-all active:scale-95 group-hover:text-primary",
+              viewMode === 'gallery' ? "text-black" : "text-white",
               vaultUnlocked && "text-emerald-500"
             )}>
               Aphrodite
@@ -98,14 +100,20 @@ export default function Header({
           </div>
           
           <nav className={cn(
-            "hidden lg:flex items-center gap-6 text-sm font-semibold",
-            viewMode === 'gallery' ? "text-black/50" : "text-white/70"
+            "hidden lg:flex items-center gap-8 text-[10px] font-black uppercase tracking-[0.2em]",
+            viewMode === 'gallery' ? "text-black/40" : "text-white/40"
           )}>
-            <a href="#" className={cn("hover:text-primary transition-colors", viewMode === 'gallery' && "hover:text-black")}>Accueil</a>
-            <StudioDialog profiles={profiles} onTogglePotential={onTogglePotential} onEdit={onEdit} onDelete={onDelete} />
+            <button onClick={() => onViewChange('netflix')} className={cn("hover:text-primary transition-colors", viewMode === 'netflix' && "text-primary")}>Accueil</button>
+            <StudioDialog 
+              profiles={profiles} 
+              onTogglePotential={onTogglePotential} 
+              onEdit={onEdit} 
+              onDelete={onDelete} 
+              onImportScout={onImportScout}
+            />
             <button 
               onClick={() => onViewChange(viewMode === 'netflix' ? 'gallery' : 'netflix')}
-              className={cn("flex items-center gap-2 transition-colors", viewMode === 'gallery' ? "text-black" : "hover:text-white")}
+              className={cn("flex items-center gap-2 transition-colors hover:text-white", viewMode === 'gallery' && "text-black hover:text-black/60")}
             >
               {viewMode === 'netflix' ? <LayoutGrid className="h-4 w-4" /> : <MonitorPlay className="h-4 w-4" />}
               {viewMode === 'netflix' ? 'Galerie' : 'Streaming'}
@@ -114,18 +122,18 @@ export default function Header({
           </nav>
         </div>
 
-        <div className="flex items-center gap-4 md:gap-6">
+        <div className="flex items-center gap-4 md:gap-8">
           <div className={cn(
-            "relative flex items-center group border rounded-full px-4 py-1.5 transition-all",
-            viewMode === 'gallery' ? "bg-black/5 border-black/10 focus-within:border-black/30" : "bg-black/20 border-white/10 focus-within:border-white/40"
+            "relative flex items-center group border rounded-full px-5 py-2 transition-all",
+            viewMode === 'gallery' ? "bg-black/5 border-black/10 focus-within:border-black/30" : "bg-white/5 border-white/10 focus-within:border-primary/40 focus-within:bg-white/10"
           )}>
-            <Search className={cn("h-4 w-4", viewMode === 'gallery' ? "text-black/40" : "text-white/70")} />
+            <Search className={cn("h-3.5 w-3.5", viewMode === 'gallery' ? "text-black/40" : "text-white/40")} />
             <input
               id="global-search"
               type="text"
               placeholder="Chercher (S)..."
               className={cn(
-                "bg-transparent text-xs md:text-sm pl-2 focus:outline-none w-24 md:w-48 placeholder:opacity-50",
+                "bg-transparent text-[10px] font-bold uppercase tracking-widest pl-3 focus:outline-none w-24 md:w-48 placeholder:opacity-30",
                 viewMode === 'gallery' ? "text-black" : "text-white"
               )}
               value={searchValue}
@@ -133,8 +141,11 @@ export default function Header({
             />
           </div>
           
-          <div className="flex items-center gap-5">
-            <Bell className={cn("h-5 w-5 cursor-pointer hover:opacity-100 transition-colors", viewMode === 'gallery' ? "text-black/60" : "text-white/80")} />
+          <div className="flex items-center gap-6">
+            <button className="relative">
+              <Bell className={cn("h-5 w-5 cursor-pointer hover:text-primary transition-colors", viewMode === 'gallery' ? "text-black/60" : "text-white/60")} />
+              <span className="absolute -top-1 -right-1 h-2 w-2 bg-primary rounded-full"></span>
+            </button>
             
             <div className="hidden sm:block">
               <AuthDialog />
@@ -143,12 +154,12 @@ export default function Header({
             <button 
               onClick={onAddClick}
               className={cn(
-                "hidden sm:flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-md transition-all",
-                viewMode === 'gallery' ? "bg-black text-white hover:bg-black/80" : "bg-white text-black hover:bg-white/90"
+                "hidden sm:flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] px-5 py-2.5 rounded-md transition-all hover:scale-105 active:scale-95 shadow-xl",
+                viewMode === 'gallery' ? "bg-black text-white hover:bg-black/80" : "bg-white text-black hover:bg-primary hover:text-white"
               )}
             >
               <Plus className="h-4 w-4" />
-              Ajouter (N)
+              Ajouter
             </button>
           </div>
         </div>

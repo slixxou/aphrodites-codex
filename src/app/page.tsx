@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import type { Profile, ProfileFormValues, Attribute, Album, EditorialPost } from "@/lib/types";
+import type { Profile, ProfileFormValues, Attribute } from "@/lib/types";
 import Header from "@/components/layout/header";
 import Footer from "@/components/layout/footer";
 import ProfileHero from "@/components/profile/profile-hero";
@@ -13,7 +13,6 @@ import ProfileTableView from "@/components/profile/profile-table-view";
 import GlobalSidebar from "@/components/layout/global-sidebar";
 import EditorialView from "@/components/magazine/editorial-view";
 import { useSound } from "@/hooks/use-sound";
-import { toast } from "@/hooks/use-toast";
 import {
   useUser,
   useAuth,
@@ -26,6 +25,7 @@ import {
   deleteDocumentNonBlocking
 } from "@/firebase";
 import { collection, query, orderBy, doc, serverTimestamp } from "firebase/firestore";
+import { ShieldCheck } from "lucide-react";
 
 function shuffleArray<T>(array: T[]): T[] {
   const newArray = [...array];
@@ -51,7 +51,7 @@ export default function Home() {
     [profilesCollection]
   );
 
-  const { data: profiles, isLoading: isLoadingProfiles } = useCollection<Profile>(profilesQuery);
+  const { data: profiles } = useCollection<Profile>(profilesQuery);
 
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
   const [profileToEdit, setProfileToEdit] = React.useState<Profile | null>(null);
@@ -158,7 +158,7 @@ export default function Home() {
   }, [allProfiles]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div className="flex flex-col min-h-screen bg-background selection:bg-primary/30">
       <Header 
         searchValue={searchTerm} 
         onSearchChange={setSearchTerm} 
@@ -171,16 +171,16 @@ export default function Home() {
         viewMode={viewMode === 'table' ? 'netflix' : (viewMode === 'editorial' ? 'netflix' : viewMode)}
         onViewChange={(m) => setViewMode(m)}
         extraControls={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
              <button 
                 onClick={() => setViewMode('editorial')}
-                className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest border transition-all ${viewMode === 'editorial' ? 'bg-primary border-primary text-white' : 'bg-white/5 border-white/10 text-white/40 hover:text-white'}`}
+                className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.2em] border transition-all shadow-sm ${viewMode === 'editorial' ? 'bg-primary border-primary text-white shadow-primary/20' : 'bg-white/5 border-white/10 text-white/40 hover:text-white'}`}
              >
                Editorial
              </button>
              <button 
                 onClick={() => setViewMode(prev => prev === 'table' ? 'netflix' : 'table')}
-                className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest border transition-all ${viewMode === 'table' ? 'bg-primary border-primary text-white' : 'bg-white/5 border-white/10 text-white/40 hover:text-white'}`}
+                className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.2em] border transition-all shadow-sm ${viewMode === 'table' ? 'bg-primary border-primary text-white shadow-primary/20' : 'bg-white/5 border-white/10 text-white/40 hover:text-white'}`}
              >
                Tableur
              </button>
@@ -197,40 +197,62 @@ export default function Home() {
         <EditorialView profiles={allProfiles} userId={user?.uid || ""} />
       ) : (
         <main className="flex-1 pt-16 md:pt-20 overflow-x-hidden">
-          <ProfileHero 
-            profiles={heroProfiles} 
-            onTogglePotential={handleTogglePotential}
-            onMoreInfo={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
-          />
+          {allProfiles.length > 0 ? (
+            <>
+              <ProfileHero 
+                profiles={heroProfiles} 
+                onTogglePotential={handleTogglePotential}
+                onMoreInfo={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
+              />
 
-          <div className="relative z-20 mt-10 pb-32 space-y-16">
-            <ProfileRow 
-              title="Ma Liste de Muses" 
-              profiles={allProfiles.filter(p => p.potential)} 
-              onTogglePotential={handleTogglePotential}
-              onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
-              onDelete={setProfileToDelete}
-              onHover={setHoveredProfileId}
-            />
-            
-            <ProfileRow 
-              title="Dernières Entrées" 
-              profiles={allProfiles.slice(0, 12)} 
-              onTogglePotential={handleTogglePotential}
-              onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
-              onDelete={setProfileToDelete}
-              onHover={setHoveredProfileId}
-            />
+              <div className="relative z-20 mt-10 pb-32 space-y-20">
+                <ProfileRow 
+                  title="Ma Sélection Unitaire" 
+                  profiles={allProfiles.filter(p => p.potential)} 
+                  onTogglePotential={handleTogglePotential}
+                  onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
+                  onDelete={setProfileToDelete}
+                  onHover={setHoveredProfileId}
+                />
+                
+                <ProfileRow 
+                  title="Dernières Archives" 
+                  profiles={allProfiles.slice(0, 12)} 
+                  onTogglePotential={handleTogglePotential}
+                  onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
+                  onDelete={setProfileToDelete}
+                  onHover={setHoveredProfileId}
+                />
 
-            <ProfileRow 
-              title="Tout le Codex" 
-              profiles={allProfiles} 
-              onTogglePotential={handleTogglePotential}
-              onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
-              onDelete={setProfileToDelete}
-              onHover={setHoveredProfileId}
-            />
-          </div>
+                <ProfileRow 
+                  title="L'Intégrale du Codex" 
+                  profiles={allProfiles} 
+                  onTogglePotential={handleTogglePotential}
+                  onEdit={(p) => { setProfileToEdit(p); setImportData(null); setIsDialogOpen(true); }}
+                  onDelete={setProfileToDelete}
+                  onHover={setHoveredProfileId}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="h-[70vh] flex flex-col items-center justify-center p-8 text-center space-y-8 animate-fade-in">
+              <div className="h-32 w-32 rounded-full border-2 border-white/5 flex items-center justify-center bg-white/5">
+                <ShieldCheck className="h-16 w-16 text-white/10" />
+              </div>
+              <div className="space-y-4 max-w-md">
+                <h2 className="text-3xl font-black uppercase tracking-tighter italic">Codex Vierge</h2>
+                <p className="text-sm text-white/40 uppercase tracking-[0.2em] leading-relaxed">
+                  Votre bibliothèque privée est vide ou votre session a expiré. Identifiez-vous pour retrouver vos archives ou commencez une nouvelle collection.
+                </p>
+              </div>
+              <button 
+                onClick={() => setIsDialogOpen(true)}
+                className="bg-primary text-white font-black uppercase tracking-[0.3em] px-10 py-4 text-xs shadow-2xl hover:scale-105 transition-all"
+              >
+                Initialiser une Muse
+              </button>
+            </div>
+          )}
         </main>
       )}
 
@@ -246,13 +268,13 @@ export default function Home() {
       />
 
       {profileToDelete && (
-        <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center animate-fade-in backdrop-blur-sm">
-            <div className="bg-card p-10 rounded-lg max-w-md w-full space-y-8 border border-white/5 shadow-2xl">
-               <h3 className="text-2xl font-bold tracking-tight text-white">Retirer du Codex ?</h3>
-               <p className="text-sm text-muted-foreground leading-relaxed">Voulez-vous vraiment retirer {profileToDelete.name} ?</p>
+        <div className="fixed inset-0 z-[200] bg-black/95 flex items-center justify-center animate-fade-in backdrop-blur-md">
+            <div className="bg-card p-12 rounded-lg max-w-md w-full space-y-10 border border-white/5 shadow-[0_0_100px_rgba(229,9,20,0.1)]">
+               <h3 className="text-3xl font-black uppercase tracking-tighter italic text-white text-center">Révoquer la Muse ?</h3>
+               <p className="text-[10px] text-white/40 uppercase tracking-[0.2em] leading-relaxed text-center">Cette action est irréversible. Voulez-vous vraiment retirer {profileToDelete.name} des archives du Codex ?</p>
                <div className="flex gap-4">
-                  <button className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded transition-all" onClick={() => setProfileToDelete(null)}>Annuler</button>
-                  <button className="flex-1 bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded transition-all" onClick={handleDeleteProfile}>Supprimer</button>
+                  <button className="flex-1 bg-white/10 hover:bg-white/20 text-white font-black uppercase tracking-widest py-4 text-[10px] transition-all" onClick={() => setProfileToDelete(null)}>ANNULER</button>
+                  <button className="flex-1 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest py-4 text-[10px] transition-all" onClick={handleDeleteProfile}>RÉVOQUER</button>
                </div>
             </div>
         </div>

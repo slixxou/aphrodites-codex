@@ -36,7 +36,7 @@ type AuthFormValues = z.infer<typeof authSchema>;
 
 export default function AuthDialog() {
   const auth = useAuth();
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
   const [mode, setMode] = React.useState<'signin' | 'signup'>('signin');
   const [isOpen, setIsOpen] = React.useState(false);
 
@@ -49,39 +49,39 @@ export default function AuthDialog() {
     try {
       if (mode === 'signin') {
         initiateEmailSignIn(auth, values.email, values.password);
-        toast({ title: "Connexion en cours..." });
+        toast({ title: "Connexion en cours...", description: "Vérification de vos accès au Codex." });
       } else {
         initiateEmailSignUp(auth, values.email, values.password);
-        toast({ title: "Création du compte..." });
+        toast({ title: "Création du compte...", description: "Votre espace privé est en cours d'initialisation." });
       }
       setIsOpen(false);
     } catch (error: any) {
       toast({ 
         variant: "destructive", 
         title: "Erreur d'authentification", 
-        description: error.message 
+        description: "Impossible de vous identifier. Vérifiez vos identifiants." 
       });
     }
   };
 
   const handleSignOut = () => {
     signOut(auth);
-    toast({ title: "Déconnexion réussie" });
+    toast({ title: "Déconnexion réussie", description: "Votre session a été fermée en toute sécurité." });
   };
 
   if (user && !user.isAnonymous) {
     return (
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 animate-fade-in">
         <div className="hidden md:flex flex-col items-end">
           <span className="text-[10px] font-black uppercase tracking-widest text-primary">Membre Premium</span>
           <span className="text-[9px] text-white/40 truncate max-w-[120px]">{user.email}</span>
         </div>
         <button 
           onClick={handleSignOut}
-          className="p-2 rounded-full bg-white/5 border border-white/10 text-white/60 hover:text-primary hover:border-primary transition-all"
+          className="p-2 rounded-full bg-white/5 border border-white/10 text-white/60 hover:text-primary hover:border-primary transition-all group"
           title="Se déconnecter"
         >
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-4 w-4 group-hover:scale-110 transition-transform" />
         </button>
       </div>
     );
@@ -90,33 +90,33 @@ export default function AuthDialog() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <button className="flex items-center gap-2 px-4 py-2 bg-white text-black rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all">
-          <User className="h-3 w-3" />
+        <button className="flex items-center gap-2 px-5 py-2.5 bg-white text-black rounded-full text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-white transition-all shadow-xl hover:scale-105 active:scale-95">
+          <User className="h-3.5 w-3.5" />
           Se Connecter
         </button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[400px] bg-background/95 backdrop-blur-2xl border-white/5 p-8">
-        <DialogHeader className="space-y-4 mb-8">
-          <DialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-center">
-            {mode === 'signin' ? "Content de vous revoir" : "Rejoindre le Codex"}
+      <DialogContent className="sm:max-w-[400px] bg-background/95 backdrop-blur-3xl border-white/5 p-10 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
+        <DialogHeader className="space-y-4 mb-10">
+          <DialogTitle className="text-4xl font-black uppercase tracking-tighter italic text-center">
+            {mode === 'signin' ? "Accès Codex" : "Rejoindre l'Élite"}
           </DialogTitle>
-          <p className="text-center text-xs text-white/40 uppercase tracking-widest leading-relaxed">
-            Identifiez-vous pour sauvegarder vos muses et vos chroniques éditoriales.
+          <p className="text-center text-[10px] text-white/40 uppercase tracking-[0.2em] leading-relaxed">
+            Identifiez-vous pour que vos muses et chroniques soient sauvegardées éternellement.
           </p>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <FormField
               control={form.control}
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/40">Email</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/30">Identifiant Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="votre@email.com" className="bg-white/5 border-white/10 h-12" {...field} />
+                    <Input placeholder="votre@codex.com" className="bg-white/5 border-white/10 h-14 text-sm font-bold tracking-wider focus:border-primary/50 transition-all" {...field} />
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className="text-[10px] font-bold" />
                 </FormItem>
               )}
             />
@@ -125,34 +125,34 @@ export default function AuthDialog() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/40">Mot de passe</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase tracking-widest text-white/30">Mot de Passe</FormLabel>
                   <FormControl>
-                    <Input type="password" placeholder="••••••••" className="bg-white/5 border-white/10 h-12" {...field} />
+                    <Input type="password" placeholder="••••••••" className="bg-white/5 border-white/10 h-14 text-sm font-bold focus:border-primary/50 transition-all" {...field} />
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className="text-[10px] font-bold" />
                 </FormItem>
               )}
             />
             
-            <Button type="submit" className="w-full h-14 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-[0.2em]">
-              {mode === 'signin' ? "Se Connecter" : "Créer mon Compte"}
+            <Button type="submit" className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-[0.4em] text-[11px] shadow-2xl transition-all hover:scale-[1.02] active:scale-95">
+              {mode === 'signin' ? "S'IDENTIFIER" : "CRÉER LE COMPTE"}
             </Button>
           </form>
         </Form>
 
-        <div className="mt-8 pt-8 border-t border-white/5 text-center space-y-4">
-          <p className="text-xs text-white/40">
-            {mode === 'signin' ? "Nouveau ici ?" : "Déjà membre ?"}
+        <div className="mt-10 pt-8 border-t border-white/5 text-center space-y-6">
+          <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">
+            {mode === 'signin' ? "PAS ENCORE DE COMPTE ?" : "DÉJÀ PARMI NOUS ?"}
             <button 
               onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-              className="ml-2 text-primary font-bold uppercase tracking-widest hover:underline"
+              className="ml-2 text-primary hover:underline"
             >
-              {mode === 'signin' ? "S'inscrire" : "Se connecter"}
+              {mode === 'signin' ? "S'INSCRIRE" : "SE CONNECTER"}
             </button>
           </p>
-          <div className="flex items-center justify-center gap-2 text-[9px] font-bold uppercase tracking-tighter text-white/20">
+          <div className="flex items-center justify-center gap-3 text-[9px] font-black uppercase tracking-[0.2em] text-white/10 italic">
             <ShieldCheck className="h-3 w-3" />
-            Données Chiffrées de Bout en Bout
+            VOTRE CODEX EST CHIFFRÉ
           </div>
         </div>
       </DialogContent>
